@@ -8,7 +8,7 @@ import { PROFILES } from '../../../shared/edu-bank.js?v=20261207g';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261207g';
 import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207h';
 import { PinballCamera, getFloorForY } from './camera.js?v=20261207h';
-import { PinballRenderer } from './renderer.js?v=20261207h';
+import { PinballRenderer } from './renderer.js?v=20261207i';
 import {
   TABLES,
   getTableById,
@@ -20,7 +20,7 @@ import { SecretRoomManager } from './secret-rooms.js?v=20261207h';
 import { PowerManager, BALL_SKIN_LIST } from './powers.js?v=20261207e';
 import { PowerQuizUI } from './power-quiz.js?v=20261207g';
 import { PinballAudio } from './audio.js?v=20261207e';
-import { PinballDMD } from './dmd.js?v=20261207e';
+import { PinballDMD } from './dmd.js?v=20261207i';
 
 const SAVE_KEY = 'pinbolas_save_v1';
 
@@ -549,6 +549,7 @@ function openQuizHoleBonus(sinkholeId, ballX, ballY) {
       if (pDef) {
         renderer.addPopup(372, 420, `${pDef.icon} ${pDef.name.toUpperCase()}!`, pDef.color);
         renderer.spawnBurst(372, 420, pDef.color, 22);
+        renderer.triggerLightShow(pDef.id === 'rainbow_multiball' ? 'strobe' : 'flash', pDef.color, 2.2, 420);
         dmd.pushBanner(`${pDef.icon} ${pDef.name.toUpperCase()} ACTIVE!`, pDef.color, 2.8);
         audio.playQuizFanfare(pDef.id === 'rainbow_multiball');
       }
@@ -850,6 +851,7 @@ function handlePhysicsEvents(events) {
         camera.addShake(4.5, 0.13);
         renderer.spawnShockwave(ev.x, ev.y, '#f472b6', 95);
         renderer.spawnBurst(ev.x, ev.y, '#fde047', 10);
+        renderer.triggerLightShow('flash', '#f472b6', 0.45, ev.y);
         audio.playBumper(bumperCombo);
         bumperCombo = Math.min(6, bumperCombo + 1);
         bumperComboTimer = 1.6;
@@ -857,6 +859,7 @@ function handlePhysicsEvents(events) {
       case 'slingshot':
         addScore(ev.score, ev.x, ev.y, '#38bdf8');
         renderer.spawnShockwave(ev.x, ev.y, '#38bdf8', 70);
+        renderer.triggerLightShow('flash', '#38bdf8', 0.38, ev.y);
         audio.playSlingshot();
         break;
       case 'kickback':
@@ -942,6 +945,7 @@ function handlePhysicsEvents(events) {
         camera.addShake(8, 0.2);
         renderer.spawnShockwave(ev.x, ev.y, '#f43f5e', 130);
         renderer.spawnBurst(ev.x, ev.y, '#fbbf24', 14);
+        renderer.triggerLightShow('flash', '#f43f5e', 0.65, ev.y);
         audio.playBossHit(ev.hp);
         break;
       case 'boss_defeated':
@@ -949,6 +953,7 @@ function handlePhysicsEvents(events) {
         camera.addShake(14, 0.4);
         renderer.spawnShockwave(ev.x, ev.y, '#fde047', 190);
         renderer.spawnBurst(ev.x, ev.y, '#fde047', 28);
+        renderer.triggerLightShow('strobe', '#fde047', 2.4, ev.y);
         renderer.addPopup(ev.x, ev.y - 30, 'BOSAS NUGALĖTAS!', '#fde047');
         dmd.pushBanner('💥 BOSS DESTROYED!', '#fde047', 2.4);
         audio.playBossExplosion();
@@ -963,6 +968,7 @@ function handlePhysicsEvents(events) {
         rampComboTimer = 6.0;
         addScore(ev.score, ev.x, ev.y, '#22d3ee');
         renderer.spawnShockwave(ev.x, ev.y, '#34d399', 95);
+        renderer.triggerLightShow('chase_up', '#22d3ee', 0.85, ev.y);
         if (rampCombo >= 2) {
           dmd.pushBanner(`🚀 RAMP COMBO ×${rampCombo}!`, '#22d3ee', 2.0);
         }
@@ -1042,6 +1048,7 @@ function handlePhysicsEvents(events) {
       }
       if (mOutcome?.wizardStarted) {
         renderer.addPopup(372, 320, '🔥 WIZARD MODE! 3 KAMUOLIUKAI!', '#fde047');
+        renderer.triggerLightShow('strobe', '#fde047', 3.0, 420);
         dmd.pushBanner('👑 WIZARD MODE! 3× BALLS!', '#fde047', 3.0);
         audio.playQuizFanfare(true);
       }
@@ -1199,6 +1206,8 @@ function gameLoop(timestamp) {
       missionHighlights: secretRoomManager.active ? [] : missionManager?.getHighlightedTargets(physics),
       powerState: secretRoomManager.active ? null : powerManager.getRenderState(),
       ballSkinId: activeSkin,
+      multiplier: secretRoomManager.active ? 1 : getEffectiveMultiplier(),
+      wizardActive: !secretRoomManager.active && Boolean(missionManager?.wizardMode.active),
       flashAlpha: secretRoomManager.flashAlpha,
       secretRoom: secretRoomManager.active
         ? {

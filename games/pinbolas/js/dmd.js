@@ -32,7 +32,7 @@ export class PinballDMD {
     const rect = this.canvas.getBoundingClientRect();
     const w = Math.max(280, Math.floor(rect.width) || 640);
     const h = Math.max(58, Math.floor(rect.height) || 68);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min((typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1, 2);
     this.viewW = w;
     this.viewH = h;
     this.canvas.width = Math.floor(w * dpr);
@@ -92,12 +92,18 @@ export class PinballDMD {
     const h = this.viewH;
 
     ctx.save();
-    // Tamsus LED ekrano fonas su švelniu švytėjimu
+    // Tamsus LED ekrano fonas su šiltu fosforo švytėjimu centre
     const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#090710');
-    bg.addColorStop(0.5, '#120c14');
-    bg.addColorStop(1, '#07050c');
+    bg.addColorStop(0, '#090712');
+    bg.addColorStop(0.5, '#160d1c');
+    bg.addColorStop(1, '#06040b');
     ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const glowRad = ctx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.55);
+    glowRad.addColorStop(0, this.activeBanner ? 'rgba(251, 191, 36, 0.12)' : 'rgba(56, 189, 248, 0.08)');
+    glowRad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glowRad;
     ctx.fillRect(0, 0, w, h);
 
     if (this.activeBanner) {
@@ -111,6 +117,15 @@ export class PinballDMD {
       ctx.fillStyle = this.dotPattern;
       ctx.fillRect(0, 0, w, h);
     }
+
+    // Subtilus įstrižas DMD stiklo atspindys
+    const glass = ctx.createLinearGradient(0, 0, w, h);
+    glass.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+    glass.addColorStop(0.35, 'rgba(255, 255, 255, 0)');
+    glass.addColorStop(0.65, 'rgba(255, 255, 255, 0.04)');
+    glass.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = glass;
+    ctx.fillRect(0, 0, w, h);
 
     ctx.restore();
   }
@@ -127,8 +142,13 @@ export class PinballDMD {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    // Įvažiavimo efektas pirmas 0.18s
+    // Įvažiavimo efektas pirmas 0.18s + mirksinčios šoninės LED juostelės
     const slideOffset = progress < 0.09 ? (1 - progress / 0.09) * 26 : 0;
+    const barPulse = Math.sin(this.time * 24) > 0 ? 1 : 0.35;
+    ctx.globalAlpha = barPulse;
+    ctx.fillRect(10, 14, 6, h - 28);
+    ctx.fillRect(w - 16, 14, 6, h - 28);
+    ctx.globalAlpha = 1;
     ctx.fillText(b.text, w * 0.5, h * 0.5 + slideOffset);
     ctx.restore();
   }
