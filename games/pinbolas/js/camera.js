@@ -1,0 +1,188 @@
+// ==================== 3 AUKŠTŲ SKLANDŽIAI SEKANTI KAMERA IR MINI-ŽEMĖLAPIS ====================
+import { TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261122b';
+
+export const FLOORS = [
+  { id: 3, name: '3 aukštas', shortLabel: '3A', yMin: 0, yMax: 750, color: '#34d399' },
+  { id: 2, name: '2 aukštas', shortLabel: '2A', yMin: 750, yMax: 1450, color: '#a78bfa' },
+  { id: 1, name: '1 aukštas', shortLabel: '1A', yMin: 1450, yMax: 2200, color: '#38bdf8' }
+];
+
+function clamp(v, min, max) {
+  return v < min ? min : v > max ? max : v;
+}
+
+export function getFloorForY(y) {
+  if (y < 750) return FLOORS[0];
+  if (y < 1450) return FLOORS[1];
+  return FLOORS[2];
+}
+
+export class PinballCamera {
+  constructor(tableWidth = TABLE_WIDTH, tableHeight = TABLE_HEIGHT) {
+    this.tableWidth = tableWidth;
+    this.tableHeight = tableHeight;
+    this.viewW = 600;
+    this.viewH = 820;
+    this.scale = this.viewW / this.tableWidth;
+    this.visibleWorldH = this.viewH / this.scale;
+
+    this.y = Math.max(0, this.tableHeight - this.visibleWorldH);
+    this.shakeX = 0;
+    this.shakeY = 0;
+    this.shakeTime = 0;
+    this.shakeDuration = 0.2;
+    this.shakeIntensity = 0;
+  }
+
+  resize(viewW, viewH) {
+    this.viewW = Math.max(120, Number(viewW) || 600);
+    this.viewH = Math.max(160, Number(viewH) || 820);
+    this.scale = this.viewW / this.tableWidth;
+    this.visibleWorldH = this.viewH / this.scale;
+    const maxY = Math.max(0, this.tableHeight - this.visibleWorldH);
+    this.y = clamp(this.y, 0, maxY);
+  }
+
+  snapToBottom() {
+    const maxY = Math.max(0, this.tableHeight - this.visibleWorldH);
+    this.y = maxY;
+  }
+
+  addShake(intensity = 6, duration = 0.2) {
+    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+    this.shakeDuration = Math.max(0.05, duration);
+    this.shakeTime = this.shakeDuration;
+  }
+
+  pickTargetBall(balls) {
+    if (!Array.isArray(balls) || balls.length === 0) return null;
+    if (balls.length === 1) return balls[0];
+    // Multiball režime visada sekame žemiausią aktyvų kamuoliuką, kad matytųsi apatinės mentelės
+    let lowest = balls[0];
+    for (let i = 1; i < balls.length; i++) {
+      if (balls[i].y > lowest.y) lowest = balls[i];
+    }
+    return lowest;
+  }
+
+  update(balls, dt) {
+    const maxY = Math.max(0, this.tableHeight - this.visibleWorldH);
+    const targetBall = this.pickTargetBall(balls);
+
+    let desiredY = maxY;
+    if (targetBall) {
+      const leadY = clamp(targetBall.vy * 0.18, -145, 175);
+      const focusY = targetBall.y + leadY;
+      desiredY = clamp(focusY - this.visibleWorldH * 0.58, 0, maxY);
+    }
+
+    const smooth = 1 - Math.exp(-8.5 * Math.min(dt || 0.016, 0.05));
+    this.y += (desiredY - this.y) * smooth;
+    this.y = clamp(this.y, 0, maxY);
+
+    if (this.shakeTime > 0) {
+      this.shakeTime = Math.max(0, this.shakeTime - (dt || 0.016));
+      const ratio = this.shakeTime / this.shakeDuration;
+      const mag = this.shakeIntensity * ratio;
+      this.shakeX = (Math.random() - 0.5) * 2 * mag;
+      this.shakeY = (Math.random() - 0.5) * 2 * mag;
+      if (this.shakeTime <= 0) {
+        this.shakeIntensity = 0;
+        this.shakeX = 0;
+        this.shakeY = 0;
+      }
+    }
+  }
+
+  applyTransform(ctx) {
+    ctx.scale(this.scale, this.scale);
+    ctx.translate(this.shakeX, -this.y + this.shakeY);
+  }
+
+  worldToScreen(wx, wy) {
+    return {
+      x: (wx + this.shakeX) * this.scale,
+      y: (wy - this.y + this.shakeY) * this.scale
+    };
+  }
+
+  screenToWorld(sx, sy) {
+    return {
+      x: sx / this.scale - this.shakeX,
+      y: sy / this.scale + this.y - this.shakeY
+    };
+  }
+
+  /**
+   * Minimalus apžvalgos žemėlapis dešiniajame ekrano krašte, rodantis 3 aukštus ir kamuoliuko padėtį.
+   */
+  drawMiniMap(ctx, balls) {
+    const mapW = clamp(this.viewW * 0.055, 22, 34);
+    const mapH = Math.min(186, Math.max(120, this.viewH * 0.28));
+    const padRight = 10;
+    const padTop = 14;
+    const x0 = this.viewW - mapW - padRight;
+    const y0 = padTop;
+
+    ctx.save();
+
+    // Fono kapsulė
+    ctx.fillStyle = 'rgba(8, 15, 36, 0.78)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(x0, y0, mapW, mapH, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // 3 aukštų juostos
+    for (const fl of FLOORS) {
+      const fy1 = y0 + (fl.yMin / this.tableHeight) * mapH;
+      const fy2 = y0 + (fl.yMax / this.tableHeight) * mapH;
+      ctx.fillStyle = `${fl.color}1a`;
+      ctx.fillRect(x0 + 2, fy1 + 1, mapW - 4, fy2 - fy1 - 2);
+
+      if (fl.id !== 3) {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x0 + 3, fy1);
+        ctx.lineTo(x0 + mapW - 3, fy1);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = fl.color;
+      ctx.font = '700 9px Outfit, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(fl.shortLabel, x0 + mapW * 0.5, (fy1 + fy2) * 0.5);
+    }
+
+    // Matomos kameros zonos rėmelis
+    const vpY = y0 + (this.y / this.tableHeight) * mapH;
+    const vpH = Math.min(mapH, (this.visibleWorldH / this.tableHeight) * mapH);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(x0 + 1.5, vpY + 1, mapW - 3, Math.max(10, vpH - 2), 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Kamuoliukų taškai
+    if (Array.isArray(balls)) {
+      for (const b of balls) {
+        const bx = x0 + clamp(b.x / this.tableWidth, 0.08, 0.92) * mapW;
+        const by = y0 + clamp(b.y / this.tableHeight, 0.02, 0.98) * mapH;
+        ctx.fillStyle = b.layer === 1 ? '#22d3ee' : '#fde047';
+        ctx.shadowColor = b.layer === 1 ? '#22d3ee' : '#fde047';
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  }
+}

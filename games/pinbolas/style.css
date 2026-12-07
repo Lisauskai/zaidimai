@@ -1,0 +1,693 @@
+/* ==================== ANTIGRAVITACIJOS PINBOLAS – STILIAI ==================== */
+:root {
+  --bg-deep: #050919;
+  --panel-bg: rgba(13, 21, 48, 0.84);
+  --panel-border: rgba(96, 165, 250, 0.28);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent-cyan: #38bdf8;
+  --accent-violet: #a78bfa;
+  --accent-green: #34d399;
+  --accent-gold: #fbbf24;
+  --accent-pink: #f472b6;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  min-height: 100%;
+  background: radial-gradient(circle at 20% 15%, #111b44 0%, #050919 65%);
+  color: var(--text-main);
+  font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.pin-bg-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(600px circle at 15% 10%, rgba(56, 189, 248, 0.14), transparent 60%),
+    radial-gradient(520px circle at 85% 20%, rgba(167, 139, 250, 0.14), transparent 60%),
+    radial-gradient(540px circle at 50% 90%, rgba(52, 211, 153, 0.1), transparent 65%);
+  z-index: 0;
+}
+
+.glass-panel {
+  background: var(--panel-bg);
+  border: 1.5px solid var(--panel-border);
+  border-radius: 20px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 18px 42px rgba(2, 6, 23, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* ==================== VIRŠUTINĖ JUOSTA ==================== */
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 18px;
+  background: rgba(6, 11, 28, 0.9);
+  border-bottom: 1px solid rgba(96, 165, 250, 0.25);
+  backdrop-filter: blur(12px);
+}
+
+.top-bar-left,
+.top-bar-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.back-portal-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(30, 41, 59, 0.88);
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  color: #e2e8f0;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.9rem;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.back-portal-btn:hover {
+  border-color: var(--accent-cyan);
+  transform: translateY(-1px);
+}
+
+.game-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-icon {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.game-brand h1 {
+  font-family: 'Fredoka', 'Outfit', sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+}
+
+.brand-sub {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.top-action-pill,
+.hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(96, 165, 250, 0.4);
+  background: rgba(15, 23, 42, 0.85);
+  color: #e0f2fe;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.top-action-pill:hover {
+  border-color: var(--accent-cyan);
+}
+
+.hud-pill {
+  cursor: default;
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #a7f3d0;
+}
+
+/* ==================== KONTEINERIS ==================== */
+.pin-container {
+  position: relative;
+  z-index: 1;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 18px 14px 28px;
+}
+
+/* ==================== PROFILIAI ==================== */
+.hero-card {
+  padding: 22px 24px;
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.hero-kicker {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #7dd3fc;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  margin-bottom: 10px;
+}
+
+.hero-card h2 {
+  font-family: 'Fredoka', 'Outfit', sans-serif;
+  font-size: clamp(1.5rem, 3.2vw, 2.05rem);
+  margin-bottom: 8px;
+}
+
+.hero-desc {
+  color: #cbd5e1;
+  font-size: 0.96rem;
+  line-height: 1.5;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.profiles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.profile-card {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card-linas {
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.card-lukas {
+  border-color: rgba(167, 139, 250, 0.48);
+}
+
+.profile-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.profile-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.chip-linas {
+  background: rgba(56, 189, 248, 0.2);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+
+.chip-lukas {
+  background: rgba(167, 139, 250, 0.2);
+  color: #ddd6fe;
+  border: 1px solid rgba(167, 139, 250, 0.45);
+}
+
+.profile-avatar {
+  font-size: 2rem;
+}
+
+.profile-card h3 {
+  font-family: 'Fredoka', 'Outfit', sans-serif;
+  font-size: 1.4rem;
+}
+
+.profile-desc {
+  color: #cbd5e1;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  flex: 1;
+}
+
+.profile-stats {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+  color: #cbd5e1;
+}
+
+.stat-row strong {
+  color: #ffffff;
+}
+
+.debt-row {
+  color: #fecaca;
+}
+
+.select-profile-btn {
+  width: 100%;
+  padding: 13px 16px;
+  border: none;
+  border-radius: 14px;
+  color: #ffffff;
+  font-family: 'Fredoka', 'Outfit', sans-serif;
+  font-size: 1.04rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.15s ease;
+}
+
+.select-profile-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.btn-linas {
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+}
+
+.btn-lukas {
+  background: linear-gradient(135deg, #7c3aed, #4f46e5);
+  box-shadow: 0 8px 20px rgba(124, 58, 237, 0.35);
+}
+
+/* ==================== STALŲ MENIU ==================== */
+.tables-header {
+  padding: 18px 22px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.tables-header h2 {
+  font-family: 'Fredoka', 'Outfit', sans-serif;
+  font-size: 1.5rem;
+  margin-bottom: 4px;
+}
+
+.tables-sub {
+  color: #cbd5e1;
+  font-size: 0.92rem;
+}
+
+.tables-summary-pill {
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: rgba(251, 191, 36, 0.14);
+  border: 1.5px solid rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tables-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 16px;
+}
+
+.table-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.table-card-badge {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.table-card h3 {
+  font-family: 'Fredoka', 'Outfit', sans-serif;
+  font-size: 1.38rem;
+}
+
+.table-card p {
+  color: #cbd5e1;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  flex: 1;
+}
+
+.table-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.table-features span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #cbd5e1;
+}
+
+.table-best-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.72);
+  font-size: 0.9rem;
+}
+
+/* ==================== ŽAIDIMO EKRANAS ==================== */
+.game-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.game-hud {
+  width: 100%;
+  max-width: 660px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-radius: 16px;
+}
+
+.hud-metric {
+  display: flex;
+  flex-direction: column;
+  min-width: 68px;
+}
+
+.hud-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.hud-value {
+  font-family: 'Fredoka', 'Outfit', sans-serif;
+  font-size: 1.15rem;
+  color: #ffffff;
+}
+
+.hud-value.is-mult {
+  color: #fbbf24;
+}
+
+.hud-value.is-floor {
+  color: #38bdf8;
+}
+
+.end-table-btn {
+  padding: 9px 14px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(248, 113, 113, 0.55);
+  background: rgba(127, 29, 29, 0.55);
+  color: #fee2e2;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.end-table-btn:hover {
+  background: rgba(185, 28, 28, 0.75);
+}
+
+.playfield-stage {
+  width: 100%;
+  max-width: 620px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: min(68vh, 720px);
+  min-height: 380px;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 2px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78), 0 0 28px rgba(56, 189, 248, 0.16);
+  background: #040814;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#pinball-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.plunger-hint-pill {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid rgba(251, 191, 36, 0.7);
+  color: #fde68a;
+  font-size: 0.86rem;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+}
+
+.touch-controls-bar {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.35fr 0.9fr 1fr 1.35fr;
+  gap: 8px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-btn {
+  padding: 13px 8px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(96, 165, 250, 0.45);
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.96));
+  color: #f8fafc;
+  font-family: 'Fredoka', 'Outfit', sans-serif;
+  font-size: 0.94rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-btn:active,
+.touch-btn.is-active {
+  background: linear-gradient(180deg, #0284c7, #1d4ed8);
+  border-color: #7dd3fc;
+  transform: translateY(1px);
+}
+
+.touch-plunger {
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+}
+
+.touch-nudge {
+  border-color: rgba(167, 139, 250, 0.5);
+  color: #ddd6fe;
+  font-size: 0.82rem;
+}
+
+.controls-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.controls-legend strong {
+  color: #cbd5e1;
+}
+
+/* ==================== SUVESTINĖS MODALAS ==================== */
+.summary-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(2, 6, 23, 0.85);
+  backdrop-filter: blur(10px);
+}
+
+.summary-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 26px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.summary-icon {
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.summary-card h2 {
+  font-family: 'Fredoka', 'Outfit', sans-serif;
+  font-size: 1.45rem;
+}
+
+.summary-sub {
+  color: #cbd5e1;
+  font-size: 0.95rem;
+}
+
+.summary-score-box {
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.summary-score-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+}
+
+.summary-score-box strong {
+  font-family: 'Fredoka', 'Outfit', sans-serif;
+  font-size: 2.2rem;
+  color: #fde047;
+}
+
+.summary-record-badge {
+  display: inline-block;
+  align-self: center;
+  margin-top: 4px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.22);
+  border: 1px solid #4ade80;
+  color: #bbf7d0;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.summary-best-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.94rem;
+  color: #cbd5e1;
+  padding: 0 4px;
+}
+
+.summary-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.summary-menu-btn {
+  justify-content: center;
+  padding: 12px;
+  font-size: 0.96rem;
+}
+
+@media (max-width: 640px) {
+  .top-bar {
+    padding: 8px 12px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .canvas-wrap {
+    height: min(62vh, 600px);
+    min-height: 320px;
+  }
+
+  .controls-legend {
+    display: none;
+  }
+
+  .touch-controls-bar {
+    grid-template-columns: 1.2fr 0.85fr 1fr 1.2fr;
+    gap: 6px;
+  }
+
+  .touch-btn {
+    padding: 12px 4px;
+    font-size: 0.84rem;
+  }
+}

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#060b1e" />
+  <script>
+    (function () {
+      if (typeof window !== 'undefined' && window.location && /\/games\/pinbolas$/i.test(window.location.pathname)) {
+        window.location.replace(window.location.pathname + '/' + window.location.search + window.location.hash);
+      }
+    })();
+  </script>
+  <title>Antigravitacijos Pinbolas – Bosas.eu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css?v=20261122b" />
+  <link rel="stylesheet" href="../../shared/edu-gate.css?v=20261122b" />
+</head>
+<body>
+  <div class="pin-bg-glow" aria-hidden="true"></div>
+
+  <!-- ==================== VIRŠUTINĖ NAVIGACIJOS JUOSTA ==================== -->
+  <header class="top-bar">
+    <div class="top-bar-left">
+      <a href="../../index.html" id="btn-back-portal" class="back-portal-btn">← Į portalą</a>
+      <div class="game-brand">
+        <span class="brand-icon" aria-hidden="true">🪐🎱</span>
+        <div>
+          <h1>ANTIGRAVITACIJOS PINBOLAS</h1>
+          <span class="brand-sub">3 aukštų kosminis pinbolas • 10x tikslumo fizika</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="top-bar-right">
+      <div id="top-playtime-slot" class="top-playtime-slot"></div>
+      <button id="btn-audio-toggle" class="top-action-pill" type="button" aria-pressed="false">
+        🔊 Garsas
+      </button>
+      <div id="top-profile-pill" class="hud-pill hidden">
+        <span id="ui-active-profile">👤 Linas (1 klasė)</span>
+      </div>
+      <button id="btn-switch-profile" class="top-action-pill hidden" type="button">
+        Keisti žaidėją
+      </button>
+    </div>
+  </header>
+
+  <main class="pin-container">
+    <!-- ==================== 1. PROFILIO PASIRINKIMAS ==================== -->
+    <section id="screen-profiles" class="profiles-screen">
+      <div class="hero-card glass-panel">
+        <span class="hero-kicker">🚀 3 AUKŠTŲ STALAI • ANTIGRAVITACIJA • RAMPA</span>
+        <h2>PASIRINK ŽAIDĖJĄ!</h2>
+        <p class="hero-desc">
+          Kiekvienas stalas turi 3 aukštus, dviaukštę stiklinę rampą, antigravitacijos zonas ir tikrovišką mentelių fiziką.
+          Norint paleisti stalą ir įrašyti rekordą, reikės išspręsti po 3 greitus uždavinius!
+        </p>
+      </div>
+
+      <div class="profiles-grid">
+        <!-- LINAS (1 KLASĖ) -->
+        <article class="profile-card card-linas glass-panel">
+          <div class="profile-card-head">
+            <span class="profile-chip chip-linas">1 KLASĖ</span>
+            <span class="profile-avatar" aria-hidden="true">🛸</span>
+          </div>
+          <h3>Linas (1 klasė)</h3>
+          <p class="profile-desc">
+            1 klasės uždaviniai startui ir rekordo įrašymui. Saugomi asmeniniai kiekvieno stalo rekordai!
+          </p>
+          <div class="profile-stats">
+            <div class="stat-row">
+              <span>⏳ Liko šiandien:</span>
+              <strong id="linas-time-left">20:00</strong>
+            </div>
+            <div class="stat-row">
+              <span>🏆 Geriausias rezultatas:</span>
+              <strong id="linas-best-score">0 tšk.</strong>
+            </div>
+            <div id="linas-debt-row" class="stat-row debt-row hidden">
+              <span>⚠️ Užduočių skola:</span>
+              <strong id="linas-debt-count">0 užd.</strong>
+            </div>
+          </div>
+          <button id="btn-select-linas" class="select-profile-btn btn-linas" type="button">
+            🛸 ŽAISTI: LINAS (1 KLASĖ)
+          </button>
+        </article>
+
+        <!-- LUKAS (3 KLASĖ) -->
+        <article class="profile-card card-lukas glass-panel">
+          <div class="profile-card-head">
+            <span class="profile-chip chip-lukas">3 KLASĖ</span>
+            <span class="profile-avatar" aria-hidden="true">⚡</span>
+          </div>
+          <h3>Lukas (3 klasė)</h3>
+          <p class="profile-desc">
+            3 klasės uždaviniai startui ir rekordo įrašymui. Kovok dėl kosminių taškų ir daugiklio!
+          </p>
+          <div class="profile-stats">
+            <div class="stat-row">
+              <span>⏳ Liko šiandien:</span>
+              <strong id="lukas-time-left">20:00</strong>
+            </div>
+            <div class="stat-row">
+              <span>🏆 Geriausias rezultatas:</span>
+              <strong id="lukas-best-score">0 tšk.</strong>
+            </div>
+            <div id="lukas-debt-row" class="stat-row debt-row hidden">
+              <span>⚠️ Užduočių skola:</span>
+              <strong id="lukas-debt-count">0 užd.</strong>
+            </div>
+          </div>
+          <button id="btn-select-lukas" class="select-profile-btn btn-lukas" type="button">
+            ⚡ ŽAISTI: LUKAS (3 KLASĖ)
+          </button>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== 2. STALŲ PASIRINKIMO MENIU ==================== -->
+    <section id="screen-tables" class="tables-screen hidden">
+      <div class="tables-header glass-panel">
+        <div>
+          <span class="hero-kicker">🎱 PINBOLO ARENA</span>
+          <h2>PASIRINK 3 AUKŠTŲ STALĄ</h2>
+          <p class="tables-sub">Prieš paleidžiant stalą atsivers 3 Žinių vartų uždaviniai.</p>
+        </div>
+        <div class="tables-summary-pill">
+          <span>🏆 Bendras rekordas:</span>
+          <strong id="tables-best-overall">0</strong>
+        </div>
+      </div>
+
+      <div id="tables-grid" class="tables-grid"></div>
+    </section>
+
+    <!-- ==================== 3. AKTYVAUS ŽAIDIMO EKRANAS ==================== -->
+    <section id="screen-game" class="game-screen hidden">
+      <div class="game-hud glass-panel">
+        <div class="hud-metric">
+          <span class="hud-label">TAŠKAI</span>
+          <strong id="hud-score" class="hud-value">0</strong>
+        </div>
+        <div class="hud-metric">
+          <span class="hud-label">DAUGIKLIS</span>
+          <strong id="hud-mult" class="hud-value is-mult">×1</strong>
+        </div>
+        <div class="hud-metric">
+          <span class="hud-label">KAMUOLIUKAI</span>
+          <strong id="hud-balls" class="hud-value">3 / 3</strong>
+        </div>
+        <div class="hud-metric">
+          <span class="hud-label">AUKŠTAS</span>
+          <strong id="hud-floor" class="hud-value is-floor">1 aukštas</strong>
+        </div>
+        <div class="hud-metric">
+          <span class="hud-label">TILT</span>
+          <strong id="hud-tilt" class="hud-value">0 / 3</strong>
+        </div>
+        <button id="btn-end-table" class="end-table-btn" type="button">
+          🏁 Baigti stalą / Į meniu
+        </button>
+      </div>
+
+      <div class="playfield-stage">
+        <div id="canvas-wrap" class="canvas-wrap">
+          <canvas id="pinball-canvas"></canvas>
+          <div id="plunger-hint-pill" class="plunger-hint-pill hidden">
+            🚀 Laikyk <strong>SPACE / ↓</strong> arba tempk spyruoklę!
+          </div>
+        </div>
+
+        <!-- Liečiamasis valdymas planšetei / telefonui -->
+        <div class="touch-controls-bar">
+          <button id="touch-left" class="touch-btn touch-flipper" type="button">
+            ◀ KAIRĖ
+          </button>
+          <button id="touch-nudge" class="touch-btn touch-nudge" type="button" title="Stumtelėti stalą (max 3 kartai)">
+            ⚡ STUMTELĖTI
+          </button>
+          <button id="touch-plunger" class="touch-btn touch-plunger" type="button">
+            🚀 SPYRUOKLĖ
+          </button>
+          <button id="touch-right" class="touch-btn touch-flipper" type="button">
+            DEŠINĖ ▶
+          </button>
+        </div>
+
+        <div class="controls-legend">
+          <span><strong>← / A</strong> Kairės mentelės</span>
+          <span><strong>→ / D</strong> Dešinės mentelės</span>
+          <span><strong>Space / ↓</strong> Spyruoklė</span>
+          <span><strong>↑ / Shift</strong> Stumtelėti stalą</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== PARTIJOS PABAIGOS SUVESTINĖ ==================== -->
+  <div id="modal-summary" class="summary-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+    <div class="summary-card glass-panel">
+      <div class="summary-icon" aria-hidden="true">🏆</div>
+      <h2 id="summary-title">STALO REZULTATAS IŠSAUGOTAS!</h2>
+      <p id="summary-table-name" class="summary-sub">Stotis Alpha</p>
+
+      <div class="summary-score-box">
+        <span class="summary-score-label">Tavo taškai</span>
+        <strong id="summary-score-value">0</strong>
+        <span id="summary-record-badge" class="summary-record-badge hidden">✨ NAUJAS REKORDAS!</span>
+      </div>
+
+      <div class="summary-best-row">
+        <span>Geriausias šio stalo rezultatas:</span>
+        <strong id="summary-best-value">0</strong>
+      </div>
+
+      <div class="summary-actions">
+        <button id="btn-play-again" class="select-profile-btn btn-linas" type="button">
+          🔄 Žaisti dar kartą (3 užd.)
+        </button>
+        <button id="btn-back-tables" class="top-action-pill summary-menu-btn" type="button">
+          📋 Į stalų meniu
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js?v=20261122b"></script>
+</body>
+</html>
