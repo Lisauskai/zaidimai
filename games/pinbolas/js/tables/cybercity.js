@@ -1,5 +1,5 @@
 // ==================== 3 STALAS: „KVANTINIS MIESTAS“ ====================
-import { createStandardCabinet } from '../physics.js?v=20261207c';
+import { createStandardCabinet } from '../physics.js?v=20261207d';
 
 const cabinet = createStandardCabinet('#c084fc');
 

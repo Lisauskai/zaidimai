@@ -1,5 +1,5 @@
 // ==================== 3 AUKŠTŲ SKLANDŽIAI SEKANTI KAMERA IR MINI-ŽEMĖLAPIS ====================
-import { TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207c';
+import { TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207d';
 
 export const FLOORS = [
   { id: 3, name: '3 aukštas', shortLabel: '3A', yMin: 0, yMax: 750, color: '#34d399' },

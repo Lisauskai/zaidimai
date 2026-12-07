@@ -494,59 +494,24 @@ body {
   background: rgba(185, 28, 28, 0.75);
 }
 
-/* DMD MISIJŲ JUOSTA */
-.dmd-bar {
+/* TAŠKINIO LED EKRANO (DMD) RĖMELIS */
+.dmd-bezel {
   width: 100%;
   max-width: 660px;
-  padding: 8px 14px;
+  padding: 5px;
   border-radius: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  background: linear-gradient(90deg, rgba(10, 18, 42, 0.94), rgba(20, 29, 64, 0.94));
-  border-color: rgba(56, 189, 248, 0.45);
+  background: linear-gradient(180deg, #334155 0%, #0f172a 50%, #1e293b 100%);
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
-.dmd-bar.is-wizard {
-  border-color: #fde047;
-  background: linear-gradient(90deg, rgba(120, 53, 15, 0.9), rgba(161, 98, 7, 0.85));
-}
-
-.dmd-left {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.dmd-kicker {
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  color: #7dd3fc;
-  text-transform: uppercase;
-}
-
-.dmd-title {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #ffffff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dmd-progress {
-  flex-shrink: 0;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(56, 189, 248, 0.18);
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  color: #e0f2fe;
-  font-family: 'Fredoka', 'Outfit', sans-serif;
-  font-size: 0.88rem;
-  font-weight: 700;
+#dmd-canvas {
+  display: block;
+  width: 100%;
+  height: 68px;
+  border-radius: 9px;
+  background: #07050c;
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.9);
 }
 
 .playfield-stage {

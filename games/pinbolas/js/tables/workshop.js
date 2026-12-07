@@ -1,5 +1,5 @@
 // ==================== 2 STALAS: „BUBIŲ IŠRADĖJO DIRBTUVĖS“ ====================
-import { createStandardCabinet } from '../physics.js?v=20261207c';
+import { createStandardCabinet } from '../physics.js?v=20261207d';
 
 const cabinet = createStandardCabinet('#f59e0b');
 

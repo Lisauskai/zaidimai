@@ -5,7 +5,7 @@ import {
   normalizeProfile
 } from '../../../shared/edu-bank.js?v=20261122b';
 import { setTaskPaused } from '../../../shared/playtime-timer.js?v=20261122b';
-import { BALL_POWERS, TIER1_POWER_IDS } from './powers.js?v=20261207c';
+import { BALL_POWERS, TIER1_POWER_IDS } from './powers.js?v=20261207d';
 
 function randInt(min, max, rng = Math.random) {
   return Math.floor(rng() * (max - min + 1)) + min;
