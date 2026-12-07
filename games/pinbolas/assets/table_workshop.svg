@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 2200" width="800" height="2200">
+  <defs>
+    <linearGradient id="wk-oak" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#c68642"/>
+      <stop offset="25%" stop-color="#e0a96d"/>
+      <stop offset="50%" stop-color="#d49553"/>
+      <stop offset="75%" stop-color="#e5b37b"/>
+      <stop offset="100%" stop-color="#b87634"/>
+    </linearGradient>
+    <radialGradient id="wk-sun" cx="50%" cy="48%" r="55%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.38"/>
+      <stop offset="55%" stop-color="#f59e0b" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#78350f" stop-opacity="0.22"/>
+    </radialGradient>
+    <linearGradient id="wk-brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="45%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#92400e"/>
+    </linearGradient>
+    <linearGradient id="wk-copper" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9a3412"/>
+      <stop offset="45%" stop-color="#fdba74"/>
+      <stop offset="100%" stop-color="#7c2d12"/>
+    </linearGradient>
+    <linearGradient id="wk-blueprint" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#065f46"/>
+      <stop offset="100%" stop-color="#064e3b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 100% Opaque Bright Honey-Oak Parquet Floor -->
+  <rect x="0" y="0" width="800" height="2200" fill="url(#wk-oak)"/>
+
+  <!-- Parquet Plank Seams and Warm Wood Grain -->
+  <g stroke="#78350f" stroke-opacity="0.48" stroke-width="2.5">
+    <line x1="100" y1="0" x2="100" y2="2200"/>
+    <line x1="200" y1="0" x2="200" y2="2200"/>
+    <line x1="300" y1="0" x2="300" y2="2200"/>
+    <line x1="400" y1="0" x2="400" y2="2200"/>
+    <line x1="500" y1="0" x2="500" y2="2200"/>
+    <line x1="600" y1="0" x2="600" y2="2200"/>
+    <line x1="700" y1="0" x2="700" y2="2200"/>
+  </g>
+  <g stroke="#92400e" stroke-opacity="0.22" stroke-width="1.6" fill="none">
+    <path d="M50,40 Q62,380 46,740 Q58,1180 48,1640 Q60,1940 50,2180"/>
+    <path d="M150,40 Q138,420 156,820 Q142,1260 154,1700 Q140,1980 150,2180"/>
+    <path d="M250,40 Q262,360 244,780 Q260,1220 246,1660 Q258,1960 250,2180"/>
+    <path d="M350,40 Q338,400 356,800 Q340,1240 354,1680 Q342,1960 350,2180"/>
+    <path d="M450,40 Q462,380 444,760 Q458,1200 446,1640 Q460,1940 450,2180"/>
+    <path d="M550,40 Q538,420 556,820 Q542,1260 554,1700 Q540,1980 550,2180"/>
+    <path d="M650,40 Q662,360 644,780 Q660,1220 646,1660 Q658,1960 650,2180"/>
+  </g>
+  <rect x="0" y="0" width="800" height="2200" fill="url(#wk-sun)"/>
+
+  <!-- Polished Brass and Copper Side Trim Bars -->
+  <rect x="24" y="24" width="32" height="2140" fill="url(#wk-copper)" stroke="#fde68a" stroke-width="2"/>
+  <rect x="688" y="24" width="32" height="2140" fill="url(#wk-copper)" stroke="#fde68a" stroke-width="2"/>
+  <g fill="#fef08a" stroke="#78350f" stroke-width="1.5">
+    <circle cx="40" cy="140" r="6"/><circle cx="40" cy="480" r="6"/><circle cx="40" cy="840" r="6"/>
+    <circle cx="40" cy="1200" r="6"/><circle cx="40" cy="1560" r="6"/><circle cx="40" cy="1920" r="6"/>
+    <circle cx="704" cy="140" r="6"/><circle cx="704" cy="480" r="6"/><circle cx="704" cy="840" r="6"/>
+    <circle cx="704" cy="1200" r="6"/><circle cx="704" cy="1560" r="6"/><circle cx="704" cy="1920" r="6"/>
+  </g>
+
+  <!-- 3RD FLOOR: Dark Green Inventor Blueprint Plate and Tesla Tubes -->
+  <g transform="translate(88, 190)">
+    <rect x="0" y="0" width="568" height="390" rx="26" fill="url(#wk-blueprint)" stroke="#fbbf24" stroke-width="4"/>
+    <g stroke="#34d399" stroke-opacity="0.22" stroke-width="1.2">
+      <line x1="20" y1="60" x2="548" y2="60"/><line x1="20" y1="120" x2="548" y2="120"/>
+      <line x1="20" y1="180" x2="548" y2="180"/><line x1="20" y1="240" x2="548" y2="240"/>
+      <line x1="20" y1="300" x2="548" y2="300"/><line x1="20" y1="360" x2="548" y2="360"/>
+      <line x1="90" y1="20" x2="90" y2="370"/><line x1="180" y1="20" x2="180" y2="370"/>
+      <line x1="284" y1="20" x2="284" y2="370"/><line x1="388" y1="20" x2="388" y2="370"/>
+      <line x1="478" y1="20" x2="478" y2="370"/>
+    </g>
+    <circle cx="284" cy="135" r="92" fill="none" stroke="#a7f3d0" stroke-width="2" stroke-dasharray="8 6"/>
+  </g>
+
+  <!-- Glowing Vacuum Tubes in 3rd Floor Corners -->
+  <g transform="translate(128, 250)">
+    <circle cx="0" cy="-10" r="32" fill="#fb923c" fill-opacity="0.45"/>
+    <rect x="-12" y="-32" width="24" height="36" rx="12" fill="#fed7aa" fill-opacity="0.7" stroke="#f59e0b" stroke-width="2.5"/>
+    <rect x="-15" y="4" width="30" height="14" rx="3" fill="url(#wk-brass)" stroke="#78350f" stroke-width="2"/>
+    <polyline points="-6,2 0,-18 6,2" fill="none" stroke="#ffffff" stroke-width="2.5"/>
+  </g>
+  <g transform="translate(616, 250)">
+    <circle cx="0" cy="-10" r="32" fill="#fb923c" fill-opacity="0.45"/>
+    <rect x="-12" y="-32" width="24" height="36" rx="12" fill="#fed7aa" fill-opacity="0.7" stroke="#f59e0b" stroke-width="2.5"/>
+    <rect x="-15" y="4" width="30" height="14" rx="3" fill="url(#wk-brass)" stroke="#78350f" stroke-width="2"/>
+    <polyline points="-6,2 0,-18 6,2" fill="none" stroke="#ffffff" stroke-width="2.5"/>
+  </g>
+
+  <!-- B-U-B-I-A-I Enamel Header and Seifas Plaque -->
+  <rect x="232" y="48" width="280" height="34" rx="17" fill="#78350f" stroke="#fde047" stroke-width="3"/>
+  <text x="372" y="70" text-anchor="middle" font-family="Fredoka, Outfit, sans-serif" font-size="16" font-weight="800" fill="#fef08a">B - U - B - I - A - I</text>
+  <rect x="546" y="532" width="112" height="24" rx="10" fill="#064e3b" stroke="#4ade80" stroke-width="2"/>
+  <text x="602" y="548" text-anchor="middle" font-family="Outfit, sans-serif" font-size="12" font-weight="800" fill="#bbf7d0">SEIFO LIUKAS</text>
+
+  <!-- 2ND FLOOR: Dark Green Blueprint Ring and Large Golden Gears Under Glass -->
+  <circle cx="372" cy="1030" r="195" fill="#064e3b" stroke="#fbbf24" stroke-width="5"/>
+  <circle cx="372" cy="1030" r="176" fill="none" stroke="#34d399" stroke-width="2" stroke-dasharray="10 6"/>
+  <!-- Illustrated Interlocking Golden Gears -->
+  <g transform="translate(245, 1110)">
+    <circle cx="0" cy="0" r="68" fill="url(#wk-brass)" stroke="#78350f" stroke-width="3"/>
+    <circle cx="0" cy="0" r="46" fill="#065f46" stroke="#fde047" stroke-width="2.5"/>
+    <circle cx="0" cy="0" r="16" fill="url(#wk-brass)"/>
+  </g>
+  <g transform="translate(500, 965)">
+    <circle cx="0" cy="0" r="74" fill="url(#wk-brass)" stroke="#78350f" stroke-width="3"/>
+    <circle cx="0" cy="0" r="50" fill="#065f46" stroke="#fde047" stroke-width="2.5"/>
+    <circle cx="0" cy="0" r="18" fill="url(#wk-brass)"/>
+  </g>
+
+  <!-- Greenhouse / Solar Panel Medallion and Inventor Wrench Icon -->
+  <g transform="translate(185, 815)">
+    <rect x="-56" y="-26" width="112" height="52" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+    <line x1="-28" y1="-26" x2="-28" y2="26" stroke="#38bdf8" stroke-width="1.5"/>
+    <line x1="0" y1="-26" x2="0" y2="26" stroke="#38bdf8" stroke-width="1.5"/>
+    <line x1="28" y1="-26" x2="28" y2="26" stroke="#38bdf8" stroke-width="1.5"/>
+    <line x1="-56" y1="0" x2="56" y2="0" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="0" y="42" text-anchor="middle" font-family="Outfit, sans-serif" font-size="11" font-weight="800" fill="#1e293b">SAULĖS JĖGA</text>
+  </g>
+  <g transform="translate(555, 815)">
+    <rect x="-58" y="-22" width="116" height="44" rx="12" fill="#1e3a8a" stroke="#fbbf24" stroke-width="2.5"/>
+    <text x="0" y="5" text-anchor="middle" font-family="Fredoka, Outfit, sans-serif" font-size="13" font-weight="800" fill="#fde047">TESLA CHARGE</text>
+  </g>
+
+  <!-- Captive Bell Bonus Directional Lane Art -->
+  <path d="M225,1275 L515,1238" fill="none" stroke="#991b1b" stroke-width="18" stroke-linecap="round" stroke-opacity="0.55"/>
+  <path d="M225,1275 L515,1238" fill="none" stroke="#fde047" stroke-width="6" stroke-dasharray="14 10" stroke-linecap="round"/>
+  <rect x="528" y="1256" width="124" height="24" rx="10" fill="#78350f" stroke="#fde047" stroke-width="2"/>
+  <text x="590" y="1272" text-anchor="middle" font-family="Fredoka, Outfit, sans-serif" font-size="12" font-weight="800" fill="#fef08a">BELL BONUS 🔔</text>
+
+  <rect x="76" y="1096" width="112" height="24" rx="10" fill="#1e3a8a" stroke="#38bdf8" stroke-width="2"/>
+  <text x="132" y="1112" text-anchor="middle" font-family="Outfit, sans-serif" font-size="12" font-weight="800" fill="#bae6fd">SEIFAS QUIZ</text>
+  <rect x="104" y="1560" width="116" height="24" rx="10" fill="#7c2d12" stroke="#fbbf24" stroke-width="2"/>
+  <text x="162" y="1576" text-anchor="middle" font-family="Outfit, sans-serif" font-size="12" font-weight="800" fill="#fed7aa">SPIRAL PIPE ▲</text>
+
+  <!-- 1ST FLOOR: Crimson-Gold BUBIŲ DIRBTUVĖS Sunburst Crest and Tools -->
+  <g transform="translate(372, 1720)">
+    <polygon points="0,-102 22,-36 90,-58 40,-8 96,36 28,36 42,102 0,50 -42,102 -28,36 -96,36 -40,-8 -90,-58 -22,-36" fill="#dc2626" fill-opacity="0.72" stroke="#fde047" stroke-width="3.5"/>
+    <circle cx="0" cy="0" r="52" fill="#451a03" stroke="#fbbf24" stroke-width="4"/>
+    <rect x="-92" y="-76" width="184" height="28" rx="14" fill="#78350f" stroke="#fde047" stroke-width="2.5"/>
+    <text x="0" y="-57" text-anchor="middle" font-family="Fredoka, Outfit, sans-serif" font-size="14" font-weight="800" fill="#fef08a">BUBIŲ DIRBTUVĖS</text>
+  </g>
+
+  <!-- Center Post Plaque -->
+  <rect x="314" y="2036" width="116" height="22" rx="9" fill="#451a03" stroke="#fbbf24" stroke-width="2"/>
+  <text x="372" y="2051" text-anchor="middle" font-family="Outfit, sans-serif" font-size="11" font-weight="800" fill="#fde047">CENTER POST</text>
+
+  <!-- Bottom Copper and Oak Apron -->
+  <polygon points="24,2124 242,2200 24,2200" fill="#78350f" stroke="#fbbf24" stroke-width="3"/>
+  <polygon points="720,2124 776,2124 776,2200 500,2200" fill="#78350f" stroke="#fbbf24" stroke-width="3"/>
+  <rect x="30" y="2156" width="136" height="36" rx="8" fill="#291205" stroke="#fbbf24" stroke-width="2"/>
+  <text x="98" y="2172" text-anchor="middle" font-family="Fredoka, Outfit, sans-serif" font-size="11" font-weight="800" fill="#fde047">IŠRADĖJO LENTA</text>
+  <text x="98" y="2185" text-anchor="middle" font-family="Outfit, sans-serif" font-size="8.5" font-weight="700" fill="#fed7aa">VARIS &amp; ŽALVARIS</text>
+  <rect x="556" y="2156" width="208" height="36" rx="8" fill="#291205" stroke="#fbbf24" stroke-width="2"/>
+  <text x="660" y="2173" text-anchor="middle" font-family="Fredoka, Outfit, sans-serif" font-size="12" font-weight="800" fill="#fef08a">BUBIŲ DIRBTUVĖS</text>
+  <text x="660" y="2186" text-anchor="middle" font-family="Outfit, sans-serif" font-size="8.5" font-weight="700" fill="#fdba74">TESLA &amp; GEARS EDITION</text>
+</svg>

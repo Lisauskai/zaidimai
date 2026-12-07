@@ -224,7 +224,7 @@ Strateginė bokštelių gynyba, kurioje vaikas stato ir tobulina bokštelius ant
 ## 5. ⚡ Antigravitacijos Pinbolas (`games/pinbolas/`)
 
 ### Tikslas ir valdymas
-2.5D kelių (3) aukštų pinbolas su tiksliu 10× sub-step fizikos varikliu, 3 lygmenų *slingshot/bumper* „ping-pong“ kilpos apsauga (`loopBreaker`, ±5°/±6% natūralia variacija ir 3.5 s horizontalios juostos `Anti-Stuck`), asimetrinėmis mentelėmis, stiklinėmis rampomis ir LED taškine švieslente (DMD).
+2.5D kelių (3) aukštų pinbolas su tiksliu 10× sub-step fizikos varikliu, 3 pilnaspalviais iliustruotais `800×2200` SVG stalų „skinais“ (`assets/table_station.svg`, `table_workshop.svg`, `table_volcano.svg`), 56 šoninėmis ir lanko LED lemputėmis, kampiniais *Flasher* kupolais, nepermatomais 3D plastikais, 3 lygmenų *slingshot/bumper* „ping-pong“ kilpos apsauga (`loopBreaker`, ±5°/±6% natūralia variacija ir 3.5 s horizontalios juostos `Anti-Stuck`), asimetrinėmis mentelėmis, stiklinėmis rampomis ir LED taškine švieslente (DMD).
 - **Kompiuteris:** kairės mentelės `←` arba `A`; dešinės mentelės `→` arba `D`; paleidiklis (*Plunger*) `Space` arba `↓`; lengvas stalo krustelėjimas (*Nudge* su *Tilt* ribojimu) `↑` arba `Shift`.
 - **Telefonas / kompaktiškas ekranas:** žaidimo metu viršuje paliekama tik 1 plona 40 px juostelė (`[← Meniu] [Stalas] [⏱] [🔊]`) ir 52–54 px DMD ekranas, o likusius 72–78 % ekrano aukščio užima pats pinbolo stalas.
 

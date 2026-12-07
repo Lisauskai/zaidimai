@@ -3,6 +3,38 @@
 
 import { FLOORS } from './camera.js?v=20261207j';
 
+const TABLE_SKIN_FILES = {
+  station: '../assets/table_station.svg?v=20261207k',
+  workshop: '../assets/table_workshop.svg?v=20261207k',
+  volcano: '../assets/table_volcano.svg?v=20261207k'
+};
+
+const _skinImages = new Map();
+const _skinVersions = new Map();
+
+export function getTableSkinVersion(tableId) {
+  return _skinVersions.get(tableId) || 0;
+}
+
+export function preloadTableSkin(tableId) {
+  const relPath = TABLE_SKIN_FILES[tableId];
+  if (!relPath || typeof Image === 'undefined') return null;
+  const existing = _skinImages.get(tableId);
+  if (existing) return existing;
+
+  const img = new Image();
+  _skinImages.set(tableId, img);
+  img.onload = () => {
+    _skinVersions.set(tableId, (_skinVersions.get(tableId) || 0) + 1);
+  };
+  try {
+    img.src = new URL(relPath, import.meta.url).href;
+  } catch (e) {
+    img.src = relPath;
+  }
+  return img;
+}
+
 function rRect(ctx, x, y, w, h, r) {
   if (typeof ctx.roundRect === 'function') {
     ctx.beginPath();
@@ -339,26 +371,26 @@ function paintStationArtwork(ctx, w, h) {
   }
 }
 
-// ==================== 2 STALAS: BUBIŲ IŠRADĖJO DIRBTUVĖS ====================
+// ==================== 2 STALAS: BUBIŲ IŠRADĖJO DIRBTUVĖS (ŠVIESUS MEDAUS/ĄŽUOLO PARKETAS) ====================
 function paintWorkshopArtwork(ctx, w, h) {
   const rand = makePrng(20202);
   const cx = h >= 1500 ? 372 : w * 0.5;
 
-  // 1. Šiltos lakuoto riešutmedžio lentos su rievių raštu
+  // 1. Šiltos šviesios medaus / ąžuolo parketo lentos su rievių raštu
   const plankW = 74;
   for (let x = 24, idx = 0; x < w - 24; x += plankW, idx++) {
     const pw = Math.min(plankW, w - 24 - x);
     const pGrad = ctx.createLinearGradient(x, 0, x + pw, 0);
-    pGrad.addColorStop(0, idx % 2 === 0 ? '#2b1509' : '#231006');
-    pGrad.addColorStop(0.5, idx % 2 === 0 ? '#42200e' : '#371a0b');
-    pGrad.addColorStop(1, '#1d0d05');
+    pGrad.addColorStop(0, idx % 2 === 0 ? '#c68642' : '#b87634');
+    pGrad.addColorStop(0.5, idx % 2 === 0 ? '#e5b37b' : '#d49553');
+    pGrad.addColorStop(1, '#a16227');
     ctx.fillStyle = pGrad;
     ctx.fillRect(x, 24, pw, h - 24);
 
     // Medienos rievės
     ctx.save();
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.08)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(120, 53, 15, 0.2)';
+    ctx.lineWidth = 1.3;
     for (let g = 0; g < 6; g++) {
       const gx = x + 8 + g * 11;
       if (gx >= x + pw - 2) break;
@@ -373,7 +405,7 @@ function paintWorkshopArtwork(ctx, w, h) {
     ctx.restore();
 
     // Siūlė tarp lentų
-    ctx.strokeStyle = 'rgba(10, 4, 1, 0.72)';
+    ctx.strokeStyle = 'rgba(92, 40, 10, 0.55)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(x, 24);
@@ -381,11 +413,11 @@ function paintWorkshopArtwork(ctx, w, h) {
     ctx.stroke();
   }
 
-  // Šilto gintarinio lako spindesys centre
+  // Šilto saulėto lako spindesys centre
   const varnish = ctx.createRadialGradient(cx, h * 0.45, 40, cx, h * 0.45, 420);
-  varnish.addColorStop(0, 'rgba(251, 191, 36, 0.14)');
-  varnish.addColorStop(0.6, 'rgba(217, 119, 6, 0.06)');
-  varnish.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  varnish.addColorStop(0, 'rgba(254, 240, 138, 0.28)');
+  varnish.addColorStop(0.6, 'rgba(245, 158, 11, 0.12)');
+  varnish.addColorStop(1, 'rgba(120, 53, 15, 0.18)');
   ctx.fillStyle = varnish;
   ctx.fillRect(24, 24, w - 48, h - 24);
 
@@ -550,13 +582,27 @@ function paintVolcanoArtwork(ctx, w, h) {
     return;
   }
 
-  // 1. Bazalto uolienos tekstūra su aukso ir džiunglių mozaika
-  const stoneG = ctx.createRadialGradient(cx, 310, 30, cx, 420, 520);
-  stoneG.addColorStop(0, 'rgba(239, 68, 68, 0.26)');
-  stoneG.addColorStop(0.45, 'rgba(249, 115, 22, 0.12)');
-  stoneG.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = stoneG;
-  ctx.fillRect(24, 24, w - 48, h - 24);
+  // 1. Bazalto uolienos viršus, turkio lagūna viduryje ir šiltas smėlio paplūdimys apačioje
+  const topRock = ctx.createLinearGradient(0, 0, 0, 760);
+  topRock.addColorStop(0, '#451a03');
+  topRock.addColorStop(0.7, '#7c2d12');
+  topRock.addColorStop(1, '#14532d');
+  ctx.fillStyle = topRock;
+  ctx.fillRect(24, 0, w - 48, 760);
+
+  const lagoonG = ctx.createLinearGradient(0, 750, 0, 1465);
+  lagoonG.addColorStop(0, '#0d9488');
+  lagoonG.addColorStop(0.5, '#06b6d4');
+  lagoonG.addColorStop(1, '#67e8f9');
+  ctx.fillStyle = lagoonG;
+  ctx.fillRect(24, 750, w - 48, 715);
+
+  const sandG = ctx.createLinearGradient(0, 1455, 0, h);
+  sandG.addColorStop(0, '#fef08a');
+  sandG.addColorStop(0.5, '#fcd34d');
+  sandG.addColorStop(1, '#d97706');
+  ctx.fillStyle = sandG;
+  ctx.fillRect(24, 1455, w - 48, h - 1455);
 
   // 2. Tekančios magmos upės nuo 3 aukšto kraterio žemyn į 2 aukštą
   ctx.save();
@@ -720,21 +766,31 @@ export function paintPlayfieldArt(ctx, physics) {
   const id = physics.table?.id || 'station';
   const theme = physics.table?.theme || {};
 
-  // 1. Pagrindinis kabinos fonas
+  // 1. Pagrindinis kabinos fonas (ryškus ir 100 % nepermatomas)
   const baseGrad = ctx.createLinearGradient(0, 0, 0, h);
-  baseGrad.addColorStop(0, theme.bgTop || '#0d183b');
-  baseGrad.addColorStop(0.5, theme.bgMid || '#0a122e');
-  baseGrad.addColorStop(1, theme.bgBot || '#060a1a');
+  baseGrad.addColorStop(0, theme.bgTop || '#172554');
+  baseGrad.addColorStop(0.5, theme.bgMid || '#1e1b4b');
+  baseGrad.addColorStop(1, theme.bgBot || '#0f172a');
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // 2. Stalo unikalus meninis skinas
-  if (id === 'station' || id === 'zero_g_reactor') {
-    paintStationArtwork(ctx, w, h);
-  } else if (id === 'workshop' || id === 'gear_vault') {
-    paintWorkshopArtwork(ctx, w, h);
+  // 2. Stalo unikalus iliustruotas SVG skinas (su ryškiu Canvas atsarginiu piešiniu, kol kraunasi)
+  const svgImg = h >= 1500 ? preloadTableSkin(id) : null;
+  if (svgImg && svgImg.complete && svgImg.naturalWidth > 0) {
+    ctx.drawImage(svgImg, 0, 0, w, h);
   } else {
-    paintVolcanoArtwork(ctx, w, h);
+    if (id === 'station' || id === 'zero_g_reactor') {
+      paintStationArtwork(ctx, w, h);
+    } else if (id === 'workshop' || id === 'gear_vault') {
+      paintWorkshopArtwork(ctx, w, h);
+    } else {
+      paintVolcanoArtwork(ctx, w, h);
+    }
+
+    // 6. Apatinė dekoratyvinė pinbolo panelė (Apron), kai piešiama Canvas atsarginė versija
+    if (h >= 1500) {
+      paintLowerApron(ctx, physics);
+    }
   }
 
   // 3. Šoninės šlifuoto metalo kabinos juostos ir įgilinti LED kanalai
@@ -814,17 +870,12 @@ export function paintPlayfieldArt(ctx, physics) {
     }
   }
 
-  // 6. Apatinė dekoratyvinė pinbolo panelė (Apron)
-  if (h >= 1500) {
-    paintLowerApron(ctx, physics);
-  }
-
-  // 7. Vidinio stiklo gylio vinjetė
+  // 6. Vidinio stiklo gylio šoninis šešėlis (subtilus)
   const vig = ctx.createLinearGradient(24, 0, w - 24, 0);
-  vig.addColorStop(0, 'rgba(0,0,0,0.48)');
-  vig.addColorStop(0.055, 'rgba(0,0,0,0)');
-  vig.addColorStop(0.945, 'rgba(0,0,0,0)');
-  vig.addColorStop(1, 'rgba(0,0,0,0.48)');
+  vig.addColorStop(0, 'rgba(0,0,0,0.28)');
+  vig.addColorStop(0.05, 'rgba(0,0,0,0)');
+  vig.addColorStop(0.95, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(0,0,0,0.28)');
   ctx.fillStyle = vig;
   ctx.fillRect(24, 24, w - 48, h - 24);
 }

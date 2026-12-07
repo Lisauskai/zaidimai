@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 2200" width="800" height="2200">
+  <defs>
+    <linearGradient id="st-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#172554"/>
+      <stop offset="35%" stop-color="#1e1b4b"/>
+      <stop offset="70%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#0b1332"/>
+    </linearGradient>
+    <radialGradient id="st-neb-1" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#6366f1" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="st-neb-2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ec4899" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#8b5cf6" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="st-neb-3" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.45"/>
+      <stop offset="60%" stop-color="#0284c7" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="st-planet" cx="35%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="38%" stop-color="#f59e0b"/>
+      <stop offset="78%" stop-color="#b45309"/>
+      <stop offset="100%" stop-color="#451a03"/>
+    </radialGradient>
+    <linearGradient id="st-hull" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="50%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="st-plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#cbd5e1" stop-opacity="0.24"/>
+      <stop offset="50%" stop-color="#64748b" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#334155" stop-opacity="0.26"/>
+    </linearGradient>
+    <linearGradient id="st-apron" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="50%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <radialGradient id="st-core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="30%" stop-color="#22d3ee"/>
+      <stop offset="70%" stop-color="#0284c7" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- 100% Opaque Deep Cobalt-Violet Galaxy Backdrop -->
+  <rect x="0" y="0" width="800" height="2200" fill="url(#st-bg)"/>
+
+  <!-- Vibrant Galaxy Nebulae -->
+  <ellipse cx="260" cy="360" rx="340" ry="260" fill="url(#st-neb-1)"/>
+  <ellipse cx="530" cy="640" rx="320" ry="280" fill="url(#st-neb-2)"/>
+  <ellipse cx="372" cy="1050" rx="360" ry="340" fill="url(#st-neb-1)"/>
+  <ellipse cx="210" cy="1480" rx="280" ry="260" fill="url(#st-neb-2)"/>
+  <ellipse cx="520" cy="1780" rx="310" ry="280" fill="url(#st-neb-3)"/>
+
+  <!-- Beveled Light-Gray Metal Station Hull Panels with Rivets -->
+  <g stroke="#94a3b8" stroke-opacity="0.35" stroke-width="2">
+    <rect x="44" y="64" width="660" height="205" rx="22" fill="url(#st-plate)"/>
+    <rect x="44" y="545" width="660" height="215" rx="22" fill="url(#st-plate)"/>
+    <rect x="44" y="810" width="660" height="470" rx="26" fill="url(#st-plate)"/>
+    <rect x="44" y="1330" width="660" height="330" rx="24" fill="url(#st-plate)"/>
+    <rect x="44" y="1700" width="660" height="360" rx="24" fill="url(#st-plate)"/>
+  </g>
+  <g fill="#e2e8f0" fill-opacity="0.72">
+    <circle cx="62" cy="82" r="4"/><circle cx="686" cy="82" r="4"/>
+    <circle cx="62" cy="252" r="4"/><circle cx="686" cy="252" r="4"/>
+    <circle cx="62" cy="563" r="4"/><circle cx="686" cy="563" r="4"/>
+    <circle cx="62" cy="742" r="4"/><circle cx="686" cy="742" r="4"/>
+    <circle cx="62" cy="830" r="4"/><circle cx="686" cy="830" r="4"/>
+    <circle cx="62" cy="1260" r="4"/><circle cx="686" cy="1260" r="4"/>
+    <circle cx="62" cy="1350" r="4"/><circle cx="686" cy="1350" r="4"/>
+    <circle cx="62" cy="1642" r="4"/><circle cx="686" cy="1642" r="4"/>
+    <circle cx="62" cy="1720" r="4"/><circle cx="686" cy="1720" r="4"/>
+    <circle cx="62" cy="2042" r="4"/><circle cx="686" cy="2042" r="4"/>
+  </g>
+
+  <!-- Crisp Starfield and 4-Point Twinkle Stars -->
+  <g fill="#ffffff">
+    <circle cx="88" cy="140" r="2.2"/><circle cx="148" cy="210" r="1.6"/><circle cx="230" cy="88" r="2.5"/>
+    <circle cx="540" cy="120" r="2.1"/><circle cx="645" cy="195" r="2.4"/><circle cx="690" cy="310" r="1.8"/>
+    <circle cx="95" cy="410" r="2.3"/><circle cx="180" cy="510" r="1.9"/><circle cx="615" cy="435" r="2.5"/>
+    <circle cx="115" cy="710" r="2.2"/><circle cx="655" cy="725" r="2.0"/><circle cx="290" cy="790" r="2.4"/>
+    <circle cx="480" cy="810" r="1.8"/><circle cx="130" cy="1120" r="2.2"/><circle cx="635" cy="1155" r="2.4"/>
+    <circle cx="170" cy="1405" r="2.0"/><circle cx="560" cy="1365" r="2.3"/><circle cx="92" cy="1620" r="1.8"/>
+    <circle cx="620" cy="1770" r="2.4"/><circle cx="215" cy="1845" r="2.1"/><circle cx="515" cy="1865" r="1.9"/>
+  </g>
+  <g fill="#bae6fd">
+    <polygon points="165,280 169,291 180,295 169,299 165,310 161,299 150,295 161,291"/>
+    <polygon points="605,260 609,271 620,275 609,279 605,290 601,279 590,275 601,271"/>
+    <polygon points="155,890 158,899 167,902 158,905 155,914 152,905 143,902 152,899"/>
+    <polygon points="612,960 615,969 624,972 615,975 612,984 609,975 600,972 609,969"/>
+  </g>
+
+  <!-- 3RD FLOOR: Huge Golden Ringed Planet and Moon -->
+  <g transform="translate(372, 315)">
+    <ellipse cx="0" cy="12" rx="225" ry="52" transform="rotate(-14)" fill="none" stroke="#fbbf24" stroke-width="14" stroke-opacity="0.45"/>
+    <ellipse cx="0" cy="12" rx="250" ry="60" transform="rotate(-14)" fill="none" stroke="#38bdf8" stroke-width="5" stroke-opacity="0.65"/>
+    <circle cx="0" cy="0" r="108" fill="url(#st-planet)" stroke="#fde68a" stroke-width="3"/>
+    <path d="M-92,-30 Q0,-8 94,-24" fill="none" stroke="#fef08a" stroke-opacity="0.45" stroke-width="8"/>
+    <path d="M-104,16 Q0,38 102,12" fill="none" stroke="#78350f" stroke-opacity="0.45" stroke-width="10"/>
+    <!-- Front Ring Arc -->
+    <path d="M-216,38 A225,52 -14 0,0 218,-16" fill="none" stroke="#fde047" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="-175" cy="-78" r="24" fill="#94a3b8" stroke="#e2e8f0" stroke-width="2"/>
+    <circle cx="-182" cy="-84" r="5" fill="#475569"/><circle cx="-166" cy="-70" r="4" fill="#475569"/>
+  </g>
+
+  <!-- 3RD FLOOR: Printed Decals -->
+  <rect x="242" y="56" width="260" height="32" rx="16" fill="#0f172a" stroke="#34d399" stroke-width="2.5"/>
+  <text x="372" y="77" text-anchor="middle" font-family="Fredoka, Outfit, sans-serif" font-size="16" font-weight="800" fill="#6ee7b7">A - N - T - I  MULTIPLIER</text>
+
+  <g transform="translate(126, 502)">
+    <rect x="-56" y="-14" width="112" height="24" rx="12" fill="#064e3b" stroke="#22c55e" stroke-width="2"/>
+    <text x="0" y="2" text-anchor="middle" font-family="Outfit, sans-serif" font-size="12" font-weight="800" fill="#86efac">0G PORTAL</text>
+  </g>
+  <g transform="translate(628, 616)">
+    <rect x="-54" y="-14" width="108" height="24" rx="12" fill="#78350f" stroke="#fbbf24" stroke-width="2"/>
+    <text x="0" y="2" text-anchor="middle" font-family="Outfit, sans-serif" font-size="12" font-weight="800" fill="#fde68a">QUIZ POD</text>
+  </g>
+
+  <!-- 2ND FLOOR: Detailed White-Blue Starship + Glowing Reactor Core -->
+  <g transform="translate(372, 1035)">
+    <!-- Energy Aura -->
+    <circle cx="0" cy="0" r="190" fill="url(#st-core)"/>
+    <circle cx="0" cy="0" r="158" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="14 8" stroke-opacity="0.75"/>
+    <!-- Left and Right Swept Starship Wings -->
+    <polygon points="-24,-75 -168,55 -140,108 -34,62" fill="url(#st-hull)" stroke="#38bdf8" stroke-width="3"/>
+    <polygon points="24,-75 168,55 140,108 34,62" fill="url(#st-hull)" stroke="#38bdf8" stroke-width="3"/>
+    <!-- Wing Blue Racing Stripes and Thrusters -->
+    <polygon points="-58,-15 -142,58 -124,72 -48,15" fill="#0284c7"/>
+    <polygon points="58,-15 142,58 124,72 48,15" fill="#0284c7"/>
+    <rect x="-112" y="88" width="28" height="18" rx="4" fill="#1e293b" stroke="#f472b6" stroke-width="2"/>
+    <rect x="84" y="88" width="28" height="18" rx="4" fill="#1e293b" stroke="#f472b6" stroke-width="2"/>
+    <!-- Central Fuselage -->
+    <path d="M0,-168 C32,-120 44,-30 38,118 L0,145 L-38,118 C-44,-30 -32,-120 0,-168 Z" fill="#f8fafc" stroke="#0284c7" stroke-width="3.5"/>
+    <!-- Cockpit Canopy -->
+    <ellipse cx="0" cy="-78" rx="16" ry="34" fill="#0ea5e9" stroke="#bae6fd" stroke-width="2.5"/>
+    <!-- Reactor Core Emblem -->
+    <circle cx="0" cy="10" r="46" fill="#0f172a" stroke="#22d3ee" stroke-width="4"/>
+    <circle cx="0" cy="10" r="32" fill="url(#st-core)"/>
+  </g>
+
+  <!-- 2ND FLOOR Printed Decals -->
+  <g transform="translate(94, 1002)">
+    <rect x="-56" y="-14" width="112" height="26" rx="10" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.2"/>
+    <text x="0" y="3" text-anchor="middle" font-family="Fredoka, Outfit, sans-serif" font-size="13" font-weight="800" fill="#e0f2fe">HYPER LOCK</text>
+  </g>
+  <g transform="translate(150, 1272)">
+    <rect x="-58" y="-14" width="116" height="24" rx="10" fill="#1e3a8a" stroke="#38bdf8" stroke-width="2"/>
+    <text x="0" y="2" text-anchor="middle" font-family="Outfit, sans-serif" font-size="12" font-weight="800" fill="#7dd3fc">WARP RAMP ↗</text>
+  </g>
+  <g transform="translate(575, 1468)">
+    <rect x="-58" y="-14" width="116" height="24" rx="10" fill="#064e3b" stroke="#34d399" stroke-width="2"/>
+    <text x="0" y="2" text-anchor="middle" font-family="Outfit, sans-serif" font-size="12" font-weight="800" fill="#6ee7b7">ORBIT RAMP ▲</text>
+  </g>
+  <text x="372" y="1244" text-anchor="middle" font-family="Fredoka, Outfit, sans-serif" font-size="15" font-weight="800" fill="#7dd3fc" stroke="#020617" stroke-width="4" paint-order="stroke">GRAVITY VORTEX</text>
+
+  <!-- 1ST FLOOR: SUPERNOVA Starburst and Hazard Stripes -->
+  <g transform="translate(372, 1720)">
+    <polygon points="0,-96 20,-32 86,-52 38,-6 92,34 26,34 38,96 0,46 -38,96 -26,34 -92,34 -38,-6 -86,-52 -20,-32" fill="#f59e0b" fill-opacity="0.35" stroke="#fde047" stroke-width="3"/>
+    <circle cx="0" cy="0" r="46" fill="#0f172a" stroke="#f472b6" stroke-width="3"/>
+    <text x="0" y="-52" text-anchor="middle" font-family="Fredoka, Outfit, sans-serif" font-size="16" font-weight="800" fill="#fde047" stroke="#020617" stroke-width="4" paint-order="stroke">SUPERNOVA</text>
+  </g>
+
+  <!-- Left Kickback Hazard Stripes -->
+  <g transform="translate(26, 1740)">
+    <rect x="0" y="0" width="42" height="122" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <polygon points="4,18 38,4 38,16 4,30" fill="#fbbf24"/>
+    <polygon points="4,46 38,32 38,44 4,58" fill="#fbbf24"/>
+    <polygon points="4,74 38,60 38,72 4,86" fill="#fbbf24"/>
+    <polygon points="4,102 38,88 38,100 4,114" fill="#fbbf24"/>
+  </g>
+
+  <!-- Right Shield Wall Emblem -->
+  <path d="M598,1458 L694,1695" stroke="#38bdf8" stroke-width="10" stroke-opacity="0.28" stroke-linecap="round"/>
+  <text x="646" y="1450" text-anchor="middle" font-family="Outfit, sans-serif" font-size="11" font-weight="800" fill="#7dd3fc">SHIELDS</text>
+
+  <!-- Inlane Guide Stripes -->
+  <line x1="48" y1="1895" x2="210" y2="1985" stroke="#38bdf8" stroke-width="10" stroke-opacity="0.3" stroke-linecap="round"/>
+  <line x1="696" y1="1895" x2="534" y2="1985" stroke="#f472b6" stroke-width="10" stroke-opacity="0.3" stroke-linecap="round"/>
+
+  <!-- Bottom Metallic Apron (Strictly below drain funnel) -->
+  <polygon points="24,2124 242,2200 24,2200" fill="url(#st-apron)" stroke="#38bdf8" stroke-width="3"/>
+  <polygon points="720,2124 776,2124 776,2200 500,2200" fill="url(#st-apron)" stroke="#34d399" stroke-width="3"/>
+  <rect x="30" y="2156" width="136" height="36" rx="8" fill="#020617" stroke="#38bdf8" stroke-width="2"/>
+  <text x="98" y="2172" text-anchor="middle" font-family="Fredoka, Outfit, sans-serif" font-size="11" font-weight="800" fill="#7dd3fc">ANTIGRAVITY</text>
+  <text x="98" y="2185" text-anchor="middle" font-family="Outfit, sans-serif" font-size="8.5" font-weight="700" fill="#e2e8f0">KOSMINĖ STOTIS</text>
+  <rect x="556" y="2156" width="208" height="36" rx="8" fill="#020617" stroke="#34d399" stroke-width="2"/>
+  <text x="660" y="2173" text-anchor="middle" font-family="Fredoka, Outfit, sans-serif" font-size="12" font-weight="800" fill="#fde047">ANTIGRAVITY PINBALL</text>
+  <text x="660" y="2186" text-anchor="middle" font-family="Outfit, sans-serif" font-size="8.5" font-weight="700" fill="#94a3b8">BOSAS.EU • 3 AUKŠTAI</text>
+</svg>

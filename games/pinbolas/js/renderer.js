@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – 2.5D PBR RENDERER & ŠVIESOS ŠOU ====================
 import { FLOORS } from './camera.js?v=20261207j';
 import { getBallSkin } from './powers.js?v=20261207e';
-import { paintPlayfieldArt } from './art.js?v=20261207j';
+import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261207k';
 
 const MAX_PARTICLES = 160;
 
@@ -174,7 +174,8 @@ export class PinballRenderer {
   // ==================== IŠ ANKSTO SUGENERUOTA 2.5D STALO LENTA (OFFSCREEN CACHE) ====================
   _getOrBuildBoardCanvas(physics) {
     const id = physics.table?.id || 'room';
-    const key = `${id}_${physics.width}_${physics.height}`;
+    const skinVer = getTableSkinVersion(id);
+    const key = `${id}_${physics.width}_${physics.height}_s${skinVer}`;
     if (this._boardCache.has(key)) return this._boardCache.get(key);
 
     let off = null;
@@ -218,9 +219,10 @@ export class PinballRenderer {
       paintPlayfieldArt(ctx, physics);
     }
 
-    // 2. Stalo šviesos įdėklai (Light Inserts) + šoninės LED juostos
+    // 2. Stalo šviesos įdėklai (Light Inserts), 56 šoninės LED lemputės ir kampiniai flasheriai
     this._drawLightInserts(ctx, physics, extra);
     this._drawCabinetLEDs(ctx, physics, extra);
+    this._drawCornerFlashers(ctx, physics, extra);
 
     // 3. Smūgio šviesos bangos per lentą
     this._drawShockwaves(ctx);
@@ -238,7 +240,7 @@ export class PinballRenderer {
     this._drawSinkholes(ctx, physics.sinkholes);
     this._drawCrystals(ctx, physics.crystals, tableId);
     if (physics.hasPlunger) this._drawPlunger(ctx, physics.plunger);
-    this._drawWalls(ctx, physics.walls, 0, physics.balls);
+    this._drawWalls(ctx, physics.walls, 0, physics.balls, tableId);
     this._drawOneWayGates(ctx, physics.oneWayGates);
     this._drawDropTargets(ctx, physics.dropTargets);
     this._drawMovingTargets(ctx, physics.movingTargets);
@@ -247,7 +249,7 @@ export class PinballRenderer {
     this._drawPosts(ctx, physics.posts);
     this._drawGears(ctx, physics.gears);
     this._drawSpinners(ctx, physics.spinners);
-    this._drawBumpers(ctx, physics.bumpers);
+    this._drawBumpers(ctx, physics.bumpers, tableId);
     if (physics.boss) this._drawBoss(ctx, physics.boss);
     if (physics.centerPost) this._drawCenterPost(ctx, physics.centerPost);
     if (physics.centerShield?.active && physics.height >= 1500) {
@@ -320,7 +322,7 @@ export class PinballRenderer {
     const secondary = theme.secondary || '#34d399';
     const accent = theme.accent || '#f472b6';
 
-    const sideCount = h >= 1500 ? 26 : 14;
+    const sideCount = h >= 1500 ? 22 : 14;
     const yStart = h >= 1500 ? 260 : 120;
     const yEnd = h >= 1500 ? 2080 : h - 100;
     const leds = [];
@@ -332,8 +334,8 @@ export class PinballRenderer {
     }
 
     if (h >= 1500) {
-      for (let i = 0; i < 10; i++) {
-        const ang = Math.PI + ((i + 0.5) / 10) * Math.PI;
+      for (let i = 0; i < 12; i++) {
+        const ang = Math.PI + ((i + 0.5) / 12) * Math.PI;
         leds.push({
           x: 400 + Math.cos(ang) * 388,
           y: 260 + Math.sin(ang) * 244,
@@ -405,6 +407,57 @@ export class PinballRenderer {
     ctx.restore();
   }
 
+  _drawCornerFlashers(ctx, physics, extra = {}) {
+    if (physics.height < 1500) return;
+    const activeShow = this.lightShow.timer > 0;
+    const isStrobe = Boolean(extra.wizardActive) || extra.powerState?.activeId === 'rainbow_multiball';
+    const intensity = isStrobe
+      ? 0.55 + 0.45 * Math.sin(this.time * 24)
+      : activeShow
+      ? Math.min(1, (this.lightShow.timer / Math.max(0.08, this.lightShow.maxTimer)) * 1.1)
+      : 0.12 + 0.08 * Math.sin(this.time * 3.5);
+    const col = isStrobe ? '#fde047' : this.lightShow.color || physics.table?.theme?.accent || '#38bdf8';
+    const domes = [
+      [54, 72],
+      [692, 72],
+      [54, 1988],
+      [692, 1988]
+    ];
+
+    for (const [fx, fy] of domes) {
+      ctx.save();
+      ctx.translate(fx, fy);
+      if (intensity > 0.16) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const flare = ctx.createRadialGradient(0, 0, 4, 0, 0, 68 * (0.6 + intensity * 0.6));
+        flare.addColorStop(0, '#ffffff');
+        flare.addColorStop(0.35, col);
+        flare.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = Math.min(0.95, intensity * 0.85);
+        ctx.fillStyle = flare;
+        ctx.beginPath();
+        ctx.arc(0, 0, 68 * (0.6 + intensity * 0.6), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      // Kupolas su metaliniu žiedu
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, 0, 14, 0, Math.PI * 2);
+      ctx.fill();
+      const domeG = ctx.createRadialGradient(-3, -3, 1, 0, 0, 11);
+      domeG.addColorStop(0, '#ffffff');
+      domeG.addColorStop(0.45, intensity > 0.45 ? '#fef08a' : col);
+      domeG.addColorStop(1, '#1e293b');
+      ctx.fillStyle = domeG;
+      ctx.beginPath();
+      ctx.arc(0, 0, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   // ==================== ŠVIESOS ĮDĖKLAI LENTOJE (LIGHT INSERTS) ====================
   _drawLightInserts(ctx, physics, extra = {}) {
     const missionHighlights = Array.isArray(extra.missionHighlights) ? extra.missionHighlights : [];
@@ -464,11 +517,31 @@ export class PinballRenderer {
       }
     }
 
-    // 4. Boso zonos įspėjamasis trikampis
+    // 4. Boso zonos įspėjamasis trikampis + naujų mechanikų šviesos įdėklai
     if (physics.boss) {
       const b = physics.boss;
       const pulse = b.vulnerable ? 0.6 + 0.4 * Math.sin(this.time * 8) : 0.2;
       this._drawChevronInsert(ctx, b.x, b.y + 72, b.color || '#f43f5e', b.vulnerable, pulse, 0);
+    }
+
+    for (const bl of physics.ballLocks || []) {
+      const pulse = 0.55 + 0.45 * Math.sin(this.time * 6);
+      this._drawChevronInsert(ctx, bl.x + 56, bl.y + 38, bl.color || '#38bdf8', true, pulse, -0.8);
+    }
+
+    for (const cb of physics.captiveBalls || []) {
+      const pulse = 0.55 + 0.45 * Math.sin(this.time * 6.5);
+      this._drawChevronInsert(ctx, cb.x1 - 36, cb.y1 + 20, cb.color || '#fbbf24', true, pulse, 0.9);
+    }
+
+    for (const mt of physics.movingTargets || []) {
+      const pulse = 0.55 + 0.45 * Math.sin(this.time * 5);
+      this._drawDiamondInsert(ctx, mt.x, mt.y + 42, '💰', mt.color || '#fbbf24', true, pulse);
+    }
+
+    for (const k of physics.kickers || []) {
+      const pulse = 0.55 + 0.45 * Math.sin(this.time * 7);
+      this._drawChevronInsert(ctx, k.x + (k.x < 400 ? 40 : -40), k.y - 24, k.color || '#f97316', true, pulse, k.ejectAngle + Math.PI * 0.5);
     }
   }
 
@@ -748,20 +821,22 @@ export class PinballRenderer {
     }
   }
 
-  // ==================== VEIDRODINIAI 3D CHROMO BĖGIAI SU KAMUOLIUKO ATSPINDŽIU ====================
-  _drawWalls(ctx, walls, layer, balls = []) {
+  // ==================== VEIDRODINIAI 3D METALO BĖGIAI SU KAMUOLIUKO ATSPINDŽIU ====================
+  _drawWalls(ctx, walls, layer, balls = [], tableId = 'station') {
     ctx.save();
     ctx.lineCap = 'round';
     const layerBalls = balls.filter((b) => b.layer === layer && !b.capturedBy);
     const glints = [];
+    const railCoreColor =
+      tableId === 'workshop' ? '#fde68a' : tableId === 'volcano' ? '#fed7aa' : '#e2e8f0';
 
     for (const w of walls) {
       if (w.layer !== layer) continue;
       if (layer === 1 && w.isRampWall) continue;
 
       // 1. Šešėlis ant lentos
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.62)';
-      ctx.lineWidth = 9.5;
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.56)';
+      ctx.lineWidth = 10;
       ctx.beginPath();
       ctx.moveTo(w.x1 + 3, w.y1 + 5);
       ctx.lineTo(w.x2 + 3, w.y2 + 5);
@@ -769,15 +844,15 @@ export class PinballRenderer {
 
       // 2. Tamsus plieno pagrindas su spalviniu apvadu
       ctx.strokeStyle = w.color || '#38bdf8';
-      ctx.lineWidth = 6.8;
+      ctx.lineWidth = 7.2;
       ctx.beginPath();
       ctx.moveTo(w.x1, w.y1);
       ctx.lineTo(w.x2, w.y2);
       ctx.stroke();
 
-      // 3. Poliruoto chromo vidurinis sluoksnis
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 3.8;
+      // 3. Poliruoto metalo (chromas / žalvaris / auksas) vidurinis sluoksnis
+      ctx.strokeStyle = railCoreColor;
+      ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.moveTo(w.x1, w.y1);
       ctx.lineTo(w.x2, w.y2);
@@ -1025,28 +1100,42 @@ export class PinballRenderer {
       ctx.lineTo(s.p2.x, s.p2.y);
       ctx.closePath();
 
-      ctx.strokeStyle = glowing ? '#ffffff' : '#f1f5f9';
-      ctx.lineWidth = 9;
+      // 100 % nepermatomas spalvotas korpusas po guminiu žiedu
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+
+      ctx.strokeStyle = glowing ? '#ffffff' : '#f8fafc';
+      ctx.lineWidth = 10;
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      ctx.strokeStyle = glowing ? '#fde047' : s.color;
-      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = glowing ? '#fde047' : tableId === 'workshop' ? '#ef4444' : s.color;
+      ctx.lineWidth = 5;
       ctx.stroke();
 
-      // 4. Įgilintas spalvotas dekoratyvinis plastiko dangtelis (Slingshot Plastic Cap)
-      const shrink = (pt, k = 0.24) => ({
+      // 4. Ryškus nepermatomas dekoratyvinis plastiko dangtelis (Slingshot Plastic Cap)
+      const shrink = (pt, k = 0.2) => ({
         x: pt.x + (cx - pt.x) * k,
         y: pt.y + (cy - pt.y) * k
       });
-      const q0 = shrink(s.p0, 0.22);
-      const q1 = shrink(s.p1, 0.22);
-      const q2 = shrink(s.p2, 0.22);
+      const q0 = shrink(s.p0, 0.2);
+      const q1 = shrink(s.p1, 0.2);
+      const q2 = shrink(s.p2, 0.2);
 
       const plasticG = ctx.createLinearGradient(s.p0.x, s.p0.y, s.p1.x, s.p1.y);
-      plasticG.addColorStop(0, glowing ? '#ffffff' : s.color);
-      plasticG.addColorStop(0.55, '#0f172a');
-      plasticG.addColorStop(1, s.color);
+      if (glowing) {
+        plasticG.addColorStop(0, '#ffffff');
+        plasticG.addColorStop(0.5, '#fef08a');
+        plasticG.addColorStop(1, s.color);
+      } else if (tableId === 'workshop') {
+        plasticG.addColorStop(0, '#fde047');
+        plasticG.addColorStop(0.5, '#f59e0b');
+        plasticG.addColorStop(1, '#dc2626');
+      } else {
+        plasticG.addColorStop(0, '#38bdf8');
+        plasticG.addColorStop(0.5, '#1d4ed8');
+        plasticG.addColorStop(1, s.color);
+      }
 
       ctx.beginPath();
       ctx.moveTo(q0.x, q0.y);
@@ -1055,16 +1144,19 @@ export class PinballRenderer {
       ctx.closePath();
       ctx.fillStyle = plasticG;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Teminė emblema plastiko centre + akrilo blizgesys
-      ctx.fillStyle = glowing ? '#020617' : '#fde047';
-      ctx.font = '800 13px Fredoka, Outfit, sans-serif';
+      // Teminė emblema plastiko centre + blizgesys
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = 3;
+      ctx.font = '800 14px Fredoka, Outfit, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       const icon = tableId === 'workshop' ? '⚙' : tableId === 'volcano' ? '🔥' : '⚡';
+      ctx.strokeText(icon, cx, cy + 2);
       ctx.fillText(icon, cx, cy + 2);
 
       // 5. 3 chromuoti metaliniai stulpeliai su varžtų galvutėmis kampuose
@@ -1323,38 +1415,40 @@ export class PinballRenderer {
     }
   }
 
-  // ==================== 3D ŠVIEČIANTYS POP-BUMPERS GRYBUKAI ====================
-  _drawBumpers(ctx, bumpers) {
+  // ==================== 3D ŠVIEČIANTYS POP-BUMPERS GRYBUKAI SU FLASHER DOME SPROGIMU ====================
+  _drawBumpers(ctx, bumpers, tableId = 'station') {
     for (const b of bumpers) {
       ctx.save();
-      const scale = 1 + b.flash * 0.18;
+      const scale = 1 + b.flash * 0.2;
 
-      // 1. Platus apatinis LED žiedas apšviečiantis pačią lentą
+      // 1. Platus apatinis LED žiedas apšviečiantis pačią lentą (smūgio metu – Flasher Dome blyksnis!)
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const underGlow = ctx.createRadialGradient(b.x, b.y, b.radius * 0.4, b.x, b.y, b.radius * 2.15);
+      const glowR = b.flash > 0 ? b.radius * 3.1 : b.radius * 2.15;
+      const underGlow = ctx.createRadialGradient(b.x, b.y, b.radius * 0.35, b.x, b.y, glowR);
       underGlow.addColorStop(0, b.flash > 0 ? '#ffffff' : b.color);
+      underGlow.addColorStop(0.45, b.flash > 0 ? '#fde047' : b.color);
       underGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.globalAlpha = b.flash > 0 ? 0.85 : 0.34;
+      ctx.globalAlpha = b.flash > 0 ? 0.95 : 0.4;
       ctx.fillStyle = underGlow;
       ctx.beginPath();
-      ctx.arc(b.x, b.y, b.radius * 2.15, 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, glowR, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
       // 2. Šešėlis ant lentos
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.54)';
       ctx.beginPath();
-      ctx.arc(b.x + 4, b.y + 7, b.radius * scale, 0, Math.PI * 2);
+      ctx.arc(b.x + 5, b.y + 8, b.radius * scale, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.translate(b.x, b.y);
       ctx.scale(scale, scale);
 
-      // 3. Švytintis apatinis žiedas ir metalinis korpusas
-      ctx.fillStyle = b.flash > 0 ? '#ffffff' : `${b.color}44`;
-      ctx.strokeStyle = b.flash > 0 ? '#ffffff' : b.color;
-      ctx.lineWidth = 4;
+      // 3. 100 % nepermatomas LED sijonas ir metalinis žiedas
+      ctx.fillStyle = b.flash > 0 ? '#fef08a' : b.color;
+      ctx.strokeStyle = b.flash > 0 ? '#ffffff' : '#0f172a';
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.arc(0, 0, b.radius, 0, Math.PI * 2);
       ctx.fill();
@@ -1362,45 +1456,55 @@ export class PinballRenderer {
 
       // Šlifuoto metalo žiedas
       const skirtG = ctx.createLinearGradient(-b.radius, -b.radius, b.radius, b.radius);
-      skirtG.addColorStop(0, '#f8fafc');
-      skirtG.addColorStop(0.5, '#64748b');
+      skirtG.addColorStop(0, '#ffffff');
+      skirtG.addColorStop(0.5, '#94a3b8');
       skirtG.addColorStop(1, '#1e293b');
       ctx.strokeStyle = skirtG;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.arc(0, 0, b.radius * 0.82, 0, Math.PI * 2);
+      ctx.arc(0, 0, b.radius * 0.84, 0, Math.PI * 2);
       ctx.stroke();
 
       // 4. 3D kupolo dangtelis
       const capGrad = ctx.createRadialGradient(-b.radius * 0.28, -b.radius * 0.28, 2, 0, 0, b.radius * 0.72);
       capGrad.addColorStop(0, '#ffffff');
-      capGrad.addColorStop(0.35, b.flash > 0 ? '#fef08a' : b.color);
+      capGrad.addColorStop(0.32, b.flash > 0 ? '#fef08a' : b.color);
+      capGrad.addColorStop(0.85, b.color);
       capGrad.addColorStop(1, '#0f172a');
       ctx.fillStyle = capGrad;
       ctx.beginPath();
-      ctx.arc(0, 0, b.radius * 0.7, 0, Math.PI * 2);
+      ctx.arc(0, 0, b.radius * 0.72, 0, Math.PI * 2);
       ctx.fill();
 
-      // Dekoratyvinis vidinis žiedas kupole
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-      ctx.lineWidth = 1.2;
+      // Dekoratyvinis baltas vidinis žiedas ir teminis ženklas kupolo viršuje
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(0, 0, b.radius * 0.48, 0, Math.PI * 2);
+      ctx.arc(0, 0, b.radius * 0.52, 0, Math.PI * 2);
       ctx.stroke();
 
       // Stiklinis atspindys
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.48)';
       ctx.beginPath();
-      ctx.ellipse(-b.radius * 0.2, -b.radius * 0.25, b.radius * 0.28, b.radius * 0.13, -0.5, 0, Math.PI * 2);
+      ctx.ellipse(-b.radius * 0.2, -b.radius * 0.26, b.radius * 0.28, b.radius * 0.13, -0.5, 0, Math.PI * 2);
       ctx.fill();
 
-      if (b.label) {
-        ctx.fillStyle = '#040814';
-        ctx.font = '800 11px Fredoka, Outfit, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(b.label, 0, 2);
-      }
+      const symbol =
+        b.label && !/^\d+$/.test(b.label)
+          ? b.label
+          : tableId === 'workshop'
+          ? '⚙'
+          : tableId === 'volcano'
+          ? '🗿'
+          : '★';
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = 3;
+      ctx.font = '800 12px Fredoka, Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.strokeText(symbol, 0, 1);
+      ctx.fillText(symbol, 0, 1);
       ctx.restore();
     }
   }
@@ -1615,50 +1719,66 @@ export class PinballRenderer {
     ctx.save();
     ctx.translate(cp.x, cp.y);
 
-    // Lizdo pagrindas lentoje
+    // Lizdo pagrindas ir laikmačio žiedas
     ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = cp.active ? '#fde047' : 'rgba(148, 163, 184, 0.45)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = cp.active ? '#22c55e' : 'rgba(148, 163, 184, 0.55)';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(0, 0, cp.radius + 3, 0, Math.PI * 2);
+    ctx.arc(0, 0, cp.radius + 4, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     if (cp.active || cp.rise > 0.05) {
-      const r = cp.radius * (0.45 + 0.55 * cp.rise);
+      const r = cp.radius * (0.48 + 0.52 * cp.rise);
+      const frac = Math.max(0, Math.min(1, cp.timeLeft / Math.max(1, cp.duration || 15)));
+
+      // Žalias/auksinis apsauginio laiko žiedas aplink stulpelį
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, cp.radius + 7, -Math.PI * 0.5, -Math.PI * 0.5 + frac * Math.PI * 2);
+      ctx.stroke();
+
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 2.2);
-      glow.addColorStop(0, cp.flash > 0 ? '#ffffff' : cp.color);
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 2.5);
+      glow.addColorStop(0, cp.flash > 0 ? '#ffffff' : '#4ade80');
+      glow.addColorStop(0.5, '#fbbf24');
       glow.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.globalAlpha = 0.65 * cp.rise;
+      ctx.globalAlpha = 0.72 * cp.rise;
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(0, 0, r * 2.2, 0, Math.PI * 2);
+      ctx.arc(0, 0, r * 2.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
       const postG = ctx.createRadialGradient(-3, -3, 1, 0, 0, r);
       postG.addColorStop(0, '#ffffff');
-      postG.addColorStop(0.5, cp.flash > 0 ? '#fef08a' : cp.color);
-      postG.addColorStop(1, '#78350f');
+      postG.addColorStop(0.45, cp.flash > 0 ? '#fef08a' : '#22c55e');
+      postG.addColorStop(1, '#14532d');
       ctx.fillStyle = postG;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#fde68a';
+      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = 3;
       ctx.font = '800 10px Outfit, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`${Math.ceil(cp.timeLeft)}s`, 0, cp.radius + 15);
+      ctx.strokeText(`${Math.ceil(cp.timeLeft)}s`, 0, cp.radius + 17);
+      ctx.fillText(`${Math.ceil(cp.timeLeft)}s`, 0, cp.radius + 17);
     } else {
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '700 9px Outfit, sans-serif';
+      ctx.fillStyle = '#fde68a';
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = 2.5;
+      ctx.font = '800 9px Outfit, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`${cp.charge}/${cp.chargeGoal}`, 0, cp.radius + 14);
+      ctx.strokeText(`${cp.charge}/${cp.chargeGoal}`, 0, cp.radius + 15);
+      ctx.fillText(`${cp.charge}/${cp.chargeGoal}`, 0, cp.radius + 15);
     }
     ctx.restore();
   }
@@ -1690,42 +1810,71 @@ export class PinballRenderer {
   _drawCaptiveBalls(ctx, captiveBalls = []) {
     for (const cb of captiveBalls) {
       ctx.save();
-      // Takelio fonas
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
-      ctx.lineWidth = cb.laneWidth - 4;
+      // 1. Stiklinė kreipiamoji su poliruotu pagrindu
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.lineWidth = cb.laneWidth + 4;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(cb.x1, cb.y1);
       ctx.lineTo(cb.x2, cb.y2);
       ctx.stroke();
 
-      // Varpas galinėje sienoje
-      const bellX = cb.x2 - cb.ux * 5;
-      const bellY = cb.y2 - cb.uy * 5;
-      ctx.fillStyle = cb.bellFlash > 0 ? '#ffffff' : '#fbbf24';
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.25)';
+      ctx.lineWidth = cb.laneWidth - 6;
+      ctx.stroke();
+
+      // 2. Varinis varpas gale (vibruoja ir skleidžia aukso bangas smūgio metu!)
+      const vib = cb.bellFlash > 0 ? Math.sin(this.time * 90) * 3 * cb.bellFlash : 0;
+      const bellX = cb.x2 - cb.ux * 5 + cb.px * vib;
+      const bellY = cb.y2 - cb.uy * 5 + cb.py * vib;
+      if (cb.bellFlash > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = '#fde047';
+        ctx.globalAlpha = cb.bellFlash * 0.8;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(bellX, bellY, 16 + (1 - cb.bellFlash) * 24, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      const bellG = ctx.createRadialGradient(bellX - 3, bellY - 3, 2, bellX, bellY, 13);
+      bellG.addColorStop(0, '#ffffff');
+      bellG.addColorStop(0.45, cb.bellFlash > 0 ? '#fef08a' : '#f59e0b');
+      bellG.addColorStop(1, '#78350f');
+      ctx.fillStyle = bellG;
       ctx.strokeStyle = '#fde68a';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.arc(bellX, bellY, 10, 0, Math.PI * 2);
+      ctx.arc(bellX, bellY, 12, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Įkalintas chromuotas auksinis kamuoliukas
+      // 3. Blizgus chromuotas-auksinis įkalintas kamuoliukas
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.arc(cb.bx + 3, cb.by + 4, cb.radius, 0, Math.PI * 2);
+      ctx.fill();
+
       const grad = ctx.createRadialGradient(cb.bx - 4, cb.by - 4, 2, cb.bx, cb.by, cb.radius);
       grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.35, cb.flash > 0 ? '#fef08a' : cb.color);
-      grad.addColorStop(1, '#78350f');
+      grad.addColorStop(0.32, cb.flash > 0 ? '#fef08a' : '#e2e8f0');
+      grad.addColorStop(0.7, '#f59e0b');
+      grad.addColorStop(1, '#451a03');
       ctx.fillStyle = grad;
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.arc(cb.bx, cb.by, cb.radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#fde68a';
+      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = 3;
       ctx.font = '800 10px Outfit, sans-serif';
       ctx.textAlign = 'center';
+      ctx.strokeText(`🔔 ${cb.label}`, cb.x2, cb.y2 - 22);
       ctx.fillText(`🔔 ${cb.label}`, cb.x2, cb.y2 - 22);
       ctx.restore();
     }
@@ -1734,32 +1883,76 @@ export class PinballRenderer {
   _drawMovingTargets(ctx, movingTargets = []) {
     for (const mt of movingTargets) {
       ctx.save();
+      // 1. Slankiojantis bėgis po lobių skrynia
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(mt.x - mt.rangeX, mt.y + 6);
+      ctx.quadraticCurveTo(mt.x, mt.y + mt.arcY + 6, mt.x + mt.rangeX, mt.y + 6);
+      ctx.stroke();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
       ctx.translate(mt.currX, mt.currY);
       const w = mt.width;
       const h = mt.height;
 
-      // Šešėlis
+      // 2. Šešėlis
       ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
-      rRect(ctx, -w * 0.5 + 4, -h * 0.5 + 6, w, h, h * 0.45);
+      rRect(ctx, -w * 0.5 + 4, -h * 0.5 + 6, w, h, 9);
       ctx.fill();
 
-      // Švytintis aukso skydas / lobių skrynia
-      const g = ctx.createLinearGradient(-w * 0.5, -h * 0.5, w * 0.5, h * 0.5);
-      g.addColorStop(0, mt.flash > 0 ? '#ffffff' : '#fef08a');
-      g.addColorStop(0.5, mt.color || '#fbbf24');
-      g.addColorStop(1, '#b45309');
-      ctx.fillStyle = g;
-      ctx.strokeStyle = mt.flash > 0 ? '#ffffff' : '#fde68a';
-      ctx.lineWidth = 2.6;
-      rRect(ctx, -w * 0.5, -h * 0.5, w, h, h * 0.45);
+      // 3. Medinės ir auksinės lobių skrynios korpusas
+      const chestG = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.5);
+      chestG.addColorStop(0, mt.flash > 0 ? '#ffffff' : '#b45309');
+      chestG.addColorStop(0.55, '#78350f');
+      chestG.addColorStop(1, '#451a03');
+      ctx.fillStyle = chestG;
+      ctx.strokeStyle = mt.flash > 0 ? '#ffffff' : '#fde047';
+      ctx.lineWidth = 3;
+      rRect(ctx, -w * 0.5, -h * 0.5, w, h, 9);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#040814';
-      ctx.font = '800 12px Fredoka, Outfit, sans-serif';
+      // Auksinės juostos ir spyna
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-w * 0.34, -h * 0.5 + 2, 7, h - 4);
+      ctx.fillRect(w * 0.34 - 7, -h * 0.5 + 2, 7, h - 4);
+      ctx.fillRect(-w * 0.5 + 2, -2, w - 4, 4);
+
+      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.6;
+      rRect(ctx, -8, -7, 16, 14, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Mirksintys brangakmeniai (rubinas, smaragdas, safyras)
+      const sparkle = 0.65 + 0.35 * Math.sin(this.time * 10);
+      ctx.globalAlpha = sparkle;
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath();
+      ctx.arc(-w * 0.18, -h * 0.25, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.arc(w * 0.18, -h * 0.25, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.28, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = 3;
+      ctx.font = '800 11px Fredoka, Outfit, sans-serif';
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`💰 ${mt.label}`, 0, 1);
+      ctx.strokeText(`💰 ${mt.label}`, 0, -h * 0.5 - 8);
+      ctx.fillText(`💰 ${mt.label}`, 0, -h * 0.5 - 8);
       ctx.restore();
     }
   }
@@ -1769,38 +1962,64 @@ export class PinballRenderer {
       ctx.save();
       ctx.translate(bl.x, bl.y);
       const pulse = 0.55 + 0.45 * Math.sin(this.time * 5.5);
+
+      // Stiklinis vamzdis užrakinimo kapsulės šone su matomais 0–3 chromuotais kamuoliukais
+      const tubeW = 66;
+      const tubeH = 22;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.86)';
+      ctx.strokeStyle = bl.color || '#38bdf8';
+      ctx.lineWidth = 2.4;
+      rRect(ctx, -tubeW * 0.5, bl.radius + 6, tubeW, tubeH, 11);
+      ctx.fill();
+      ctx.stroke();
+
+      for (let i = 0; i < bl.maxLocks; i++) {
+        const bx = (i - (bl.maxLocks - 1) * 0.5) * 19;
+        const by = bl.radius + 17;
+        const hasBall = i < bl.lockedCount;
+        if (hasBall) {
+          const bG = ctx.createRadialGradient(bx - 2.5, by - 2.5, 1, bx, by, 7.5);
+          bG.addColorStop(0, '#ffffff');
+          bG.addColorStop(0.45, '#bae6fd');
+          bG.addColorStop(1, '#0369a1');
+          ctx.fillStyle = bG;
+          ctx.beginPath();
+          ctx.arc(bx, by, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(bx, by, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // Pagrindinis įvažiavimo žiedas
       ctx.fillStyle = '#020617';
       ctx.strokeStyle = bl.flash > 0 ? '#ffffff' : bl.color;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.arc(0, 0, bl.radius + 3, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
       ctx.strokeStyle = `rgba(125, 211, 252, ${pulse.toFixed(2)})`;
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([7, 4]);
       ctx.beginPath();
       ctx.arc(0, 0, bl.radius * 0.72, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // 3 užrakinimo LED taškai
-      for (let i = 0; i < bl.maxLocks; i++) {
-        const lx = (i - (bl.maxLocks - 1) * 0.5) * 14;
-        const lit = i < bl.lockedCount;
-        ctx.fillStyle = lit ? '#fde047' : '#1e293b';
-        ctx.strokeStyle = lit ? '#ffffff' : '#64748b';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.arc(lx, bl.radius + 13, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-
       ctx.fillStyle = '#e0f2fe';
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = 3;
       ctx.font = '800 10px Outfit, sans-serif';
       ctx.textAlign = 'center';
+      ctx.strokeText(`${bl.label} ${bl.lockedCount}/${bl.maxLocks}`, 0, -bl.radius - 10);
       ctx.fillText(`${bl.label} ${bl.lockedCount}/${bl.maxLocks}`, 0, -bl.radius - 10);
       ctx.restore();
     }
@@ -2302,11 +2521,13 @@ export class PinballRenderer {
       const alpha = Math.max(0, p.life / p.maxLife);
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = p.color;
       ctx.font = '800 20px Fredoka, Outfit, sans-serif';
       ctx.textAlign = 'center';
-      ctx.shadowColor = '#020617';
-      ctx.shadowBlur = 6;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#020617';
+      ctx.strokeText(p.text, p.x, p.y);
+      ctx.fillStyle = p.color;
       ctx.fillText(p.text, p.x, p.y);
       ctx.restore();
     }

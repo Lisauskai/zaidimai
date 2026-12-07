@@ -161,16 +161,16 @@ export class PinballDMD {
     const dmdInfo = state.dmdInfo || {};
     const activePower = state.activePower || null;
 
-    // 1. Pagrindinis taškų skaitiklis kairėje
+    // 1. Pagrindinis taškų skaitiklis kairėje (aštrus LED švytėjimas)
     ctx.save();
-    ctx.fillStyle = '#fbbf24';
+    ctx.fillStyle = '#fde047';
     ctx.shadowColor = '#f59e0b';
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 14;
     const scoreFont = Math.min(28, Math.max(19, Math.floor(w * 0.044)));
     ctx.font = `800 ${scoreFont}px 'Fredoka', monospace`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(scoreStr, 14, h * 0.37);
+    ctx.fillText(scoreStr, 14, h * 0.36);
     ctx.restore();
 
     // 2. Apatinė eilutė: misija arba aktyvi galia

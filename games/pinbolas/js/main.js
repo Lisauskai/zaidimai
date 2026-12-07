@@ -8,7 +8,7 @@ import { PROFILES } from '../../../shared/edu-bank.js?v=20261207g';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261207g';
 import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207j';
 import { PinballCamera, getFloorForY } from './camera.js?v=20261207j';
-import { PinballRenderer } from './renderer.js?v=20261207j';
+import { PinballRenderer } from './renderer.js?v=20261207k';
 import {
   TABLES,
   getTableById,
@@ -20,7 +20,7 @@ import { SecretRoomManager } from './secret-rooms.js?v=20261207j';
 import { PowerManager, BALL_SKIN_LIST } from './powers.js?v=20261207e';
 import { PowerQuizUI } from './power-quiz.js?v=20261207g';
 import { PinballAudio } from './audio.js?v=20261207j';
-import { PinballDMD } from './dmd.js?v=20261207j';
+import { PinballDMD } from './dmd.js?v=20261207k';
 
 const SAVE_KEY = 'pinbolas_save_v1';
 

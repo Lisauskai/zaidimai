@@ -322,7 +322,7 @@ const GAMES_CATALOG = [
     title: 'Antigravitacijos Pinbolas',
     icon: '⚡',
     badge: '3 Aukštų 2.5D Pinbolas • 10× Fizika',
-    summary: 'Modernus kelių aukštų pinbolas su 3 visiškai skirtingų geometrijų stalais, 5 naujomis mechanikomis (Center Post, Captive Ball, Moving Target, Ball Lock, Kickers), 4 misijomis + Wizard Mode, 3 Bosais ir 3 slaptais kambariais.',
+    summary: 'Modernus kelių aukštų pinbolas su 3 pilnaspalviais iliustruotais SVG stalais (assets/table_*.svg), 56 LED lempučių šviesų šou ir Flasher kupolais, 5 naujomis mechanikomis (Center Post, Captive Ball, Moving Target, Ball Lock, Kickers), 4 misijomis + Wizard Mode, 3 Bosais ir 3 slaptais kambariais.',
     controls: [
       '<strong>Kompiuteris:</strong> Kairės mentelės <code>←/A</code>, dešinės mentelės <code>→/D</code>, paleidiklis <code>Space/↓</code>, Nudge <code>↑/Shift</code>.',
       '<strong>Kompaktiškas žaidimo ekranas:</strong> <code>100dvh</code> su plona 40 px viršutine juosta (<code>[← Meniu]</code>, stalo pavadinimas, taimeris, garsas), 54 px DMD ir 72–78 % aukščio žaidimo lauku.',
