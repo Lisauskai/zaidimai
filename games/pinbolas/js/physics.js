@@ -437,6 +437,7 @@ export class PinballPhysics {
       capturedBallId: null,
       timer: 0,
       cooldown: 0,
+      quizCooldown: 0,
       externalHold: false,
       flash: 0
     }));
@@ -561,6 +562,15 @@ export class PinballPhysics {
       layer: c.layer ?? 0
     }));
 
+    this.centerShield = {
+      active: false,
+      x1: 318,
+      y1: 2102,
+      x2: 426,
+      y2: 2102,
+      flash: 0
+    };
+
     this.pulseEffects = [];
     this.balls = [];
     this.nextBallId = 1;
@@ -603,6 +613,18 @@ export class PinballPhysics {
     for (const sh of this.sinkholes) {
       if (sh.mode === 'secret_portal') {
         sh.unlocked = Boolean(unlocked);
+      }
+    }
+  }
+
+  setCenterShield(active) {
+    this.centerShield.active = Boolean(active);
+  }
+
+  setQuizCooldown(sinkholeId = null, seconds = 25) {
+    for (const sh of this.sinkholes) {
+      if (sh.mode === 'quiz' && (!sinkholeId || sh.id === sinkholeId)) {
+        sh.quizCooldown = Math.max(0, Number(seconds) || 0);
       }
     }
   }
@@ -1137,6 +1159,21 @@ export class PinballPhysics {
         this._collideFlipper(ball, f);
       }
 
+      // Skydo Galios apsauginis energijos barjeras tarp apatinių mentelių
+      if (this.centerShield.active && this.height >= 1500 && ball.layer === 0) {
+        const cs = this.centerShield;
+        this._collideSegment(ball, cs.x1, cs.y1, cs.x2, cs.y2, 0.9, 0.01, () => {
+          ball.vy = Math.min(ball.vy, -660);
+          cs.flash = 1;
+          this._emit({
+            type: 'shield_save',
+            x: (cs.x1 + cs.x2) * 0.5,
+            y: cs.y1,
+            ballId: ball.id
+          });
+        });
+      }
+
       // Pop-Bumpers
       for (const b of this.bumpers) {
         if (b.layer !== ball.layer) continue;
@@ -1401,16 +1438,30 @@ export class PinballPhysics {
           ball.stuckTime = 0;
 
           if (sh.mode === 'quiz') {
-            sh.externalHold = true;
-            sh.timer = 0;
-            this._emit({
-              type: 'quiz_hole_enter',
-              id: sh.id,
-              score: sh.score,
-              x: sh.x,
-              y: sh.y,
-              ballId: ball.id
-            });
+            if (sh.quizCooldown > 0) {
+              sh.externalHold = false;
+              sh.timer = 0.25;
+              this._emit({
+                type: 'quiz_hole_recharging',
+                id: sh.id,
+                score: 200,
+                remaining: sh.quizCooldown,
+                x: sh.x,
+                y: sh.y,
+                ballId: ball.id
+              });
+            } else {
+              sh.externalHold = true;
+              sh.timer = 0;
+              this._emit({
+                type: 'quiz_hole_enter',
+                id: sh.id,
+                score: sh.score,
+                x: sh.x,
+                y: sh.y,
+                ballId: ball.id
+              });
+            }
           } else if (sh.mode === 'secret_portal') {
             if (sh.unlocked) {
               sh.externalHold = true;
@@ -1662,6 +1713,9 @@ export class PinballPhysics {
     for (const g of this.oneWayGates) {
       if (g.flapOpen > 0) g.flapOpen = Math.max(0, g.flapOpen - dt);
     }
+    if (this.centerShield.flash > 0) {
+      this.centerShield.flash = Math.max(0, this.centerShield.flash - dt * 4);
+    }
     for (const b of this.bumpers) {
       if (b.flash > 0) b.flash = Math.max(0, b.flash - dt * 5);
     }
@@ -1759,6 +1813,7 @@ export class PinballPhysics {
     for (const sh of this.sinkholes) {
       if (sh.flash > 0) sh.flash = Math.max(0, sh.flash - dt * 3);
       if (sh.cooldown > 0) sh.cooldown = Math.max(0, sh.cooldown - dt);
+      if (sh.quizCooldown > 0) sh.quizCooldown = Math.max(0, sh.quizCooldown - dt);
       if (sh.capturedBallId !== null && !sh.externalHold) {
         sh.timer -= dt;
         if (sh.timer <= 0) {

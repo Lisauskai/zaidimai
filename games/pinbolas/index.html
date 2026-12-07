@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261207b" />
+  <link rel="stylesheet" href="./style.css?v=20261207c" />
   <link rel="stylesheet" href="../../shared/edu-gate.css?v=20261122b" />
 </head>
 <body>
@@ -175,6 +175,12 @@
         <span id="dmd-progress" class="dmd-progress">0 / 3</span>
       </div>
 
+      <!-- AKTYVIOS KAMUOLIUKO GALIOS JUOSTA -->
+      <div id="power-status-bar" class="power-status-bar glass-panel hidden">
+        <span id="power-status-text">🔥 Ugnies Kamuoliukas</span>
+        <strong id="power-status-timer">35s</strong>
+      </div>
+
       <div class="playfield-stage">
         <div id="canvas-wrap" class="canvas-wrap">
           <canvas id="pinball-canvas"></canvas>
@@ -208,15 +214,46 @@
     </section>
   </main>
 
-  <!-- ==================== VIKTORINOS ANGOS BONUSO MODALAS ==================== -->
-  <div id="modal-quiz-hole" class="summary-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="quiz-hole-title">
-    <div class="summary-card quiz-hole-card glass-panel">
-      <span class="hero-kicker">🎯 VIKTORINOS ANGA • +800 PREMIJA</span>
-      <h2 id="quiz-hole-title">GREITASIS BONUSO KLAUSIMAS!</h2>
-      <div id="quiz-hole-visual" class="quiz-hole-visual hidden"></div>
-      <p id="quiz-hole-prompt" class="quiz-hole-prompt"></p>
-      <div id="quiz-hole-options" class="quiz-hole-options"></div>
-      <p id="quiz-hole-feedback" class="quiz-hole-feedback hidden"></p>
+  <!-- ==================== 5–10 KLAUSIMŲ GALIŲ VIKTORINOS MODALAS ==================== -->
+  <div id="modal-power-quiz" class="summary-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pq-badge">
+    <div class="summary-card power-quiz-card glass-panel">
+      <div class="pq-header">
+        <span id="pq-badge" class="hero-kicker">⚡ GALIŲ VIKTORINA</span>
+        <div class="pq-pills">
+          <span id="pq-progress" class="pq-pill">Klausimas: 1 / 5</span>
+          <span id="pq-score" class="pq-pill is-good">Teisingai: 0</span>
+        </div>
+      </div>
+
+      <div id="pq-question-body" class="pq-question-body">
+        <span id="pq-topic" class="pq-topic-badge">Matematika</span>
+        <div id="pq-visual" class="quiz-hole-visual hidden"></div>
+        <p id="pq-prompt" class="quiz-hole-prompt"></p>
+
+        <div id="pq-input-wrap" class="pq-input-wrap hidden">
+          <span id="pq-input-display" class="pq-input-display">_</span>
+          <span id="pq-input-unit" class="pq-input-unit"></span>
+        </div>
+
+        <div id="pq-controls" class="pq-controls"></div>
+        <p id="pq-feedback" class="quiz-hole-feedback hidden"></p>
+        <p id="pq-explanation" class="pq-explanation hidden"></p>
+        <button id="pq-next-btn" type="button" class="select-profile-btn btn-linas hidden">
+          Kitas klausimas →
+        </button>
+      </div>
+
+      <div id="pq-milestone" class="pq-milestone hidden">
+        <h2 id="pq-milestone-title">🎉 ŠAUNUOLIS!</h2>
+        <p id="pq-milestone-sub" class="summary-sub"></p>
+        <div id="pq-powers-grid" class="pq-powers-grid"></div>
+        <button id="pq-risk-btn" type="button" class="pq-risk-btn hidden">
+          🔥 Tęsti iki 10 klausimų dėl Legendinio Super-Multiball!
+        </button>
+        <button id="pq-finish-btn" type="button" class="select-profile-btn btn-linas hidden">
+          🚀 Grįžti į pinbolą
+        </button>
+      </div>
     </div>
   </div>
 
@@ -249,6 +286,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=20261207b"></script>
+  <script type="module" src="./js/main.js?v=20261207c"></script>
 </body>
 </html>

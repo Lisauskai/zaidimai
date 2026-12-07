@@ -1,5 +1,5 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – CANVAS RENDERER ====================
-import { FLOORS } from './camera.js?v=20261207b';
+import { FLOORS } from './camera.js?v=20261207c';
 
 export class PinballRenderer {
   constructor() {
@@ -68,17 +68,25 @@ export class PinballRenderer {
     this._drawSpinners(ctx, physics.spinners);
     this._drawBumpers(ctx, physics.bumpers);
     if (physics.boss) this._drawBoss(ctx, physics.boss);
+    if (physics.centerShield?.active && physics.height >= 1500) {
+      this._drawCenterShield(ctx, physics.centerShield);
+    }
     this._drawFlippers(ctx, physics.flippers, physics.tilted);
 
+    const powerState = extra.powerState || null;
+    if (powerState?.lightningBolts?.length) {
+      this._drawLightningBolts(ctx, powerState.lightningBolts);
+    }
+
     // 0 sluoksnio kamuoliukai
-    this._drawBalls(ctx, physics.balls, 0);
+    this._drawBalls(ctx, physics.balls, 0, powerState);
 
     // Dviaukštės stiklinės rampos (layer 1)
     this._drawRamps(ctx, physics.ramps);
     this._drawWalls(ctx, physics.walls, 1);
 
     // 1 sluoksnio kamuoliukai (ant pakeltos rampos)
-    this._drawBalls(ctx, physics.balls, 1);
+    this._drawBalls(ctx, physics.balls, 1, powerState);
 
     // Pulsuojančios misijos rodyklės
     if (Array.isArray(extra.missionHighlights) && extra.missionHighlights.length > 0) {
@@ -495,9 +503,19 @@ export class PinballRenderer {
     for (const sh of sinkholes) {
       ctx.save();
       const isSecret = sh.mode === 'secret_portal';
+      const isQuiz = sh.mode === 'quiz';
       const isLitSecret = isSecret && sh.unlocked;
-      const pulse = isLitSecret ? 0.5 + 0.5 * Math.sin(this.time * 6) : 0;
-      const baseColor = isSecret ? (isLitSecret ? '#22c55e' : '#475569') : sh.color;
+      const isQuizReady = isQuiz && (sh.quizCooldown || 0) <= 0;
+      const pulse = isLitSecret || isQuizReady ? 0.5 + 0.5 * Math.sin(this.time * 6) : 0;
+      const baseColor = isSecret
+        ? isLitSecret
+          ? '#22c55e'
+          : '#475569'
+        : isQuiz
+        ? isQuizReady
+          ? '#fbbf24'
+          : '#64748b'
+        : sh.color;
 
       const grad = ctx.createRadialGradient(sh.x, sh.y, 4, sh.x, sh.y, sh.radius + 12 + pulse * 6);
       grad.addColorStop(0, '#020617');
@@ -508,17 +526,24 @@ export class PinballRenderer {
       ctx.arc(sh.x, sh.y, sh.radius + 12 + pulse * 6, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = sh.flash > 0 ? '#ffffff' : isLitSecret ? '#86efac' : '#e9d5ff';
-      ctx.lineWidth = isLitSecret ? 3.5 : 2.5;
+      ctx.strokeStyle = sh.flash > 0 ? '#ffffff' : isLitSecret ? '#86efac' : isQuizReady ? '#fef08a' : '#e9d5ff';
+      ctx.lineWidth = isLitSecret || isQuizReady ? 3.5 : 2.5;
       ctx.beginPath();
       ctx.arc(sh.x, sh.y, sh.radius, 0, Math.PI * 2);
       ctx.stroke();
 
       if (sh.label) {
-        ctx.fillStyle = isLitSecret ? '#86efac' : isSecret ? '#94a3b8' : '#fde68a';
+        ctx.fillStyle = isLitSecret ? '#86efac' : isSecret ? '#94a3b8' : isQuizReady ? '#fde047' : '#cbd5e1';
         ctx.font = '800 11px Outfit, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(isLitSecret ? `★ ${sh.label}` : sh.label, sh.x, sh.y + sh.radius + 15);
+        const txt = isLitSecret
+          ? `★ ${sh.label}`
+          : isQuiz
+          ? isQuizReady
+            ? `⚡ ${sh.label}`
+            : `${Math.ceil(sh.quizCooldown)}s`
+          : sh.label;
+        ctx.fillText(txt, sh.x, sh.y + sh.radius + 15);
       }
       ctx.restore();
     }
@@ -788,17 +813,94 @@ export class PinballRenderer {
     }
   }
 
-  _drawBalls(ctx, balls, layer) {
-    for (const b of balls) {
+  _drawCenterShield(ctx, cs) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = cs.flash > 0 ? '#ffffff' : '#34d399';
+    ctx.lineWidth = cs.flash > 0 ? 10 : 7;
+    ctx.shadowColor = '#34d399';
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.moveTo(cs.x1, cs.y1);
+    ctx.lineTo(cs.x2, cs.y2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#a7f3d0';
+    ctx.font = '800 11px Outfit, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🛡️ SKYDAS', (cs.x1 + cs.x2) * 0.5, cs.y1 + 17);
+    ctx.restore();
+  }
+
+  _drawLightningBolts(ctx, bolts) {
+    for (const bolt of bolts) {
+      const alpha = Math.max(0, bolt.life / bolt.maxLife);
+      const midX = (bolt.x1 + bolt.x2) * 0.5 + (Math.random() - 0.5) * 34;
+      const midY = (bolt.y1 + bolt.y2) * 0.5 + (Math.random() - 0.5) * 34;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 4;
+      ctx.shadowColor = '#fef08a';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.moveTo(bolt.x1, bolt.y1);
+      ctx.lineTo(midX, midY);
+      ctx.lineTo(bolt.x2, bolt.y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  _drawBalls(ctx, balls, layer, powerState = null) {
+    const activePower = powerState?.activeId || null;
+
+    for (let idx = 0; idx < balls.length; idx++) {
+      const b = balls[idx];
       if (b.layer !== layer || b.capturedBy) continue;
+
+      let coreColor = layer === 1 ? '#67e8f9' : '#e2e8f0';
+      let edgeColor = layer === 1 ? '#0284c7' : '#475569';
+      let glowColor = layer === 1 ? '#22d3ee' : '#94a3b8';
+      let trailRgb = layer === 1 ? '34, 211, 238' : '125, 211, 252';
+
+      if (activePower === 'fire') {
+        coreColor = '#fde047';
+        edgeColor = '#ea580c';
+        glowColor = '#f97316';
+        trailRgb = '249, 115, 22';
+      } else if (activePower === 'magnet') {
+        coreColor = '#7dd3fc';
+        edgeColor = '#1d4ed8';
+        glowColor = '#38bdf8';
+        trailRgb = '56, 189, 248';
+      } else if (activePower === 'lightning') {
+        coreColor = '#fef08a';
+        edgeColor = '#ca8a04';
+        glowColor = '#fde047';
+        trailRgb = '250, 204, 21';
+      } else if (activePower === 'shield') {
+        coreColor = '#a7f3d0';
+        edgeColor = '#059669';
+        glowColor = '#34d399';
+        trailRgb = '52, 211, 153';
+      } else if (activePower === 'rainbow_multiball') {
+        const hue = Math.floor((this.time * 180 + b.id * 95) % 360);
+        coreColor = `hsl(${hue}, 95%, 72%)`;
+        edgeColor = `hsl(${(hue + 60) % 360}, 90%, 45%)`;
+        glowColor = `hsl(${hue}, 100%, 65%)`;
+      }
 
       for (let i = 0; i < b.trail.length; i++) {
         const pt = b.trail[i];
         if (pt.layer !== layer) continue;
-        const alpha = ((i + 1) / b.trail.length) * 0.25;
-        ctx.fillStyle = layer === 1 ? `rgba(34, 211, 238, ${alpha})` : `rgba(125, 211, 252, ${alpha})`;
+        const alpha = ((i + 1) / b.trail.length) * (activePower ? 0.42 : 0.25);
+        ctx.fillStyle =
+          activePower === 'rainbow_multiball'
+            ? `hsla(${Math.floor((this.time * 180 + b.id * 95 + i * 22) % 360)}, 95%, 65%, ${alpha})`
+            : `rgba(${trailRgb}, ${alpha})`;
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, b.r * ((i + 1) / b.trail.length) * 0.8, 0, Math.PI * 2);
+        ctx.arc(pt.x, pt.y, b.r * ((i + 1) / b.trail.length) * (activePower === 'fire' ? 0.95 : 0.8), 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -811,6 +913,14 @@ export class PinballRenderer {
         ctx.fill();
       }
 
+      if (activePower === 'magnet') {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, drawR + 6 + Math.sin(this.time * 8) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       const grad = ctx.createRadialGradient(
         b.x - drawR * 0.35,
         b.y - drawR * 0.35,
@@ -820,12 +930,12 @@ export class PinballRenderer {
         drawR
       );
       grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.35, layer === 1 ? '#67e8f9' : '#e2e8f0');
-      grad.addColorStop(1, layer === 1 ? '#0284c7' : '#475569');
+      grad.addColorStop(0.35, coreColor);
+      grad.addColorStop(1, edgeColor);
 
       ctx.fillStyle = grad;
-      ctx.shadowColor = layer === 1 ? '#22d3ee' : '#94a3b8';
-      ctx.shadowBlur = layer === 1 ? 14 : 6;
+      ctx.shadowColor = glowColor;
+      ctx.shadowBlur = activePower ? 18 : layer === 1 ? 14 : 6;
       ctx.beginPath();
       ctx.arc(b.x, b.y, drawR, 0, Math.PI * 2);
       ctx.fill();

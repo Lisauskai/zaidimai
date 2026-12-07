@@ -4,23 +4,21 @@ import {
   getRemainingPlaytimeSeconds,
   formatMMSS
 } from '../../../shared/playtime-timer.js?v=20261122b';
-import {
-  PROFILES,
-  generateTask,
-  renderTaskVisual
-} from '../../../shared/edu-bank.js?v=20261122b';
+import { PROFILES } from '../../../shared/edu-bank.js?v=20261122b';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261122b';
-import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207b';
-import { PinballCamera, getFloorForY } from './camera.js?v=20261207b';
-import { PinballRenderer } from './renderer.js?v=20261207b';
+import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207c';
+import { PinballCamera, getFloorForY } from './camera.js?v=20261207c';
+import { PinballRenderer } from './renderer.js?v=20261207c';
 import {
   TABLES,
   getTableById,
   getTotalBestScore,
   isTableUnlocked
-} from './tables/registry.js?v=20261207b';
-import { MissionManager } from './missions.js?v=20261207b';
-import { SecretRoomManager } from './secret-rooms.js?v=20261207b';
+} from './tables/registry.js?v=20261207c';
+import { MissionManager } from './missions.js?v=20261207c';
+import { SecretRoomManager } from './secret-rooms.js?v=20261207c';
+import { PowerManager } from './powers.js?v=20261207c';
+import { PowerQuizUI } from './power-quiz.js?v=20261207c';
 
 const SAVE_KEY = 'pinbolas_save_v1';
 
@@ -162,6 +160,10 @@ const dmdKicker = document.getElementById('dmd-kicker');
 const dmdTitle = document.getElementById('dmd-title');
 const dmdProgress = document.getElementById('dmd-progress');
 
+const powerStatusBar = document.getElementById('power-status-bar');
+const powerStatusText = document.getElementById('power-status-text');
+const powerStatusTimer = document.getElementById('power-status-timer');
+
 const canvasWrap = document.getElementById('canvas-wrap');
 const canvas = document.getElementById('pinball-canvas');
 const ctx = canvas.getContext('2d');
@@ -171,12 +173,6 @@ const touchLeftBtn = document.getElementById('touch-left');
 const touchRightBtn = document.getElementById('touch-right');
 const touchPlungerBtn = document.getElementById('touch-plunger');
 const touchNudgeBtn = document.getElementById('touch-nudge');
-
-const modalQuizHole = document.getElementById('modal-quiz-hole');
-const quizHoleVisual = document.getElementById('quiz-hole-visual');
-const quizHolePrompt = document.getElementById('quiz-hole-prompt');
-const quizHoleOptions = document.getElementById('quiz-hole-options');
-const quizHoleFeedback = document.getElementById('quiz-hole-feedback');
 
 const modalSummary = document.getElementById('modal-summary');
 const summaryTableName = document.getElementById('summary-table-name');
@@ -194,6 +190,8 @@ let activeTable = null;
 let physics = null;
 let missionManager = null;
 const secretRoomManager = new SecretRoomManager();
+const powerManager = new PowerManager();
+const powerQuizUI = new PowerQuizUI();
 let camera = new PinballCamera(TABLE_WIDTH, TABLE_HEIGHT);
 const renderer = new PinballRenderer();
 const audio = new PinballAudio();
@@ -322,9 +320,8 @@ function renderTablesMenu() {
 function enterTablesMenu() {
   stopLoop();
   secretRoomManager.active = false;
+  powerManager.clear(physics);
   quizModalOpen = false;
-  modalQuizHole.classList.add('hidden');
-  playtimeTimer.setTaskPaused(false, 'quiz_hole');
   playtimeTimer.setActiveGameplay(false);
   modalSummary.classList.add('hidden');
   renderTablesMenu();
@@ -335,9 +332,8 @@ function abortToProfileScreen() {
   stopLoop();
   releaseAllInputs();
   secretRoomManager.active = false;
+  powerManager.clear(physics);
   quizModalOpen = false;
-  modalQuizHole.classList.add('hidden');
-  playtimeTimer.setTaskPaused(false, 'quiz_hole');
   playtimeTimer.setActiveGameplay(false);
   playtimeTimer.clearActiveChild();
   currentProfile = null;
@@ -387,6 +383,7 @@ function startTableGame(table) {
   missionManager = new MissionManager(activeTable);
   missionManager.syncPhysicsFlags(physics);
   secretRoomManager.active = false;
+  powerManager.clear(physics);
 
   camera = new PinballCamera(activeTable.geometry?.width || TABLE_WIDTH, activeTable.geometry?.height || TABLE_HEIGHT);
 
@@ -417,9 +414,8 @@ function finishGameWithGate(showSummaryAfter) {
   gameFinishing = true;
   gamePaused = true;
   secretRoomManager.active = false;
+  powerManager.clear(physics);
   quizModalOpen = false;
-  modalQuizHole.classList.add('hidden');
-  playtimeTimer.setTaskPaused(false, 'quiz_hole');
   releaseAllInputs();
   stopLoop();
 
@@ -471,7 +467,7 @@ function handleEndTableClick() {
   finishGameWithGate(false);
 }
 
-// ==================== VIKTORINOS ANGOS 1 KLAUSIMO BONUSAS ====================
+// ==================== 5–10 KLAUSIMŲ GALIŲ VIKTORINA ====================
 function openQuizHoleBonus(sinkholeId, ballX, ballY) {
   if (!currentProfile || quizModalOpen) {
     physics?.releaseSinkhole(sinkholeId);
@@ -479,61 +475,25 @@ function openQuizHoleBonus(sinkholeId, ballX, ballY) {
   }
   quizModalOpen = true;
   releaseAllInputs();
-  playtimeTimer.setTaskPaused(true, 'quiz_hole');
 
-  const task = generateTask(currentProfile);
-  if (task.visualSpec) {
-    renderTaskVisual(quizHoleVisual, task.visualSpec);
-    quizHoleVisual.classList.remove('hidden');
-  } else {
-    quizHoleVisual.innerHTML = '';
-    quizHoleVisual.classList.add('hidden');
-  }
-
-  quizHolePrompt.textContent = task.prompt;
-  quizHoleFeedback.classList.add('hidden');
-  quizHoleFeedback.textContent = '';
-  quizHoleOptions.innerHTML = '';
-
-  let answered = false;
-  task.options.forEach((opt, idx) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'quiz-opt-btn';
-    btn.textContent = String(opt);
-    btn.addEventListener('click', () => {
-      if (answered) return;
-      answered = true;
-      const correct = idx === task.correctIndex;
-      quizHoleOptions.querySelectorAll('.quiz-opt-btn').forEach((b, bIdx) => {
-        b.disabled = true;
-        if (bIdx === task.correctIndex) b.classList.add('is-correct');
-      });
-      if (!correct) btn.classList.add('is-wrong');
-
-      if (correct) {
-        score += 800;
-        quizHoleFeedback.textContent = '✅ Teisingai! +800 premijos taškų!';
-        quizHoleFeedback.style.color = '#86efac';
-        renderer.addPopup(ballX, ballY, '+800 BONUS!', '#4ade80');
+  powerQuizUI.open(currentProfile, (result) => {
+    quizModalOpen = false;
+    if (result?.bonusPoints > 0) {
+      score += result.bonusPoints;
+      renderer.addPopup(ballX, ballY, `+${result.bonusPoints} VIKTORINA!`, '#4ade80');
+    }
+    if (result?.powerId && physics) {
+      const pDef = powerManager.activate(result.powerId, physics);
+      if (pDef) {
+        renderer.addPopup(372, 420, `${pDef.icon} ${pDef.name.toUpperCase()}!`, pDef.color);
         audio.playMission();
-      } else {
-        quizHoleFeedback.textContent = '❌ Šįkart nepavyko – bandyk kitą kartą!';
-        quizHoleFeedback.style.color = '#fca5a5';
       }
-      quizHoleFeedback.classList.remove('hidden');
-
-      setTimeout(() => {
-        modalQuizHole.classList.add('hidden');
-        quizModalOpen = false;
-        playtimeTimer.setTaskPaused(false, 'quiz_hole');
-        physics?.releaseSinkhole(sinkholeId);
-      }, 950);
-    });
-    quizHoleOptions.appendChild(btn);
+    }
+    if (physics) {
+      physics.setQuizCooldown(sinkholeId, 25);
+      physics.releaseSinkhole(sinkholeId);
+    }
   });
-
-  modalQuizHole.classList.remove('hidden');
 }
 
 // ==================== SLAPTASIS KAMBARYS ====================
@@ -772,7 +732,9 @@ window.addEventListener('resize', () => {
 });
 
 function getEffectiveMultiplier() {
-  return missionManager?.wizardMode.active ? multiplier * 3 : multiplier;
+  const wizMult = missionManager?.wizardMode.active ? 3 : 1;
+  const powMult = powerManager.getScoreMultiplier();
+  return multiplier * Math.max(wizMult, powMult);
 }
 
 function addScore(basePoints, x = null, y = null, color = '#fde047') {
@@ -843,6 +805,14 @@ function handlePhysicsEvents(events) {
         addScore(ev.score, ev.x, ev.y, '#fbbf24');
         openQuizHoleBonus(ev.id, ev.x, ev.y);
         break;
+      case 'quiz_hole_recharging':
+        addScore(ev.score, ev.x, ev.y, '#94a3b8');
+        renderer.addPopup(ev.x, ev.y - 16, `KRAUNASI (${Math.ceil(ev.remaining)}s)`, '#cbd5e1');
+        break;
+      case 'shield_save':
+        renderer.addPopup(ev.x, ev.y - 18, '🛡️ SKYDAS IŠGELBĖJO!', '#34d399');
+        audio.playRamp();
+        break;
       case 'secret_portal_locked':
         addScore(ev.score, ev.x, ev.y, '#94a3b8');
         renderer.addPopup(ev.x, ev.y - 20, 'ĮVYKDYK 1–2 MISIJAS!', '#cbd5e1');
@@ -881,10 +851,20 @@ function handlePhysicsEvents(events) {
         audio.tone(880, 0.18, 'triangle', 0.13);
         break;
       case 'ball_drained':
+        if (powerManager.isBallSaveActive()) {
+          physics.spawnBall(372, 340, {
+            vx: (Math.random() - 0.5) * 260,
+            vy: -120
+          });
+          renderer.addPopup(372, 1980, '🌈 BALL SAVE!', '#e879f9');
+          audio.playRamp();
+          break;
+        }
         audio.playDrain();
         if (physics.balls.length === 0) {
           ballsRemaining -= 1;
           multiplier = 1;
+          powerManager.clear(physics);
           physics.tilted = false;
           physics.tiltWarnings = 0;
           if (missionManager?.wizardMode.active) {
@@ -905,11 +885,24 @@ function handlePhysicsEvents(events) {
         break;
     }
 
+    // Aktyvių galių efektai (Ugnis / Žaibas)
+    const pEffect = powerManager.handleEvent(ev, physics);
+    if (pEffect.bonusScore > 0) {
+      addScore(pEffect.bonusScore, null, null);
+    }
+    for (const pop of pEffect.popups) {
+      renderer.addPopup(pop.x, pop.y, pop.text, pop.color);
+    }
+    if (pEffect.extraEvents.length > 0) {
+      handlePhysicsEvents(pEffect.extraEvents);
+    }
+
     // Misijų progresas
     if (missionManager && physics) {
       const mOutcome = missionManager.handleEvent(ev, physics);
       if (mOutcome?.missionCompleted) {
         saveMissionProgress();
+        physics.setQuizCooldown(null, 0);
         addScore(mOutcome.bonus, 372, 420, '#4ade80');
         renderer.addPopup(372, 370, `MISIJA ĮVYKDYTA!`, '#4ade80');
         audio.playMission();
@@ -959,6 +952,19 @@ function updateHUD() {
     dmdTitle.textContent = dmd.title;
     dmdProgress.textContent = dmd.progressText;
   }
+
+  // Aktyvi Kamuoliuko Galia
+  const activePow = powerManager.getActivePower();
+  if (activePow && !secretRoomManager.active) {
+    powerStatusBar.classList.remove('hidden');
+    powerStatusBar.style.borderColor = activePow.color;
+    const saveNote =
+      powerManager.isBallSaveActive() ? ` • Ball Save ${Math.ceil(powerManager.ballSaveLeft)}s` : '';
+    powerStatusText.textContent = `${activePow.icon} ${activePow.name}${saveNote}`;
+    powerStatusTimer.textContent = `${Math.ceil(powerManager.timeLeft)}s`;
+  } else {
+    powerStatusBar.classList.add('hidden');
+  }
 }
 
 function gameLoop(timestamp) {
@@ -1003,6 +1009,8 @@ function gameLoop(timestamp) {
 
       const events = physics.step(dt);
       handlePhysicsEvents(events);
+      const highlights = missionManager?.getHighlightedTargets(physics) || [];
+      powerManager.update(dt, physics, highlights);
       const wizTick = missionManager?.update(dt, physics);
       if (wizTick?.wizardEnded) {
         renderer.addPopup(372, 360, 'NAUJAS MISIJŲ CIKLAS!', '#38bdf8');
@@ -1018,6 +1026,7 @@ function gameLoop(timestamp) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.render(ctx, activePhys, camera, canvas.width / dpr, canvas.height / dpr, {
       missionHighlights: secretRoomManager.active ? [] : missionManager?.getHighlightedTargets(physics),
+      powerState: secretRoomManager.active ? null : powerManager.getRenderState(),
       flashAlpha: secretRoomManager.flashAlpha,
       secretRoom: secretRoomManager.active
         ? {
