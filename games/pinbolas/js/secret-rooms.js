@@ -1,5 +1,5 @@
 // ==================== 3 UNIKALŪS SLAPTI KAMBARIAI (BONUS ARENOS) ====================
-import { PinballPhysics } from './physics.js?v=20261207e';
+import { PinballPhysics, createFlipperGuideWall } from './physics.js?v=20261207h';
 
 function createZeroGReactorDef() {
   const crystals = [];
@@ -104,6 +104,11 @@ function createGearVaultDef() {
     });
   }
 
+  const vaultFlippers = [
+    { id: 'gv_fl', side: 'left', floor: 1, x: 252, y: 910, length: 120, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.58, upSpeed: 26, downSpeed: 18, restitution: 0.82, color: '#fbbf24' },
+    { id: 'gv_fr', side: 'right', floor: 1, x: 548, y: 910, length: 120, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.58, upSpeed: 26, downSpeed: 18, restitution: 0.82, color: '#fbbf24' }
+  ];
+
   return {
     id: 'gear_vault',
     name: 'Slaptasis Krumpliaračių Seifas',
@@ -132,17 +137,14 @@ function createGearVaultDef() {
         { x1: 690, y1: 24, x2: 776, y2: 100, restitution: 0.6, color: '#f59e0b' },
         { x1: 776, y1: 100, x2: 776, y2: 1010, restitution: 0.6, color: '#f59e0b' },
         { x1: 24, y1: 100, x2: 24, y2: 1010, restitution: 0.6, color: '#f59e0b' },
-        // Kreiptuvai į 2 menteles
-        { x1: 24, y1: 785, x2: 252, y2: 910, restitution: 0.45, color: '#fbbf24' },
-        { x1: 776, y1: 785, x2: 548, y2: 910, restitution: 0.45, color: '#fbbf24' },
+        // Kreiptuvai į 2 menteles (tiksli liestinė)
+        createFlipperGuideWall(vaultFlippers[0], 24, { restitution: 0.45, color: '#fbbf24' }),
+        createFlipperGuideWall(vaultFlippers[1], 776, { restitution: 0.45, color: '#fbbf24' }),
         // Uždara dugno atšokimo juosta (be kamuoliuko praradimo!)
         { x1: 24, y1: 995, x2: 400, y2: 1020, restitution: 0.95, color: '#fde047' },
         { x1: 400, y1: 1020, x2: 776, y2: 995, restitution: 0.95, color: '#fde047' }
       ],
-      flippers: [
-        { id: 'gv_fl', side: 'left', floor: 1, x: 252, y: 910, length: 120, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.58, upSpeed: 26, downSpeed: 18, restitution: 0.82, color: '#fbbf24' },
-        { id: 'gv_fr', side: 'right', floor: 1, x: 548, y: 910, length: 120, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.58, upSpeed: 26, downSpeed: 18, restitution: 0.82, color: '#fbbf24' }
-      ],
+      flippers: vaultFlippers,
       bumpers: [
         { id: 'gvb_l', x: 235, y: 420, radius: 28, impulse: 740, score: 180, color: '#f59e0b', label: '180' },
         { id: 'gvb_r', x: 565, y: 420, radius: 28, impulse: 740, score: 180, color: '#f59e0b', label: '180' }
@@ -173,6 +175,15 @@ function createQuantumMazeDef() {
       color: '#22d3ee'
     });
   });
+
+  const mazeFlippers = [
+    // Apatinės mentelės
+    { id: 'qm_bl', side: 'left', floor: 1, x: 245, y: 915, length: 115, baseRadius: 13, tipRadius: 8, restAngle: 0.4, activeAngle: -0.56, upSpeed: 26, downSpeed: 18, restitution: 0.8, color: '#22d3ee' },
+    { id: 'qm_br', side: 'right', floor: 1, x: 555, y: 915, length: 115, baseRadius: 13, tipRadius: 8, restAngle: Math.PI - 0.4, activeAngle: Math.PI + 0.56, upSpeed: 26, downSpeed: 18, restitution: 0.8, color: '#22d3ee' },
+    // Viršutinės apverstos mentelės (kai gravitacija traukia į viršų!)
+    { id: 'qm_tl', side: 'left', floor: 3, x: 245, y: 135, length: 115, baseRadius: 13, tipRadius: 8, restAngle: -0.4, activeAngle: 0.56, upSpeed: 26, downSpeed: 18, restitution: 0.8, color: '#c084fc' },
+    { id: 'qm_tr', side: 'right', floor: 3, x: 555, y: 135, length: 115, baseRadius: 13, tipRadius: 8, restAngle: Math.PI + 0.4, activeAngle: Math.PI - 0.56, upSpeed: 26, downSpeed: 18, restitution: 0.8, color: '#c084fc' }
+  ];
 
   return {
     id: 'quantum_maze',
@@ -206,20 +217,13 @@ function createQuantumMazeDef() {
         { x1: 690, y1: 1026, x2: 110, y2: 1026, restitution: 0.7, color: '#c084fc' },
         { x1: 110, y1: 1026, x2: 24, y2: 950, restitution: 0.7, color: '#c084fc' },
         { x1: 24, y1: 950, x2: 24, y2: 100, restitution: 0.7, color: '#c084fc' },
-        // Viršutiniai ir apatiniai kreiptuvai
-        { x1: 24, y1: 240, x2: 245, y2: 135, restitution: 0.45, color: '#22d3ee' },
-        { x1: 776, y1: 240, x2: 555, y2: 135, restitution: 0.45, color: '#22d3ee' },
-        { x1: 24, y1: 810, x2: 245, y2: 915, restitution: 0.45, color: '#22d3ee' },
-        { x1: 776, y1: 810, x2: 555, y2: 915, restitution: 0.45, color: '#22d3ee' }
+        // Viršutiniai ir apatiniai kreiptuvai (tiksli liestinė)
+        createFlipperGuideWall(mazeFlippers[2], 24, { inverted: true, restitution: 0.45, color: '#22d3ee' }),
+        createFlipperGuideWall(mazeFlippers[3], 776, { inverted: true, restitution: 0.45, color: '#22d3ee' }),
+        createFlipperGuideWall(mazeFlippers[0], 24, { restitution: 0.45, color: '#22d3ee' }),
+        createFlipperGuideWall(mazeFlippers[1], 776, { restitution: 0.45, color: '#22d3ee' })
       ],
-      flippers: [
-        // Apatinės mentelės
-        { id: 'qm_bl', side: 'left', floor: 1, x: 245, y: 915, length: 115, baseRadius: 13, tipRadius: 8, restAngle: 0.4, activeAngle: -0.56, upSpeed: 26, downSpeed: 18, restitution: 0.8, color: '#22d3ee' },
-        { id: 'qm_br', side: 'right', floor: 1, x: 555, y: 915, length: 115, baseRadius: 13, tipRadius: 8, restAngle: Math.PI - 0.4, activeAngle: Math.PI + 0.56, upSpeed: 26, downSpeed: 18, restitution: 0.8, color: '#22d3ee' },
-        // Viršutinės apverstos mentelės (kai gravitacija traukia į viršų!)
-        { id: 'qm_tl', side: 'left', floor: 3, x: 245, y: 135, length: 115, baseRadius: 13, tipRadius: 8, restAngle: -0.4, activeAngle: 0.56, upSpeed: 26, downSpeed: 18, restitution: 0.8, color: '#c084fc' },
-        { id: 'qm_tr', side: 'right', floor: 3, x: 555, y: 135, length: 115, baseRadius: 13, tipRadius: 8, restAngle: Math.PI + 0.4, activeAngle: Math.PI - 0.56, upSpeed: 26, downSpeed: 18, restitution: 0.8, color: '#c084fc' }
-      ],
+      flippers: mazeFlippers,
       bumpers: [
         { id: 'qmb_1', x: 265, y: 540, radius: 26, impulse: 720, score: 200, color: '#c084fc', label: '×5' },
         { id: 'qmb_2', x: 535, y: 540, radius: 26, impulse: 720, score: 200, color: '#c084fc', label: '×5' },

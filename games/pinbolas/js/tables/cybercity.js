@@ -1,7 +1,19 @@
 // ==================== 3 STALAS: „KVANTINIS MIESTAS“ ====================
-import { createStandardCabinet } from '../physics.js?v=20261207e';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207h';
 
 const cabinet = createStandardCabinet('#c084fc');
+
+const flippers = [
+  // 1 AUKŠTAS
+  { id: 'c_f1_l', side: 'left', floor: 1, x: 236, y: 2035, length: 116, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.56, upSpeed: 26, downSpeed: 18, restitution: 0.78, color: '#22d3ee' },
+  { id: 'c_f1_r', side: 'right', floor: 1, x: 508, y: 2035, length: 116, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 26, downSpeed: 18, restitution: 0.78, color: '#22d3ee' },
+  // 2 AUKŠTAS
+  { id: 'c_f2_l', side: 'left', floor: 2, x: 212, y: 1390, length: 104, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 26, downSpeed: 18, restitution: 0.76, color: '#c084fc' },
+  { id: 'c_f2_r', side: 'right', floor: 2, x: 528, y: 1390, length: 104, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.45, activeAngle: Math.PI + 0.52, upSpeed: 26, downSpeed: 18, restitution: 0.76, color: '#c084fc' },
+  // 3 AUKŠTAS
+  { id: 'c_f3_l', side: 'left', floor: 3, x: 212, y: 670, length: 104, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 26, downSpeed: 18, restitution: 0.76, color: '#f43f5e' },
+  { id: 'c_f3_r', side: 'right', floor: 3, x: 528, y: 670, length: 104, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.45, activeAngle: Math.PI + 0.52, upSpeed: 26, downSpeed: 18, restitution: 0.76, color: '#f43f5e' }
+];
 
 export const CYBERCITY_TABLE = {
   id: 'cybercity',
@@ -76,30 +88,20 @@ export const CYBERCITY_TABLE = {
       { x1: 416, y1: 88, x2: 416, y2: 155, restitution: 0.55, color: '#22d3ee' },
       { x1: 504, y1: 100, x2: 504, y2: 165, restitution: 0.55, color: '#22d3ee' },
 
-      // 3 AUKŠTAS: kreiptuvai į viršutines menteles
-      { x1: 24, y1: 545, x2: 212, y2: 670, restitution: 0.42, color: '#22d3ee' },
-      { x1: 720, y1: 545, x2: 528, y2: 670, restitution: 0.42, color: '#22d3ee' },
+      // 3 AUKŠTAS: kreiptuvai į viršutines menteles (tiksli liestinė)
+      createFlipperGuideWall(flippers[4], 24, { restitution: 0.4, color: '#22d3ee' }),
+      createFlipperGuideWall(flippers[5], 720, { restitution: 0.4, color: '#22d3ee' }),
 
-      // 2 AUKŠTAS: kreiptuvai į vidurines menteles
-      { x1: 24, y1: 1265, x2: 212, y2: 1390, restitution: 0.42, color: '#c084fc' },
-      { x1: 720, y1: 1265, x2: 528, y2: 1390, restitution: 0.42, color: '#c084fc' },
+      // 2 AUKŠTAS: kreiptuvai į vidurines menteles (tiksli liestinė)
+      createFlipperGuideWall(flippers[2], 24, { restitution: 0.4, color: '#c084fc' }),
+      createFlipperGuideWall(flippers[3], 720, { restitution: 0.4, color: '#c084fc' }),
 
-      // 1 AUKŠTAS: kreiptuvai į apatines menteles
-      { x1: 24, y1: 1900, x2: 236, y2: 2035, restitution: 0.38, color: '#c084fc' },
-      { x1: 720, y1: 1900, x2: 508, y2: 2035, restitution: 0.38, color: '#c084fc' }
+      // 1 AUKŠTAS: kreiptuvai į apatines menteles (tiksli liestinė)
+      createFlipperGuideWall(flippers[0], 24, { restitution: 0.36, color: '#c084fc' }),
+      createFlipperGuideWall(flippers[1], 720, { restitution: 0.36, color: '#c084fc' })
     ],
 
-    flippers: [
-      // 1 AUKŠTAS
-      { id: 'c_f1_l', side: 'left', floor: 1, x: 236, y: 2035, length: 116, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.56, upSpeed: 26, downSpeed: 18, restitution: 0.78, color: '#22d3ee' },
-      { id: 'c_f1_r', side: 'right', floor: 1, x: 508, y: 2035, length: 116, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 26, downSpeed: 18, restitution: 0.78, color: '#22d3ee' },
-      // 2 AUKŠTAS
-      { id: 'c_f2_l', side: 'left', floor: 2, x: 212, y: 1390, length: 104, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 26, downSpeed: 18, restitution: 0.76, color: '#c084fc' },
-      { id: 'c_f2_r', side: 'right', floor: 2, x: 528, y: 1390, length: 104, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.45, activeAngle: Math.PI + 0.52, upSpeed: 26, downSpeed: 18, restitution: 0.76, color: '#c084fc' },
-      // 3 AUKŠTAS
-      { id: 'c_f3_l', side: 'left', floor: 3, x: 212, y: 670, length: 104, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 26, downSpeed: 18, restitution: 0.76, color: '#f43f5e' },
-      { id: 'c_f3_r', side: 'right', floor: 3, x: 528, y: 670, length: 104, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.45, activeAngle: Math.PI + 0.52, upSpeed: 26, downSpeed: 18, restitution: 0.76, color: '#f43f5e' }
-    ],
+    flippers,
 
     bumpers: [
       // 3 AUKŠTAS
@@ -116,8 +118,8 @@ export const CYBERCITY_TABLE = {
     ],
 
     slingshots: [
-      { id: 'cs_l', p0: { x: 112, y: 1785 }, p1: { x: 198, y: 1915 }, p2: { x: 104, y: 1915 }, impulse: 680, score: 95, color: '#22d3ee' },
-      { id: 'cs_r', p0: { x: 632, y: 1785 }, p1: { x: 546, y: 1915 }, p2: { x: 640, y: 1915 }, impulse: 680, score: 95, color: '#f43f5e' }
+      { id: 'cs_l', p0: { x: 118, y: 1765 }, p1: { x: 204, y: 1922 }, p2: { x: 114, y: 1876 }, impulse: 680, score: 95, color: '#22d3ee' },
+      { id: 'cs_r', p0: { x: 626, y: 1765 }, p1: { x: 540, y: 1922 }, p2: { x: 630, y: 1876 }, impulse: 680, score: 95, color: '#f43f5e' }
     ],
 
     teleporters: [
@@ -127,9 +129,9 @@ export const CYBERCITY_TABLE = {
 
     dropTargets: [
       // 1 aukštas: neoniniai taikiniai dešinėje apačioje
-      { id: 'cdt_1', groupId: 'cyber_1', x1: 650, y1: 1665, x2: 670, y2: 1715, score: 170, groupBonus: 650, color: '#22d3ee' },
-      { id: 'cdt_2', groupId: 'cyber_1', x1: 672, y1: 1722, x2: 692, y2: 1772, score: 170, groupBonus: 650, color: '#22d3ee' },
-      { id: 'cdt_3', groupId: 'cyber_1', x1: 630, y1: 1495, x2: 650, y2: 1545, score: 170, groupBonus: 650, color: '#22d3ee' },
+      { id: 'cdt_1', groupId: 'cyber_1', x1: 634, y1: 1665, x2: 654, y2: 1715, score: 170, groupBonus: 650, color: '#22d3ee' },
+      { id: 'cdt_2', groupId: 'cyber_1', x1: 656, y1: 1722, x2: 676, y2: 1772, score: 170, groupBonus: 650, color: '#22d3ee' },
+      { id: 'cdt_3', groupId: 'cyber_1', x1: 614, y1: 1495, x2: 634, y2: 1545, score: 170, groupBonus: 650, color: '#22d3ee' },
       // 2 aukštas: neoniniai taikiniai kairėje
       { id: 'cdt_4', groupId: 'cyber_2', x1: 66, y1: 945, x2: 86, y2: 995, score: 180, groupBonus: 700, color: '#f43f5e' },
       { id: 'cdt_5', groupId: 'cyber_2', x1: 66, y1: 1005, x2: 86, y2: 1055, score: 180, groupBonus: 700, color: '#f43f5e' },

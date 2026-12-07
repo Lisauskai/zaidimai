@@ -101,6 +101,46 @@ export function createStandardCabinet(themeColor = '#38bdf8') {
 }
 
 /**
+ * Apskaičiuoja tikslią liestinę (tangent) kreipiančiojo bėgio atkarpą nuo startX tiesiai ant
+ * siaurėjančios mentelės paviršiaus be jokio laiptelio ar kišenės.
+ */
+export function createFlipperGuideWall(flipper, startX, opts = {}) {
+  const R0 = flipper.baseRadius ?? 14;
+  const R1 = flipper.tipRadius ?? 8;
+  const L = Math.max(20, flipper.length ?? 110);
+  const delta = Math.asin(clamp((R0 - R1) / L, -0.5, 0.5));
+  const isLeft = flipper.side === 'left';
+  const inverted = Boolean(opts.inverted);
+
+  let alpha;
+  if (isLeft) {
+    alpha = inverted ? -flipper.restAngle : flipper.restAngle;
+  } else {
+    alpha = inverted ? flipper.restAngle - Math.PI : Math.PI - flipper.restAngle;
+  }
+  const theta = alpha + delta;
+  const sinT = Math.sin(theta);
+  const cosT = Math.cos(theta);
+  const tanT = Math.tan(theta);
+
+  const tx = isLeft ? flipper.x + R0 * sinT : flipper.x - R0 * sinT;
+  const ty = inverted ? flipper.y + R0 * cosT : flipper.y - R0 * cosT;
+  const dx = isLeft ? tx - startX : startX - tx;
+  const y1 = inverted ? ty + dx * tanT : ty - dx * tanT;
+
+  return {
+    x1: startX,
+    y1: Number(y1.toFixed(2)),
+    x2: Number(tx.toFixed(2)),
+    y2: Number(ty.toFixed(2)),
+    restitution: opts.restitution ?? 0.38,
+    friction: opts.friction ?? 0.015,
+    layer: opts.layer ?? (flipper.layer ?? 0),
+    color: opts.color || flipper.color || '#38bdf8'
+  };
+}
+
+/**
  * Pagal dviaukštės rampos centro linijos taškus sugeneruoja kairiąją ir dešiniąją layer: 1 apsaugines sieneles.
  */
 export function polylineToRampWalls(points, width, opts = {}) {
@@ -693,7 +733,10 @@ export class PinballPhysics {
       layer: opts.layer ?? 0,
       activeRampId: opts.activeRampId || null,
       rampGrace: 0,
+      anchorX: spawnX,
+      anchorY: spawnY,
       stuckTime: 0,
+      _wallHitThisSub: false,
       capturedBy: null,
       trail: []
     };
@@ -757,6 +800,8 @@ export class PinballPhysics {
       if (this.isBallInPlungerLane(ball) && ball.y >= this.plunger.restY - this.plunger.maxPull - 80) {
         ball.vy = -launchSpeed;
         ball.vx = (Math.random() - 0.5) * 14;
+        ball.anchorX = ball.x;
+        ball.anchorY = ball.y;
         ball.stuckTime = 0;
         launched = true;
         this._emit({ type: 'plunger_launch', ballId: ball.id, power, speed: launchSpeed });
@@ -788,6 +833,8 @@ export class PinballPhysics {
       if (ball.capturedBy || this.isBallInPlungerLane(ball)) continue;
       ball.vx = clamp(ball.vx + ux * strength, -this.maxSpeed, this.maxSpeed);
       ball.vy = clamp(ball.vy + uy * strength, -this.maxSpeed, this.maxSpeed);
+      ball.anchorX = ball.x;
+      ball.anchorY = ball.y;
       ball.stuckTime = 0;
     }
 
@@ -970,9 +1017,9 @@ export class PinballPhysics {
     const rvx = ball.vx - vSurfX;
     const rvy = ball.vy - vSurfY;
     const rvn = rvx * nx + rvy * ny;
+    const isSwinging = Math.abs(f.omega) > 1.5;
 
     if (rvn < 0) {
-      const isSwinging = Math.abs(f.omega) > 1.5;
       const e = isSwinging ? f.restitution : rvn > -35 ? 0 : 0.32;
       const j = -(1 + e) * rvn;
       ball.vx += nx * j;
@@ -996,6 +1043,23 @@ export class PinballPhysics {
           ballId: ball.id,
           impact: -rvn
         });
+      }
+    }
+
+    // Anti-Pinch apsauga: kai kylanti mentelė spaudžia kamuoliuką prie ašies ir bėgio
+    const swingingActive = isSwinging && Math.sign(f.omega) === Math.sign(f.activeAngle - f.restAngle);
+    if (swingingActive && cp.t < 0.35 && (ball._wallHitThisSub || dist < minDist * 0.995)) {
+      const nyUp = (f.activeAngle - f.restAngle) * (f.side === 'left' ? 1 : -1) < 0 ? -1 : 1;
+      ball.x += cos * 3.5;
+      ball.y += sin * 3.5 + nyUp * 2.5;
+      const dirSpeed = ball.vx * cos + ball.vy * sin;
+      if (dirSpeed < 220) {
+        const boost = 220 - dirSpeed;
+        ball.vx += cos * boost;
+        ball.vy += sin * boost;
+      }
+      if (nyUp < 0) {
+        ball.vy = Math.min(ball.vy, -240);
       }
     }
   }
@@ -1127,12 +1191,15 @@ export class PinballPhysics {
       }
 
       // Sienos (susikertančios rampos ant layer: 1 filtruojamos pagal activeRampId)
+      ball._wallHitThisSub = false;
       for (const w of this.walls) {
         if (w.layer !== ball.layer) continue;
         if (ball.layer === 1 && w.isRampWall && w.rampId && ball.activeRampId && w.rampId !== ball.activeRampId) {
           continue;
         }
-        this._collideSegment(ball, w.x1, w.y1, w.x2, w.y2, w.restitution, w.friction);
+        if (this._collideSegment(ball, w.x1, w.y1, w.x2, w.y2, w.restitution, w.friction)) {
+          ball._wallHitThisSub = true;
+        }
       }
 
       // Vienpusiai varteliai
@@ -1408,6 +1475,8 @@ export class PinballPhysics {
             ball.vx = Math.cos(ang) * tp.exitSpeed;
             ball.vy = Math.sin(ang) * tp.exitSpeed;
             ball.trail = [];
+            ball.anchorX = ball.x;
+            ball.anchorY = ball.y;
             ball.stuckTime = 0;
             this._emit({
               type: 'teleport',
@@ -1435,6 +1504,8 @@ export class PinballPhysics {
           ball.y = sh.y;
           ball.vx = 0;
           ball.vy = 0;
+          ball.anchorX = ball.x;
+          ball.anchorY = ball.y;
           ball.stuckTime = 0;
 
           if (sh.mode === 'quiz') {
@@ -1826,6 +1897,8 @@ export class PinballPhysics {
             ball.y = sh.y + Math.sin(ang) * (sh.radius + ball.r + 4);
             ball.vx = Math.cos(ang) * sh.ejectSpeed;
             ball.vy = Math.sin(ang) * sh.ejectSpeed;
+            ball.anchorX = ball.x;
+            ball.anchorY = ball.y;
             ball.stuckTime = 0;
             this._emit({
               type: 'sinkhole_eject',
@@ -1850,25 +1923,43 @@ export class PinballPhysics {
     for (const ball of this.balls) {
       if (!ball.capturedBy) {
         const inLane = this.isBallInPlungerLane(ball);
-        const speed = Math.hypot(ball.vx, ball.vy);
-        if (!inLane && speed < 28) {
-          ball.stuckTime += dt;
-          if (ball.stuckTime >= 4.0) {
-            if (ball.layer === 1) {
-              ball.layer = 0;
-              ball.activeRampId = null;
-            }
-            ball.vx += (ball.x < this.width * 0.5 ? 1 : -1) * 195;
-            ball.vy -= 260;
+        if (!inLane) {
+          if (!isFiniteNum(ball.anchorX) || !isFiniteNum(ball.anchorY)) {
+            ball.anchorX = ball.x;
+            ball.anchorY = ball.y;
+          }
+          const moved = Math.hypot(ball.x - ball.anchorX, ball.y - ball.anchorY);
+          if (moved > 12) {
+            ball.anchorX = ball.x;
+            ball.anchorY = ball.y;
             ball.stuckTime = 0;
-            this._emit({
-              type: 'auto_unstuck',
-              ballId: ball.id,
-              x: ball.x,
-              y: ball.y
-            });
+          } else {
+            ball.stuckTime += dt;
+            if (ball.stuckTime >= 2.0) {
+              if (ball.layer === 1) {
+                ball.layer = 0;
+                ball.activeRampId = null;
+              }
+              const centerX = this.hasPlunger ? 372 : this.width * 0.5;
+              const towardCenter = ball.x < centerX ? 1 : -1;
+              ball.x += towardCenter * 4;
+              ball.y -= 4;
+              ball.vx = towardCenter * Math.max(240, Math.abs(ball.vx) + 180);
+              ball.vy = Math.min(ball.vy - 340, -320);
+              ball.anchorX = ball.x;
+              ball.anchorY = ball.y;
+              ball.stuckTime = 0;
+              this._emit({
+                type: 'auto_unstuck',
+                ballId: ball.id,
+                x: ball.x,
+                y: ball.y
+              });
+            }
           }
         } else {
+          ball.anchorX = ball.x;
+          ball.anchorY = ball.y;
           ball.stuckTime = 0;
         }
 

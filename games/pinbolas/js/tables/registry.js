@@ -2,9 +2,9 @@
 // Norint pridėti 4, 5, 6... stalus, sukurkite naują failą aplanke `js/tables/`
 // ir įtraukite jį į `TABLES` masyvą žemiau.
 
-import { STATION_TABLE } from './station.js?v=20261207e';
-import { WORKSHOP_TABLE } from './workshop.js?v=20261207e';
-import { CYBERCITY_TABLE } from './cybercity.js?v=20261207e';
+import { STATION_TABLE } from './station.js?v=20261207h';
+import { WORKSHOP_TABLE } from './workshop.js?v=20261207h';
+import { CYBERCITY_TABLE } from './cybercity.js?v=20261207h';
 
 export const TABLES = [STATION_TABLE, WORKSHOP_TABLE, CYBERCITY_TABLE];
 

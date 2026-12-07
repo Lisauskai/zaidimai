@@ -1,7 +1,19 @@
 // ==================== 1 STALAS: „ANTIGRAVITACIJOS STOTIS“ ====================
-import { createStandardCabinet } from '../physics.js?v=20261207e';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207h';
 
 const cabinet = createStandardCabinet('#38bdf8');
+
+const flippers = [
+  // 1 AUKŠTAS
+  { id: 's_f1_l', side: 'left', floor: 1, x: 236, y: 2035, length: 116, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.56, upSpeed: 25, downSpeed: 18, restitution: 0.76, color: '#38bdf8' },
+  { id: 's_f1_r', side: 'right', floor: 1, x: 508, y: 2035, length: 116, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 25, downSpeed: 18, restitution: 0.76, color: '#38bdf8' },
+  // 2 AUKŠTAS
+  { id: 's_f2_l', side: 'left', floor: 2, x: 212, y: 1390, length: 104, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#a78bfa' },
+  { id: 's_f2_r', side: 'right', floor: 2, x: 528, y: 1390, length: 104, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.45, activeAngle: Math.PI + 0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#a78bfa' },
+  // 3 AUKŠTAS
+  { id: 's_f3_l', side: 'left', floor: 3, x: 212, y: 670, length: 104, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#34d399' },
+  { id: 's_f3_r', side: 'right', floor: 3, x: 528, y: 670, length: 104, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.45, activeAngle: Math.PI + 0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#34d399' }
+];
 
 export const STATION_TABLE = {
   id: 'station',
@@ -76,33 +88,23 @@ export const STATION_TABLE = {
       { x1: 425, y1: 100, x2: 425, y2: 170, restitution: 0.55, color: '#34d399' },
       { x1: 530, y1: 100, x2: 530, y2: 170, restitution: 0.55, color: '#34d399' },
 
-      // 3 AUKŠTAS: kreipiamieji bėgiai link 3-io aukšto mentelių
-      { x1: 24, y1: 545, x2: 212, y2: 670, restitution: 0.42, color: '#34d399' },
-      { x1: 720, y1: 545, x2: 528, y2: 670, restitution: 0.42, color: '#34d399' },
+      // 3 AUKŠTAS: kreipiamieji bėgiai link 3-io aukšto mentelių (tiksli liestinė)
+      createFlipperGuideWall(flippers[4], 24, { restitution: 0.4, color: '#34d399' }),
+      createFlipperGuideWall(flippers[5], 720, { restitution: 0.4, color: '#34d399' }),
 
-      // 2 AUKŠTAS: kreipiamieji bėgiai link 2-o aukšto mentelių
-      { x1: 24, y1: 1265, x2: 212, y2: 1390, restitution: 0.42, color: '#818cf8' },
-      { x1: 720, y1: 1265, x2: 528, y2: 1390, restitution: 0.42, color: '#818cf8' },
+      // 2 AUKŠTAS: kreipiamieji bėgiai link 2-o aukšto mentelių (tiksli liestinė)
+      createFlipperGuideWall(flippers[2], 24, { restitution: 0.4, color: '#818cf8' }),
+      createFlipperGuideWall(flippers[3], 720, { restitution: 0.4, color: '#818cf8' }),
 
-      // 1 AUKŠTAS: Kickback kairysis apsauginis koridorius
-      { x1: 76, y1: 1720, x2: 76, y2: 1905, restitution: 0.45, color: '#38bdf8' },
+      // 1 AUKŠTAS: Kickback kairysis apsauginis koridorius (platus tarpas iki bėgio)
+      { x1: 72, y1: 1720, x2: 72, y2: 1855, restitution: 0.45, color: '#38bdf8' },
 
-      // 1 AUKŠTAS: pagrindinių apatinių mentelių kreiptuvai
-      { x1: 24, y1: 1900, x2: 236, y2: 2035, restitution: 0.38, color: '#38bdf8' },
-      { x1: 720, y1: 1900, x2: 508, y2: 2035, restitution: 0.38, color: '#38bdf8' }
+      // 1 AUKŠTAS: pagrindinių apatinių mentelių kreiptuvai (tiksli liestinė)
+      createFlipperGuideWall(flippers[0], 24, { restitution: 0.36, color: '#38bdf8' }),
+      createFlipperGuideWall(flippers[1], 720, { restitution: 0.36, color: '#38bdf8' })
     ],
 
-    flippers: [
-      // 1 AUKŠTAS
-      { id: 's_f1_l', side: 'left', floor: 1, x: 236, y: 2035, length: 116, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.56, upSpeed: 25, downSpeed: 18, restitution: 0.76, color: '#38bdf8' },
-      { id: 's_f1_r', side: 'right', floor: 1, x: 508, y: 2035, length: 116, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 25, downSpeed: 18, restitution: 0.76, color: '#38bdf8' },
-      // 2 AUKŠTAS
-      { id: 's_f2_l', side: 'left', floor: 2, x: 212, y: 1390, length: 104, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#a78bfa' },
-      { id: 's_f2_r', side: 'right', floor: 2, x: 528, y: 1390, length: 104, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.45, activeAngle: Math.PI + 0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#a78bfa' },
-      // 3 AUKŠTAS
-      { id: 's_f3_l', side: 'left', floor: 3, x: 212, y: 670, length: 104, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#34d399' },
-      { id: 's_f3_r', side: 'right', floor: 3, x: 528, y: 670, length: 104, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.45, activeAngle: Math.PI + 0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#34d399' }
-    ],
+    flippers,
 
     bumpers: [
       // 3 AUKŠTAS (2 orbitiniai bamperiai šalia Boso)
@@ -119,19 +121,19 @@ export const STATION_TABLE = {
     ],
 
     slingshots: [
-      { id: 'ss_l', p0: { x: 118, y: 1785 }, p1: { x: 202, y: 1915 }, p2: { x: 110, y: 1915 }, impulse: 610, score: 80, color: '#38bdf8' },
-      { id: 'ss_r', p0: { x: 626, y: 1785 }, p1: { x: 542, y: 1915 }, p2: { x: 634, y: 1915 }, impulse: 610, score: 80, color: '#f472b6' }
+      { id: 'ss_l', p0: { x: 118, y: 1765 }, p1: { x: 204, y: 1922 }, p2: { x: 114, y: 1876 }, impulse: 610, score: 80, color: '#38bdf8' },
+      { id: 'ss_r', p0: { x: 626, y: 1765 }, p1: { x: 540, y: 1922 }, p2: { x: 630, y: 1876 }, impulse: 610, score: 80, color: '#f472b6' }
     ],
 
     kickbacks: [
-      { id: 'kb_left', x: 26, y: 1745, w: 48, h: 165, impulseY: -1350, impulseX: 85, rechargeTime: 5, score: 150, color: '#38bdf8' }
+      { id: 'kb_left', x: 25, y: 1735, w: 46, h: 120, impulseY: -1350, impulseX: 85, rechargeTime: 5, score: 150, color: '#38bdf8' }
     ],
 
     dropTargets: [
       // 1 aukštas – 3 energijos skydo taikiniai dešinėje
-      { id: 'sdt_1', groupId: 'shield_1', x1: 625, y1: 1535, x2: 645, y2: 1585, score: 150, groupBonus: 500, color: '#38bdf8' },
-      { id: 'sdt_2', groupId: 'shield_1', x1: 648, y1: 1595, x2: 668, y2: 1645, score: 150, groupBonus: 500, color: '#38bdf8' },
-      { id: 'sdt_3', groupId: 'shield_1', x1: 671, y1: 1655, x2: 691, y2: 1705, score: 150, groupBonus: 500, color: '#38bdf8' },
+      { id: 'sdt_1', groupId: 'shield_1', x1: 609, y1: 1535, x2: 629, y2: 1585, score: 150, groupBonus: 500, color: '#38bdf8' },
+      { id: 'sdt_2', groupId: 'shield_1', x1: 632, y1: 1595, x2: 652, y2: 1645, score: 150, groupBonus: 500, color: '#38bdf8' },
+      { id: 'sdt_3', groupId: 'shield_1', x1: 655, y1: 1655, x2: 675, y2: 1705, score: 150, groupBonus: 500, color: '#38bdf8' },
       // 2 aukštas – 3 papildomi taikiniai kairėje
       { id: 'sdt_4', groupId: 'shield_2', x1: 66, y1: 990, x2: 86, y2: 1040, score: 160, groupBonus: 550, color: '#fbbf24' },
       { id: 'sdt_5', groupId: 'shield_2', x1: 66, y1: 1050, x2: 86, y2: 1100, score: 160, groupBonus: 550, color: '#fbbf24' },

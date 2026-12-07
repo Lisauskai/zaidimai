@@ -1,7 +1,19 @@
 // ==================== 2 STALAS: „BUBIŲ IŠRADĖJO DIRBTUVĖS“ ====================
-import { createStandardCabinet } from '../physics.js?v=20261207e';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207h';
 
 const cabinet = createStandardCabinet('#f59e0b');
+
+const flippers = [
+  // 1 AUKŠTAS
+  { id: 'w_f1_l', side: 'left', floor: 1, x: 236, y: 2035, length: 116, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.56, upSpeed: 25, downSpeed: 18, restitution: 0.76, color: '#f59e0b' },
+  { id: 'w_f1_r', side: 'right', floor: 1, x: 508, y: 2035, length: 116, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 25, downSpeed: 18, restitution: 0.76, color: '#f59e0b' },
+  // 2 AUKŠTAS
+  { id: 'w_f2_l', side: 'left', floor: 2, x: 212, y: 1390, length: 104, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#fb923c' },
+  { id: 'w_f2_r', side: 'right', floor: 2, x: 528, y: 1390, length: 104, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.45, activeAngle: Math.PI + 0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#fb923c' },
+  // 3 AUKŠTAS
+  { id: 'w_f3_l', side: 'left', floor: 3, x: 212, y: 670, length: 104, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#fbbf24' },
+  { id: 'w_f3_r', side: 'right', floor: 3, x: 528, y: 670, length: 104, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.45, activeAngle: Math.PI + 0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#fbbf24' }
+];
 
 export const WORKSHOP_TABLE = {
   id: 'workshop',
@@ -77,30 +89,20 @@ export const WORKSHOP_TABLE = {
       { x1: 451, y1: 95, x2: 451, y2: 160, restitution: 0.55, color: '#fbbf24' },
       { x1: 530, y1: 112, x2: 530, y2: 175, restitution: 0.55, color: '#fbbf24' },
 
-      // 3 AUKŠTAS: kreiptuvai į viršutines varines menteles
-      { x1: 24, y1: 545, x2: 212, y2: 670, restitution: 0.42, color: '#f59e0b' },
-      { x1: 720, y1: 545, x2: 528, y2: 670, restitution: 0.42, color: '#f59e0b' },
+      // 3 AUKŠTAS: kreiptuvai į viršutines varines menteles (tiksli liestinė)
+      createFlipperGuideWall(flippers[4], 24, { restitution: 0.4, color: '#f59e0b' }),
+      createFlipperGuideWall(flippers[5], 720, { restitution: 0.4, color: '#f59e0b' }),
 
-      // 2 AUKŠTAS: kreiptuvai į vidurines varines menteles
-      { x1: 24, y1: 1265, x2: 212, y2: 1390, restitution: 0.42, color: '#fb923c' },
-      { x1: 720, y1: 1265, x2: 528, y2: 1390, restitution: 0.42, color: '#fb923c' },
+      // 2 AUKŠTAS: kreiptuvai į vidurines varines menteles (tiksli liestinė)
+      createFlipperGuideWall(flippers[2], 24, { restitution: 0.4, color: '#fb923c' }),
+      createFlipperGuideWall(flippers[3], 720, { restitution: 0.4, color: '#fb923c' }),
 
-      // 1 AUKŠTAS: kreiptuvai į apatines varines menteles
-      { x1: 24, y1: 1900, x2: 236, y2: 2035, restitution: 0.38, color: '#f59e0b' },
-      { x1: 720, y1: 1900, x2: 508, y2: 2035, restitution: 0.38, color: '#f59e0b' }
+      // 1 AUKŠTAS: kreiptuvai į apatines varines menteles (tiksli liestinė)
+      createFlipperGuideWall(flippers[0], 24, { restitution: 0.36, color: '#f59e0b' }),
+      createFlipperGuideWall(flippers[1], 720, { restitution: 0.36, color: '#f59e0b' })
     ],
 
-    flippers: [
-      // 1 AUKŠTAS
-      { id: 'w_f1_l', side: 'left', floor: 1, x: 236, y: 2035, length: 116, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.56, upSpeed: 25, downSpeed: 18, restitution: 0.76, color: '#f59e0b' },
-      { id: 'w_f1_r', side: 'right', floor: 1, x: 508, y: 2035, length: 116, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 25, downSpeed: 18, restitution: 0.76, color: '#f59e0b' },
-      // 2 AUKŠTAS
-      { id: 'w_f2_l', side: 'left', floor: 2, x: 212, y: 1390, length: 104, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#fb923c' },
-      { id: 'w_f2_r', side: 'right', floor: 2, x: 528, y: 1390, length: 104, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.45, activeAngle: Math.PI + 0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#fb923c' },
-      // 3 AUKŠTAS
-      { id: 'w_f3_l', side: 'left', floor: 3, x: 212, y: 670, length: 104, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#fbbf24' },
-      { id: 'w_f3_r', side: 'right', floor: 3, x: 528, y: 670, length: 104, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.45, activeAngle: Math.PI + 0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#fbbf24' }
-    ],
+    flippers,
 
     gears: [
       { id: 'wg_center', x: 372, y: 1055, radius: 54, teeth: 12, toothHeight: 9, omega: 1.75, color: '#f59e0b' }
@@ -122,16 +124,16 @@ export const WORKSHOP_TABLE = {
     ],
 
     slingshots: [
-      { id: 'ws_l', p0: { x: 112, y: 1785 }, p1: { x: 198, y: 1915 }, p2: { x: 104, y: 1915 }, impulse: 620, score: 85, color: '#f59e0b' },
-      { id: 'ws_r', p0: { x: 632, y: 1785 }, p1: { x: 546, y: 1915 }, p2: { x: 640, y: 1915 }, impulse: 620, score: 85, color: '#f59e0b' }
+      { id: 'ws_l', p0: { x: 118, y: 1765 }, p1: { x: 204, y: 1922 }, p2: { x: 114, y: 1876 }, impulse: 620, score: 85, color: '#f59e0b' },
+      { id: 'ws_r', p0: { x: 626, y: 1765 }, p1: { x: 540, y: 1922 }, p2: { x: 630, y: 1876 }, impulse: 620, score: 85, color: '#f59e0b' }
     ],
 
     dropTargets: [
       // 1 aukštas: 4 krumpliaračių taikiniai dešinėje
-      { id: 'wdt_1', groupId: 'gear_bank_1', x1: 615, y1: 1510, x2: 632, y2: 1555, score: 160, groupBonus: 600, color: '#fbbf24' },
-      { id: 'wdt_2', groupId: 'gear_bank_1', x1: 635, y1: 1562, x2: 652, y2: 1607, score: 160, groupBonus: 600, color: '#fbbf24' },
-      { id: 'wdt_3', groupId: 'gear_bank_1', x1: 655, y1: 1614, x2: 672, y2: 1659, score: 160, groupBonus: 600, color: '#fbbf24' },
-      { id: 'wdt_4', groupId: 'gear_bank_1', x1: 675, y1: 1666, x2: 692, y2: 1711, score: 160, groupBonus: 600, color: '#fbbf24' },
+      { id: 'wdt_1', groupId: 'gear_bank_1', x1: 599, y1: 1510, x2: 616, y2: 1555, score: 160, groupBonus: 600, color: '#fbbf24' },
+      { id: 'wdt_2', groupId: 'gear_bank_1', x1: 619, y1: 1562, x2: 636, y2: 1607, score: 160, groupBonus: 600, color: '#fbbf24' },
+      { id: 'wdt_3', groupId: 'gear_bank_1', x1: 639, y1: 1614, x2: 656, y2: 1659, score: 160, groupBonus: 600, color: '#fbbf24' },
+      { id: 'wdt_4', groupId: 'gear_bank_1', x1: 659, y1: 1666, x2: 676, y2: 1711, score: 160, groupBonus: 600, color: '#fbbf24' },
       // 2 aukštas: 3 variniai taikiniai kairėje
       { id: 'wdt_5', groupId: 'gear_bank_2', x1: 64, y1: 970, x2: 84, y2: 1020, score: 170, groupBonus: 600, color: '#38bdf8' },
       { id: 'wdt_6', groupId: 'gear_bank_2', x1: 64, y1: 1030, x2: 84, y2: 1080, score: 170, groupBonus: 600, color: '#38bdf8' },

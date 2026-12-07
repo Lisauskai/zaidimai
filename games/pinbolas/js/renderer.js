@@ -1,5 +1,5 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – 2.5D PBR RENDERER ====================
-import { FLOORS } from './camera.js?v=20261207e';
+import { FLOORS } from './camera.js?v=20261207h';
 import { getBallSkin } from './powers.js?v=20261207e';
 
 const MAX_PARTICLES = 140;
