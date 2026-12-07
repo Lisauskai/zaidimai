@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261122b" />
+  <link rel="stylesheet" href="./style.css?v=20261207b" />
   <link rel="stylesheet" href="../../shared/edu-gate.css?v=20261122b" />
 </head>
 <body>
@@ -29,7 +29,7 @@
         <span class="brand-icon" aria-hidden="true">🪐🎱</span>
         <div>
           <h1>ANTIGRAVITACIJOS PINBOLAS</h1>
-          <span class="brand-sub">3 aukštų kosminis pinbolas • 10x tikslumo fizika</span>
+          <span class="brand-sub">3 aukštų kosminis pinbolas • 3 stalai • Misijos ir Bosai</span>
         </div>
       </div>
     </div>
@@ -52,16 +52,15 @@
     <!-- ==================== 1. PROFILIO PASIRINKIMAS ==================== -->
     <section id="screen-profiles" class="profiles-screen">
       <div class="hero-card glass-panel">
-        <span class="hero-kicker">🚀 3 AUKŠTŲ STALAI • ANTIGRAVITACIJA • RAMPA</span>
+        <span class="hero-kicker">🚀 3 UNIKALŪS STALAI • 4 MISIJŲ GRANDINĖS • SLAPTI KAMBARIAI</span>
         <h2>PASIRINK ŽAIDĖJĄ!</h2>
         <p class="hero-desc">
-          Kiekvienas stalas turi 3 aukštus, dviaukštę stiklinę rampą, antigravitacijos zonas ir tikrovišką mentelių fiziką.
+          Trijų aukštų pinbolo stalai su stiklinėmis rampomis, teleportais, krumpliaračiais, Bosais ir slaptais bonusų kambariais.
           Norint paleisti stalą ir įrašyti rekordą, reikės išspręsti po 3 greitus uždavinius!
         </p>
       </div>
 
       <div class="profiles-grid">
-        <!-- LINAS (1 KLASĖ) -->
         <article class="profile-card card-linas glass-panel">
           <div class="profile-card-head">
             <span class="profile-chip chip-linas">1 KLASĖ</span>
@@ -69,7 +68,7 @@
           </div>
           <h3>Linas (1 klasė)</h3>
           <p class="profile-desc">
-            1 klasės uždaviniai startui ir rekordo įrašymui. Saugomi asmeniniai kiekvieno stalo rekordai!
+            1 klasės uždaviniai startui, Viktorinos angoms ir rekordo įrašymui. Saugomi visų 3 stalų rekordai!
           </p>
           <div class="profile-stats">
             <div class="stat-row">
@@ -90,7 +89,6 @@
           </button>
         </article>
 
-        <!-- LUKAS (3 KLASĖ) -->
         <article class="profile-card card-lukas glass-panel">
           <div class="profile-card-head">
             <span class="profile-chip chip-lukas">3 KLASĖ</span>
@@ -98,7 +96,7 @@
           </div>
           <h3>Lukas (3 klasė)</h3>
           <p class="profile-desc">
-            3 klasės uždaviniai startui ir rekordo įrašymui. Kovok dėl kosminių taškų ir daugiklio!
+            3 klasės uždaviniai startui, Viktorinos angoms ir rekordo įrašymui. Kovok su Bosais ir Wizard Mode!
           </p>
           <div class="profile-stats">
             <div class="stat-row">
@@ -125,12 +123,14 @@
     <section id="screen-tables" class="tables-screen hidden">
       <div class="tables-header glass-panel">
         <div>
-          <span class="hero-kicker">🎱 PINBOLO ARENA</span>
+          <span class="hero-kicker">🎱 PINBOLO ARENA • 3 STALAI</span>
           <h2>PASIRINK 3 AUKŠTŲ STALĄ</h2>
-          <p class="tables-sub">Prieš paleidžiant stalą atsivers 3 Žinių vartų uždaviniai.</p>
+          <p class="tables-sub">
+            2 ir 3 stalai atsirakina surinkus taškų arba įvykdžius bent 1 misiją. Prieš startą laukia 3 Žinių vartų uždaviniai!
+          </p>
         </div>
         <div class="tables-summary-pill">
-          <span>🏆 Bendras rekordas:</span>
+          <span>🏆 Bendri taškai:</span>
           <strong id="tables-best-overall">0</strong>
         </div>
       </div>
@@ -166,6 +166,15 @@
         </button>
       </div>
 
+      <!-- DMD MISIJŲ EKRANAS -->
+      <div id="dmd-bar" class="dmd-bar glass-panel">
+        <div class="dmd-left">
+          <span id="dmd-kicker" class="dmd-kicker">MISIJA 1 / 4</span>
+          <strong id="dmd-title" class="dmd-title">Įkrauk energiją</strong>
+        </div>
+        <span id="dmd-progress" class="dmd-progress">0 / 3</span>
+      </div>
+
       <div class="playfield-stage">
         <div id="canvas-wrap" class="canvas-wrap">
           <canvas id="pinball-canvas"></canvas>
@@ -174,7 +183,6 @@
           </div>
         </div>
 
-        <!-- Liečiamasis valdymas planšetei / telefonui -->
         <div class="touch-controls-bar">
           <button id="touch-left" class="touch-btn touch-flipper" type="button">
             ◀ KAIRĖ
@@ -200,12 +208,24 @@
     </section>
   </main>
 
+  <!-- ==================== VIKTORINOS ANGOS BONUSO MODALAS ==================== -->
+  <div id="modal-quiz-hole" class="summary-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="quiz-hole-title">
+    <div class="summary-card quiz-hole-card glass-panel">
+      <span class="hero-kicker">🎯 VIKTORINOS ANGA • +800 PREMIJA</span>
+      <h2 id="quiz-hole-title">GREITASIS BONUSO KLAUSIMAS!</h2>
+      <div id="quiz-hole-visual" class="quiz-hole-visual hidden"></div>
+      <p id="quiz-hole-prompt" class="quiz-hole-prompt"></p>
+      <div id="quiz-hole-options" class="quiz-hole-options"></div>
+      <p id="quiz-hole-feedback" class="quiz-hole-feedback hidden"></p>
+    </div>
+  </div>
+
   <!-- ==================== PARTIJOS PABAIGOS SUVESTINĖ ==================== -->
   <div id="modal-summary" class="summary-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
     <div class="summary-card glass-panel">
       <div class="summary-icon" aria-hidden="true">🏆</div>
       <h2 id="summary-title">STALO REZULTATAS IŠSAUGOTAS!</h2>
-      <p id="summary-table-name" class="summary-sub">Stotis Alpha</p>
+      <p id="summary-table-name" class="summary-sub">Antigravitacijos Stotis</p>
 
       <div class="summary-score-box">
         <span class="summary-score-label">Tavo taškai</span>
@@ -229,6 +249,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=20261122b"></script>
+  <script type="module" src="./js/main.js?v=20261207b"></script>
 </body>
 </html>

@@ -4,18 +4,29 @@ import {
   getRemainingPlaytimeSeconds,
   formatMMSS
 } from '../../../shared/playtime-timer.js?v=20261122b';
-import { PROFILES } from '../../../shared/edu-bank.js?v=20261122b';
+import {
+  PROFILES,
+  generateTask,
+  renderTaskVisual
+} from '../../../shared/edu-bank.js?v=20261122b';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261122b';
-import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261122b';
-import { PinballCamera, getFloorForY } from './camera.js?v=20261122b';
-import { PinballRenderer } from './renderer.js?v=20261122b';
-import { TABLES, getTableById } from './tables/index.js?v=20261122b';
+import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207b';
+import { PinballCamera, getFloorForY } from './camera.js?v=20261207b';
+import { PinballRenderer } from './renderer.js?v=20261207b';
+import {
+  TABLES,
+  getTableById,
+  getTotalBestScore,
+  isTableUnlocked
+} from './tables/registry.js?v=20261207b';
+import { MissionManager } from './missions.js?v=20261207b';
+import { SecretRoomManager } from './secret-rooms.js?v=20261207b';
 
 const SAVE_KEY = 'pinbolas_save_v1';
 
 // ==================== LOKALUS SAUGOJIMAS ====================
 function createEmptyBucket() {
-  return { bestScores: {}, totalGames: 0 };
+  return { bestScores: {}, totalGames: 0, missionsCompleted: 0 };
 }
 
 function loadSaveData() {
@@ -26,7 +37,8 @@ function loadSaveData() {
     const parsed = JSON.parse(raw);
     const normalize = (b) => ({
       bestScores: b?.bestScores && typeof b.bestScores === 'object' ? { ...b.bestScores } : {},
-      totalGames: Math.max(0, Math.floor(Number(b?.totalGames) || 0))
+      totalGames: Math.max(0, Math.floor(Number(b?.totalGames) || 0)),
+      missionsCompleted: Math.max(0, Math.floor(Number(b?.missionsCompleted) || 0))
     });
     return {
       linas: normalize(parsed?.linas),
@@ -107,6 +119,9 @@ class PinballAudio {
   playRamp() {
     this.tone(720, 0.16, 'sine', 0.12);
   }
+  playMission() {
+    this.tone(880, 0.18, 'triangle', 0.14);
+  }
   playDrain() {
     this.tone(140, 0.25, 'sawtooth', 0.1);
   }
@@ -142,6 +157,11 @@ const hudFloor = document.getElementById('hud-floor');
 const hudTilt = document.getElementById('hud-tilt');
 const btnEndTable = document.getElementById('btn-end-table');
 
+const dmdBar = document.getElementById('dmd-bar');
+const dmdKicker = document.getElementById('dmd-kicker');
+const dmdTitle = document.getElementById('dmd-title');
+const dmdProgress = document.getElementById('dmd-progress');
+
 const canvasWrap = document.getElementById('canvas-wrap');
 const canvas = document.getElementById('pinball-canvas');
 const ctx = canvas.getContext('2d');
@@ -151,6 +171,12 @@ const touchLeftBtn = document.getElementById('touch-left');
 const touchRightBtn = document.getElementById('touch-right');
 const touchPlungerBtn = document.getElementById('touch-plunger');
 const touchNudgeBtn = document.getElementById('touch-nudge');
+
+const modalQuizHole = document.getElementById('modal-quiz-hole');
+const quizHoleVisual = document.getElementById('quiz-hole-visual');
+const quizHolePrompt = document.getElementById('quiz-hole-prompt');
+const quizHoleOptions = document.getElementById('quiz-hole-options');
+const quizHoleFeedback = document.getElementById('quiz-hole-feedback');
 
 const modalSummary = document.getElementById('modal-summary');
 const summaryTableName = document.getElementById('summary-table-name');
@@ -166,6 +192,8 @@ let currentProfile = null; // 'linas' | 'lukas'
 let currentScreen = 'profiles'; // 'profiles' | 'tables' | 'game'
 let activeTable = null;
 let physics = null;
+let missionManager = null;
+const secretRoomManager = new SecretRoomManager();
 let camera = new PinballCamera(TABLE_WIDTH, TABLE_HEIGHT);
 const renderer = new PinballRenderer();
 const audio = new PinballAudio();
@@ -174,6 +202,7 @@ let rafId = null;
 let lastTimestamp = 0;
 let gamePaused = false;
 let gameFinishing = false;
+let quizModalOpen = false;
 
 let score = 0;
 let multiplier = 1;
@@ -188,14 +217,14 @@ const keyState = {
   keyD: false,
   plunger: false
 };
-const activeCanvasPointers = new Map(); // pointerId -> { role: 'left' | 'right' | 'plunger', startY }
-const activeButtonTouches = new Set(); // 'left' | 'right' | 'plunger'
+const activeCanvasPointers = new Map();
+const activeButtonTouches = new Set();
 
 // ==================== BENDRAS 20 MIN. TAIMERIS ====================
 const playtimeTimer = initPlaytimeTimer({
   containerSelector: '#top-playtime-slot',
   portalUrl: '../../index.html',
-  shouldCount: () => Boolean(currentProfile && !BosasEduGate.isGateOpen()),
+  shouldCount: () => Boolean(currentProfile && !BosasEduGate.isGateOpen() && !quizModalOpen),
   onLock: () => {
     releaseAllInputs();
     gamePaused = true;
@@ -242,39 +271,60 @@ function refreshProfileCards() {
 
 function renderTablesMenu() {
   if (!currentProfile) return;
+  saveData = loadSaveData();
   const bucket = saveData[currentProfile] || createEmptyBucket();
-  tablesBestOverall.textContent = getBestScoreOverall(bucket).toLocaleString('lt-LT');
+  const totalBest = getTotalBestScore(bucket);
+  tablesBestOverall.textContent = `${totalBest.toLocaleString('lt-LT')} tšk.`;
   tablesGrid.innerHTML = '';
 
   for (const tbl of TABLES) {
+    const unlocked = isTableUnlocked(tbl, bucket);
     const best = Number(bucket.bestScores?.[tbl.id]) || 0;
+    const bossName = tbl.geometry?.boss?.name || 'Stalo Bosas';
     const card = document.createElement('article');
-    card.className = 'table-card glass-panel';
+    card.className = `table-card glass-panel${unlocked ? '' : ' is-locked'}`;
+    card.style.borderColor = unlocked ? `${tbl.theme?.primary || '#38bdf8'}77` : 'rgba(148,163,184,0.28)';
+
     card.innerHTML = `
-      <span class="table-card-badge">${tbl.badge || '3 AUKŠTAI'}</span>
+      <div class="table-card-top">
+        <span class="table-card-badge">${tbl.badge || '3 AUKŠTAI'}</span>
+        <span class="table-diff-pill">${tbl.difficulty || ''}</span>
+      </div>
       <h3>${tbl.name}</h3>
       <p>${tbl.subtitle || ''}</p>
       <div class="table-features">
         <span>3 aukštai</span>
-        <span>Stiklinė rampa</span>
-        <span>Antigravitacija</span>
+        <span>${(tbl.geometry?.ramps || []).length} rampos</span>
+        <span>Bosas: ${bossName}</span>
+        <span>Slaptas kambarys</span>
       </div>
       <div class="table-best-row">
-        <span>🏆 Geriausias rezultatas:</span>
+        <span>🏆 Rekordas:</span>
         <strong>${best.toLocaleString('lt-LT')} tšk.</strong>
       </div>
-      <button type="button" class="select-profile-btn ${currentProfile === 'linas' ? 'btn-linas' : 'btn-lukas'}">
-        🚀 ŽAISTI STALĄ (3 UŽD.)
+      ${
+        unlocked
+          ? ''
+          : `<div class="table-lock-note">🔒 Reikia ${Number(tbl.unlockCost).toLocaleString('lt-LT')} bendrų taškų ARBA 1 įvykdytos misijos</div>`
+      }
+      <button type="button" ${unlocked ? '' : 'disabled'} class="select-profile-btn ${currentProfile === 'linas' ? 'btn-linas' : 'btn-lukas'}">
+        ${unlocked ? '🚀 ŽAISTI STALĄ (3 UŽD.)' : '🔒 STALAS UŽRAKINTAS'}
       </button>
     `;
     const btn = card.querySelector('button');
-    btn.addEventListener('click', () => requestStartTable(tbl));
+    if (unlocked) {
+      btn.addEventListener('click', () => requestStartTable(tbl));
+    }
     tablesGrid.appendChild(card);
   }
 }
 
 function enterTablesMenu() {
   stopLoop();
+  secretRoomManager.active = false;
+  quizModalOpen = false;
+  modalQuizHole.classList.add('hidden');
+  playtimeTimer.setTaskPaused(false, 'quiz_hole');
   playtimeTimer.setActiveGameplay(false);
   modalSummary.classList.add('hidden');
   renderTablesMenu();
@@ -284,11 +334,16 @@ function enterTablesMenu() {
 function abortToProfileScreen() {
   stopLoop();
   releaseAllInputs();
+  secretRoomManager.active = false;
+  quizModalOpen = false;
+  modalQuizHole.classList.add('hidden');
+  playtimeTimer.setTaskPaused(false, 'quiz_hole');
   playtimeTimer.setActiveGameplay(false);
   playtimeTimer.clearActiveChild();
   currentProfile = null;
   activeTable = null;
   physics = null;
+  missionManager = null;
   modalSummary.classList.add('hidden');
   refreshProfileCards();
   showScreen('profiles');
@@ -329,7 +384,11 @@ function requestStartTable(table) {
 function startTableGame(table) {
   activeTable = table || getTableById();
   physics = new PinballPhysics(activeTable);
-  camera = new PinballCamera(activeTable.width || TABLE_WIDTH, activeTable.height || TABLE_HEIGHT);
+  missionManager = new MissionManager(activeTable);
+  missionManager.syncPhysicsFlags(physics);
+  secretRoomManager.active = false;
+
+  camera = new PinballCamera(activeTable.geometry?.width || TABLE_WIDTH, activeTable.geometry?.height || TABLE_HEIGHT);
 
   score = 0;
   multiplier = 1;
@@ -338,6 +397,7 @@ function startTableGame(table) {
   nextBallDelay = 0;
   gamePaused = false;
   gameFinishing = false;
+  quizModalOpen = false;
   renderer.popups = [];
 
   releaseAllInputs();
@@ -348,7 +408,6 @@ function startTableGame(table) {
   camera.snapToBottom();
   updateHUD();
 
-  // Aktyvaus žaidimo režimas taimeryje: jei 20 min. baigsis partijos metu, leis užbaigti stalą
   playtimeTimer.setActiveGameplay(true);
   startLoop();
 }
@@ -357,6 +416,10 @@ function finishGameWithGate(showSummaryAfter) {
   if (gameFinishing) return;
   gameFinishing = true;
   gamePaused = true;
+  secretRoomManager.active = false;
+  quizModalOpen = false;
+  modalQuizHole.classList.add('hidden');
+  playtimeTimer.setTaskPaused(false, 'quiz_hole');
   releaseAllInputs();
   stopLoop();
 
@@ -374,6 +437,10 @@ function finishGameWithGate(showSummaryAfter) {
       bucket.bestScores[activeTable.id] = finalScore;
     }
     bucket.totalGames = (bucket.totalGames || 0) + 1;
+    bucket.missionsCompleted = Math.max(
+      bucket.missionsCompleted || 0,
+      missionManager?.completedCount || 0
+    );
     saveData[currentProfile] = bucket;
     persistSaveData(saveData);
 
@@ -395,7 +462,6 @@ function finishGameWithGate(showSummaryAfter) {
 function handleEndTableClick() {
   if (!physics || gameFinishing) return;
   if (!hasLaunchedFirstBall) {
-    // 1-asis kamuoliukas dar neiššautas -> galima išeiti be papildomų vartų
     stopLoop();
     releaseAllInputs();
     playtimeTimer.setActiveGameplay(false);
@@ -405,9 +471,117 @@ function handleEndTableClick() {
   finishGameWithGate(false);
 }
 
+// ==================== VIKTORINOS ANGOS 1 KLAUSIMO BONUSAS ====================
+function openQuizHoleBonus(sinkholeId, ballX, ballY) {
+  if (!currentProfile || quizModalOpen) {
+    physics?.releaseSinkhole(sinkholeId);
+    return;
+  }
+  quizModalOpen = true;
+  releaseAllInputs();
+  playtimeTimer.setTaskPaused(true, 'quiz_hole');
+
+  const task = generateTask(currentProfile);
+  if (task.visualSpec) {
+    renderTaskVisual(quizHoleVisual, task.visualSpec);
+    quizHoleVisual.classList.remove('hidden');
+  } else {
+    quizHoleVisual.innerHTML = '';
+    quizHoleVisual.classList.add('hidden');
+  }
+
+  quizHolePrompt.textContent = task.prompt;
+  quizHoleFeedback.classList.add('hidden');
+  quizHoleFeedback.textContent = '';
+  quizHoleOptions.innerHTML = '';
+
+  let answered = false;
+  task.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'quiz-opt-btn';
+    btn.textContent = String(opt);
+    btn.addEventListener('click', () => {
+      if (answered) return;
+      answered = true;
+      const correct = idx === task.correctIndex;
+      quizHoleOptions.querySelectorAll('.quiz-opt-btn').forEach((b, bIdx) => {
+        b.disabled = true;
+        if (bIdx === task.correctIndex) b.classList.add('is-correct');
+      });
+      if (!correct) btn.classList.add('is-wrong');
+
+      if (correct) {
+        score += 800;
+        quizHoleFeedback.textContent = '✅ Teisingai! +800 premijos taškų!';
+        quizHoleFeedback.style.color = '#86efac';
+        renderer.addPopup(ballX, ballY, '+800 BONUS!', '#4ade80');
+        audio.playMission();
+      } else {
+        quizHoleFeedback.textContent = '❌ Šįkart nepavyko – bandyk kitą kartą!';
+        quizHoleFeedback.style.color = '#fca5a5';
+      }
+      quizHoleFeedback.classList.remove('hidden');
+
+      setTimeout(() => {
+        modalQuizHole.classList.add('hidden');
+        quizModalOpen = false;
+        playtimeTimer.setTaskPaused(false, 'quiz_hole');
+        physics?.releaseSinkhole(sinkholeId);
+      }, 950);
+    });
+    quizHoleOptions.appendChild(btn);
+  });
+
+  modalQuizHole.classList.remove('hidden');
+}
+
+// ==================== SLAPTASIS KAMBARYS ====================
+function enterSecretRoom(sinkholeId) {
+  if (!activeTable || secretRoomManager.active) return;
+  const roomDef = secretRoomManager.enter(activeTable.secretRoom, sinkholeId);
+  releaseAllInputs();
+  camera.setTableBounds(roomDef.geometry.width, roomDef.geometry.height);
+  camera.snapToBottom();
+  audio.playMission();
+}
+
+function exitSecretRoom(summary) {
+  score += summary.roomScore;
+  camera.setTableBounds(
+    activeTable.geometry?.width || TABLE_WIDTH,
+    activeTable.geometry?.height || TABLE_HEIGHT
+  );
+  camera.snapToBottom();
+  releaseAllInputs();
+
+  if (missionManager && physics) {
+    const mRes = missionManager.handleEvent({ type: 'secret_room_completed' }, physics);
+    if (mRes?.missionCompleted) {
+      saveMissionProgress();
+      score += mRes.bonus;
+    }
+  }
+  if (physics && summary.returnSinkholeId) {
+    physics.releaseSinkhole(summary.returnSinkholeId);
+  }
+  renderer.addPopup(380, 440, `SLAPTAS KAMBARYS +${summary.roomScore}!`, '#4ade80');
+  audio.playMission();
+}
+
+function saveMissionProgress() {
+  if (!currentProfile) return;
+  const bucket = saveData[currentProfile] || createEmptyBucket();
+  bucket.missionsCompleted = Math.max(
+    bucket.missionsCompleted || 0,
+    missionManager?.completedCount || 0
+  );
+  saveData[currentProfile] = bucket;
+  persistSaveData(saveData);
+}
+
 // ==================== VALDYMAS (KLAVIATŪRA + TOUCH/POINTER) ====================
-function syncInputToPhysics() {
-  if (!physics) return;
+function getActiveFlipperState() {
   const leftFromPointers = [...activeCanvasPointers.values()].some((p) => p.role === 'left');
   const rightFromPointers = [...activeCanvasPointers.values()].some((p) => p.role === 'right');
   const plungerFromPointers = [...activeCanvasPointers.values()].some((p) => p.role === 'plunger');
@@ -419,22 +593,38 @@ function syncInputToPhysics() {
   const plungerActive =
     keyState.plunger || activeButtonTouches.has('plunger') || plungerFromPointers;
 
-  const prevLeft = physics.leftPressed;
-  const prevRight = physics.rightPressed;
-  physics.setFlippers(leftActive, rightActive);
+  return { leftActive, rightActive, plungerActive };
+}
 
-  if (leftActive && !prevLeft) audio.playFlipper();
-  if (rightActive && !prevRight) audio.playFlipper();
+function syncInputToPhysics() {
+  const targetPhys = secretRoomManager.active ? secretRoomManager.physics : physics;
+  if (!targetPhys) return;
+
+  const { leftActive, rightActive, plungerActive } = getActiveFlipperState();
+  const prevLeft = targetPhys.leftPressed;
+  const prevRight = targetPhys.rightPressed;
+  targetPhys.setFlippers(leftActive, rightActive);
+
+  if (leftActive && !prevLeft) {
+    audio.playFlipper();
+    if (secretRoomManager.active) secretRoomManager.handleFlipperPress('left');
+  }
+  if (rightActive && !prevRight) {
+    audio.playFlipper();
+    if (secretRoomManager.active) secretRoomManager.handleFlipperPress('right');
+  }
 
   touchLeftBtn.classList.toggle('is-active', leftActive);
   touchRightBtn.classList.toggle('is-active', rightActive);
   touchPlungerBtn.classList.toggle('is-active', plungerActive);
 
-  if (plungerActive && !physics.plunger.charging) {
-    physics.setPlungerCharging(true);
-  } else if (!plungerActive && physics.plunger.charging) {
-    if (physics.releasePlunger()) {
-      audio.playPlunger();
+  if (!secretRoomManager.active && targetPhys.hasPlunger) {
+    if (plungerActive && !targetPhys.plunger.charging) {
+      targetPhys.setPlungerCharging(true);
+    } else if (!plungerActive && targetPhys.plunger.charging) {
+      if (targetPhys.releasePlunger()) {
+        audio.playPlunger();
+      }
     }
   }
 }
@@ -450,24 +640,27 @@ function releaseAllInputs() {
   touchLeftBtn?.classList.remove('is-active');
   touchRightBtn?.classList.remove('is-active');
   touchPlungerBtn?.classList.remove('is-active');
-  if (physics) {
-    physics.setFlippers(false, false);
-    physics.setPlungerCharging(false);
-    physics.setPlungerPull(0);
+  for (const p of [physics, secretRoomManager.physics]) {
+    if (p) {
+      p.setFlippers(false, false);
+      p.setPlungerCharging(false);
+      p.setPlungerPull(0);
+    }
   }
 }
 
 function triggerNudge() {
-  if (!physics || gamePaused || BosasEduGate.isGateOpen()) return;
-  if (physics.nudge(0, -1)) {
-    camera.addShake(physics.tilted ? 12 : 5, 0.22);
+  const targetPhys = secretRoomManager.active ? secretRoomManager.physics : physics;
+  if (!targetPhys || gamePaused || quizModalOpen || BosasEduGate.isGateOpen()) return;
+  if (targetPhys.nudge(0, -1)) {
+    camera.addShake(targetPhys.tilted ? 12 : 5, 0.22);
     audio.tone(110, 0.14, 'sawtooth', 0.12);
     updateHUD();
   }
 }
 
 window.addEventListener('keydown', (e) => {
-  if (currentScreen !== 'game' || gamePaused || BosasEduGate.isGateOpen()) return;
+  if (currentScreen !== 'game' || gamePaused || quizModalOpen || BosasEduGate.isGateOpen()) return;
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) {
     e.preventDefault();
   }
@@ -494,9 +687,8 @@ window.addEventListener('keyup', (e) => {
 
 window.addEventListener('blur', releaseAllInputs);
 
-// Canvas multi-touch / pointer valdymas (kairė pusė, dešinė pusė arba spyruoklės tempimas)
 canvas.addEventListener('pointerdown', (e) => {
-  if (currentScreen !== 'game' || gamePaused || !physics) return;
+  if (currentScreen !== 'game' || gamePaused || quizModalOpen || !physics) return;
   e.preventDefault();
   canvas.setPointerCapture?.(e.pointerId);
 
@@ -504,8 +696,7 @@ canvas.addEventListener('pointerdown', (e) => {
   const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
   const relY = (e.clientY - rect.top) / Math.max(1, rect.height);
 
-  // Jei kamuoliukas laukia spyruoklėje ir paspausta dešiniame apatiniame kampe -> tempiam spyruoklę
-  if (physics.hasBallWaitingInPlunger() && relX > 0.78 && relY > 0.55) {
+  if (!secretRoomManager.active && physics.hasBallWaitingInPlunger() && relX > 0.78 && relY > 0.55) {
     activeCanvasPointers.set(e.pointerId, { role: 'plunger', startY: e.clientY });
   } else if (relX < 0.5) {
     activeCanvasPointers.set(e.pointerId, { role: 'left', startY: e.clientY });
@@ -517,7 +708,7 @@ canvas.addEventListener('pointerdown', (e) => {
 
 canvas.addEventListener('pointermove', (e) => {
   const entry = activeCanvasPointers.get(e.pointerId);
-  if (!entry || entry.role !== 'plunger' || !physics) return;
+  if (!entry || entry.role !== 'plunger' || !physics || secretRoomManager.active) return;
   const dragDist = Math.max(0, e.clientY - entry.startY);
   if (dragDist > 8) {
     physics.setPlungerCharging(false);
@@ -529,7 +720,7 @@ function handleCanvasPointerUp(e) {
   if (!activeCanvasPointers.has(e.pointerId)) return;
   const entry = activeCanvasPointers.get(e.pointerId);
   activeCanvasPointers.delete(e.pointerId);
-  if (entry.role === 'plunger' && physics && physics.plunger.pull > 0.05) {
+  if (entry.role === 'plunger' && physics && !secretRoomManager.active && physics.plunger.pull > 0.05) {
     if (physics.releasePlunger()) audio.playPlunger();
   }
   syncInputToPhysics();
@@ -580,8 +771,12 @@ window.addEventListener('resize', () => {
   if (currentScreen === 'game') resizeCanvas();
 });
 
+function getEffectiveMultiplier() {
+  return missionManager?.wizardMode.active ? multiplier * 3 : multiplier;
+}
+
 function addScore(basePoints, x = null, y = null, color = '#fde047') {
-  const pts = Math.round(basePoints * multiplier);
+  const pts = Math.round(basePoints * getEffectiveMultiplier());
   if (pts <= 0) return;
   score += pts;
   if (x !== null && y !== null) {
@@ -604,23 +799,37 @@ function handlePhysicsEvents(events) {
         addScore(ev.score, ev.x, ev.y, '#38bdf8');
         audio.playSlingshot();
         break;
+      case 'kickback':
+        addScore(ev.score, ev.x, ev.y, '#38bdf8');
+        renderer.addPopup(ev.x + 24, ev.y, 'KICKBACK!', '#7dd3fc');
+        audio.playRamp();
+        break;
+      case 'gear_hit':
+        addScore(ev.score, ev.x, ev.y, '#fbbf24');
+        audio.tone(310, 0.06, 'triangle', 0.09);
+        break;
+      case 'teleport':
+        addScore(ev.score, ev.x, ev.y, '#22d3ee');
+        renderer.addPopup(ev.x, ev.y - 24, 'TELEPORTAS!', '#22d3ee');
+        audio.playRamp();
+        break;
       case 'drop_target':
         addScore(ev.score, ev.x, ev.y, '#fbbf24');
         audio.tone(620, 0.08, 'triangle', 0.1);
         break;
       case 'drop_target_group':
-        multiplier = Math.min(8, multiplier + 1);
-        addScore(ev.score, 580, 920, '#fde047');
-        audio.tone(880, 0.2, 'sine', 0.14);
+        addScore(ev.score, ev.x || 400, ev.y || 900, '#fde047');
+        audio.playMission();
         break;
       case 'rollover':
         addScore(ev.score, ev.x, ev.y, '#34d399');
         audio.tone(520, 0.06, 'sine', 0.08);
         break;
       case 'rollover_group':
-        multiplier = Math.min(8, multiplier + 1);
-        addScore(ev.score, 380, 170, '#34d399');
-        audio.tone(940, 0.22, 'sine', 0.14);
+        multiplier = Math.min(5, multiplier + 1);
+        addScore(ev.score, 372, 165, '#34d399');
+        renderer.addPopup(372, 140, `DAUGIKLIS ×${multiplier}!`, '#4ade80');
+        audio.playMission();
         break;
       case 'spinner_rev':
         addScore(ev.score, ev.x, ev.y, '#c084fc');
@@ -630,9 +839,42 @@ function handlePhysicsEvents(events) {
         addScore(ev.score, ev.x, ev.y, '#c084fc');
         audio.tone(440, 0.18, 'sine', 0.12);
         break;
+      case 'quiz_hole_enter':
+        addScore(ev.score, ev.x, ev.y, '#fbbf24');
+        openQuizHoleBonus(ev.id, ev.x, ev.y);
+        break;
+      case 'secret_portal_locked':
+        addScore(ev.score, ev.x, ev.y, '#94a3b8');
+        renderer.addPopup(ev.x, ev.y - 20, 'ĮVYKDYK 1–2 MISIJAS!', '#cbd5e1');
+        break;
+      case 'secret_portal_enter':
+        addScore(ev.score, ev.x, ev.y, '#22c55e');
+        enterSecretRoom(ev.id);
+        break;
+      case 'boss_bump':
+        addScore(ev.score, ev.x, ev.y, '#fda4af');
+        renderer.addPopup(ev.x, ev.y - 30, 'ĮVYKDYK 1–3 MISIJAS!', '#fda4af');
+        audio.playBumper();
+        break;
+      case 'boss_shield_hit':
+        addScore(ev.score, ev.x, ev.y, '#cbd5e1');
+        renderer.addPopup(ev.x, ev.y - 24, 'SKYDAS!', '#cbd5e1');
+        audio.tone(220, 0.08, 'square', 0.09);
+        break;
+      case 'boss_hit':
+        addScore(ev.score, ev.x, ev.y, '#f43f5e');
+        camera.addShake(7, 0.18);
+        audio.tone(300 + (6 - ev.hp) * 60, 0.12, 'sawtooth', 0.13);
+        break;
+      case 'boss_defeated':
+        addScore(ev.score, ev.x, ev.y, '#fde047');
+        camera.addShake(12, 0.35);
+        renderer.addPopup(ev.x, ev.y - 30, 'BOSAS NUGALĖTAS!', '#fde047');
+        audio.playMission();
+        break;
       case 'ramp_enter':
         audio.playRamp();
-        renderer.addPopup(585, 1410, 'RAMPA!', '#22d3ee');
+        renderer.addPopup(ev.x, ev.y - 24, 'RAMPA!', '#22d3ee');
         break;
       case 'ramp_exit':
         addScore(ev.score, ev.x, ev.y, '#22d3ee');
@@ -645,6 +887,13 @@ function handlePhysicsEvents(events) {
           multiplier = 1;
           physics.tilted = false;
           physics.tiltWarnings = 0;
+          if (missionManager?.wizardMode.active) {
+            missionManager.wizardMode.active = false;
+            physics.resetBoss();
+            missionManager.currentIndex = 0;
+            missionManager.progress = 0;
+            missionManager.syncPhysicsFlags(physics);
+          }
           if (ballsRemaining > 0) {
             nextBallDelay = 0.7;
           } else {
@@ -655,24 +904,61 @@ function handlePhysicsEvents(events) {
       default:
         break;
     }
+
+    // Misijų progresas
+    if (missionManager && physics) {
+      const mOutcome = missionManager.handleEvent(ev, physics);
+      if (mOutcome?.missionCompleted) {
+        saveMissionProgress();
+        addScore(mOutcome.bonus, 372, 420, '#4ade80');
+        renderer.addPopup(372, 370, `MISIJA ĮVYKDYTA!`, '#4ade80');
+        audio.playMission();
+      }
+      if (mOutcome?.wizardStarted) {
+        renderer.addPopup(372, 320, '🔥 WIZARD MODE! 3 KAMUOLIUKAI!', '#fde047');
+      }
+    }
   }
 }
 
 function updateHUD() {
   hudScore.textContent = Math.floor(score).toLocaleString('lt-LT');
-  hudMult.textContent = `×${multiplier}`;
+  hudMult.textContent = `×${getEffectiveMultiplier()}`;
   hudBalls.textContent = `${Math.max(0, ballsRemaining)} / 3`;
-  hudTilt.textContent = physics?.tilted ? 'TILT!' : `${physics?.tiltWarnings || 0} / 3`;
 
-  const focusBall = camera.pickTargetBall(physics?.balls);
-  if (focusBall) {
-    const fl = getFloorForY(focusBall.y);
-    hudFloor.textContent = focusBall.layer === 1 ? `${fl.name} (Rampa)` : fl.name;
+  const activePhys = secretRoomManager.active ? secretRoomManager.physics : physics;
+  hudTilt.textContent = activePhys?.tilted ? 'TILT!' : `${activePhys?.tiltWarnings || 0} / 3`;
+
+  if (secretRoomManager.active) {
+    hudFloor.textContent = 'Slaptas';
   } else {
-    hudFloor.textContent = '1 aukštas';
+    const focusBall = camera.pickTargetBall(physics?.balls);
+    if (focusBall) {
+      const fl = getFloorForY(focusBall.y);
+      hudFloor.textContent = focusBall.layer === 1 ? `${fl.name} (Rampa)` : fl.name;
+    } else {
+      hudFloor.textContent = '1 aukštas';
+    }
   }
 
-  plungerHintPill.classList.toggle('hidden', !physics?.hasBallWaitingInPlunger());
+  plungerHintPill.classList.toggle(
+    'hidden',
+    secretRoomManager.active || !physics?.hasBallWaitingInPlunger()
+  );
+
+  // DMD juosta
+  if (secretRoomManager.active) {
+    dmdBar.classList.remove('is-wizard');
+    dmdKicker.textContent = '🌀 SLAPTAS BONUSO KAMBARYS';
+    dmdTitle.textContent = secretRoomManager.roomDef.subtitle;
+    dmdProgress.textContent = `${Math.ceil(secretRoomManager.timeLeft)}s`;
+  } else if (missionManager) {
+    const dmd = missionManager.getDMDState();
+    dmdBar.classList.toggle('is-wizard', dmd.isWizard);
+    dmdKicker.textContent = dmd.kicker;
+    dmdTitle.textContent = dmd.title;
+    dmdProgress.textContent = dmd.progressText;
+  }
 }
 
 function gameLoop(timestamp) {
@@ -680,25 +966,69 @@ function gameLoop(timestamp) {
   const dt = Math.min((timestamp - lastTimestamp) / 1000, 1 / 60);
   lastTimestamp = timestamp;
 
-  const isModalBlocking = BosasEduGate.isGateOpen() || playtimeTimer.isLocked();
-  if (physics && !gamePaused && !isModalBlocking) {
-    if (nextBallDelay > 0) {
-      nextBallDelay -= dt;
-      if (nextBallDelay <= 0 && ballsRemaining > 0 && physics.balls.length === 0) {
-        physics.spawnBall();
-      }
-    }
+  const isModalBlocking = BosasEduGate.isGateOpen() || playtimeTimer.isLocked() || quizModalOpen;
 
-    const events = physics.step(dt);
-    handlePhysicsEvents(events);
-    camera.update(physics.balls, dt);
-    renderer.updateEffects(dt);
-    updateHUD();
+  if (physics && !gamePaused && !isModalBlocking) {
+    if (secretRoomManager.active) {
+      const { leftActive, rightActive } = getActiveFlipperState();
+      const res = secretRoomManager.step(dt, leftActive, rightActive);
+      for (const ev of res?.events || []) {
+        if (ev.type === 'crystal') {
+          renderer.addPopup(ev.x, ev.y, `+${ev.score * (ev.mult || 1)}`, '#fde047');
+          audio.playBumper();
+        } else if (ev.type === 'crystals_wave_clear') {
+          renderer.addPopup(400, 480, 'BANGA IŠVALYTA +1500!', '#4ade80');
+          audio.playMission();
+        } else if (ev.type === 'drop_target') {
+          renderer.addPopup(ev.x, ev.y, `+${ev.score}`, '#fbbf24');
+          audio.tone(640, 0.08, 'triangle', 0.1);
+        }
+      }
+      camera.update(secretRoomManager.physics.balls, dt);
+      renderer.updateEffects(dt);
+      if (res?.finished) {
+        exitSecretRoom(res);
+      }
+      updateHUD();
+    } else {
+      if (secretRoomManager.flashAlpha > 0) {
+        secretRoomManager.flashAlpha = Math.max(0, secretRoomManager.flashAlpha - dt * 2.2);
+      }
+      if (nextBallDelay > 0) {
+        nextBallDelay -= dt;
+        if (nextBallDelay <= 0 && ballsRemaining > 0 && physics.balls.length === 0) {
+          physics.spawnBall();
+        }
+      }
+
+      const events = physics.step(dt);
+      handlePhysicsEvents(events);
+      const wizTick = missionManager?.update(dt, physics);
+      if (wizTick?.wizardEnded) {
+        renderer.addPopup(372, 360, 'NAUJAS MISIJŲ CIKLAS!', '#38bdf8');
+      }
+      camera.update(physics.balls, dt);
+      renderer.updateEffects(dt);
+      updateHUD();
+    }
   }
 
-  if (physics) {
+  const activePhys = secretRoomManager.active ? secretRoomManager.physics : physics;
+  if (activePhys) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    renderer.render(ctx, physics, camera, canvas.width / dpr, canvas.height / dpr);
+    renderer.render(ctx, activePhys, camera, canvas.width / dpr, canvas.height / dpr, {
+      missionHighlights: secretRoomManager.active ? [] : missionManager?.getHighlightedTargets(physics),
+      flashAlpha: secretRoomManager.flashAlpha,
+      secretRoom: secretRoomManager.active
+        ? {
+            name: secretRoomManager.roomDef.name,
+            timeLeft: secretRoomManager.timeLeft,
+            roomScore: secretRoomManager.roomScore,
+            gravityFlipInterval: secretRoomManager.roomDef.gravityFlipInterval || 0,
+            gravityDir: secretRoomManager.gravityDir
+          }
+        : null
+    });
   }
 
   rafId = requestAnimationFrame(gameLoop);
@@ -734,6 +1064,5 @@ btnPlayAgain.addEventListener('click', () => {
 });
 btnBackTables.addEventListener('click', enterTablesMenu);
 
-// Inicializacija
 refreshProfileCards();
 showScreen('profiles');

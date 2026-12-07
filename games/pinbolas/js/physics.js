@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – 10x SUB-STEP FIZIKOS VARIKLIS ====================
 // Švarus, matematiškai stabilus 2D pinbolo variklis be išorinių bibliotekų ir be DOM priklausomybių.
-// Palaiko 10 fizikos sub-žingsnių per kadrą, kapsulines menteles su kampiniu impulsu,
-// dviaukštes stiklines rampas (layer 0 <-> 1), gravitacijos zonas, magnetus, TILT ir Auto-Unstuck.
+// Palaiko 10 fizikos sub-žingsnių, kapsulines menteles, dviaukštes rampas (layer 0 <-> 1),
+// besisukančius krumpliaračius, teleportus, kickback, bosus, kristalus ir slaptuosius kambarius.
 
 export const TABLE_WIDTH = 800;
 export const TABLE_HEIGHT = 2200;
@@ -47,6 +47,57 @@ export function arcToSegments(cx, cy, rx, ry, startAngle, endAngle, steps = 24, 
     prevY = y;
   }
   return segs;
+}
+
+/**
+ * Sugeneruoja standartinės 800x2200 3 aukštų pinbolo kabinos sienas, lanką, spyruoklės takelį ir vienpusius vartelius.
+ */
+export function createStandardCabinet(themeColor = '#38bdf8') {
+  const topArch = arcToSegments(400, 260, 376, 232, Math.PI, Math.PI * 2, 32, {
+    restitution: 0.52,
+    friction: 0.015,
+    isArch: true,
+    color: themeColor
+  });
+
+  const walls = [
+    ...topArch,
+    // Išorinės kabinos sienos
+    { x1: 24, y1: 260, x2: 24, y2: 2140, restitution: 0.48, color: themeColor },
+    { x1: 776, y1: 260, x2: 776, y2: 2140, restitution: 0.48, color: themeColor },
+    // Spyruoklės takelis
+    { x1: 720, y1: 290, x2: 720, y2: 2120, restitution: 0.45, color: '#818cf8' },
+    { x1: 720, y1: 2120, x2: 776, y2: 2120, restitution: 0.3, color: '#818cf8' },
+    // Dugno piltuvas
+    { x1: 24, y1: 2140, x2: 245, y2: 2210, restitution: 0.3, color: '#1e293b' },
+    { x1: 720, y1: 2140, x2: 500, y2: 2210, restitution: 0.3, color: '#1e293b' }
+  ];
+
+  const oneWayGates = [
+    {
+      x1: 720,
+      y1: 290,
+      x2: 776,
+      y2: 260,
+      allowDir: { x: -0.47, y: -0.88 },
+      restitution: 0.45,
+      layer: 0
+    }
+  ];
+
+  const plunger = {
+    x: 748,
+    y: 2070,
+    laneLeft: 720,
+    laneRight: 776,
+    laneTop: 280,
+    restY: 2070,
+    maxPull: 115,
+    minLaunchSpeed: 1150,
+    maxLaunchSpeed: 2350
+  };
+
+  return { walls, oneWayGates, plunger, drainY: 2185 };
 }
 
 /**
@@ -162,35 +213,41 @@ function segmentsIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
 export class PinballPhysics {
   constructor(tableDef, options = {}) {
     this.table = tableDef || {};
-    this.width = Number(this.table.width) || TABLE_WIDTH;
-    this.height = Number(this.table.height) || TABLE_HEIGHT;
-    this.ballRadius = Number(options.ballRadius ?? this.table.ballRadius) || DEFAULT_BALL_RADIUS;
-    this.maxSpeed = Number(options.maxSpeed ?? this.table.maxSpeed) || DEFAULT_MAX_SPEED;
-    this.gravityY = Number(options.gravityY ?? this.table.gravityY) || DEFAULT_GRAVITY_Y;
-    this.drainY = Number(this.table.drainY) || this.height - 15;
+    const geo = this.table.geometry || this.table;
 
-    const rawPlunger = this.table.plunger || {};
+    this.width = Number(this.table.width ?? geo.width) || TABLE_WIDTH;
+    this.height = Number(this.table.height ?? geo.height) || TABLE_HEIGHT;
+    this.ballRadius = Number(options.ballRadius ?? this.table.ballRadius ?? geo.ballRadius) || DEFAULT_BALL_RADIUS;
+    this.maxSpeed = Number(options.maxSpeed ?? this.table.maxSpeed ?? geo.maxSpeed) || DEFAULT_MAX_SPEED;
+    this.gravityX = Number(options.gravityX ?? this.table.gravityX ?? geo.gravityX ?? 0);
+    this.gravityY = Number(options.gravityY ?? this.table.gravity ?? geo.gravityY ?? DEFAULT_GRAVITY_Y);
+    this.noDrain = Boolean(this.table.noDrain || geo.noDrain);
+    this.drainY = Number(this.table.drainY ?? geo.drainY) || this.height - 15;
+
+    const rawPlunger = geo.plunger || this.table.plunger;
+    this.hasPlunger = rawPlunger !== null && rawPlunger !== undefined;
+    const pCfg = rawPlunger || {};
     this.plunger = {
-      x: Number(rawPlunger.x) || 748,
-      y: Number(rawPlunger.y) || 2070,
-      laneLeft: Number(rawPlunger.laneLeft) || 720,
-      laneRight: Number(rawPlunger.laneRight) || 776,
-      laneTop: Number(rawPlunger.laneTop) || 280,
-      restY: Number(rawPlunger.restY) || 2070,
-      maxPull: Number(rawPlunger.maxPull) || 120,
-      minLaunchSpeed: Number(rawPlunger.minLaunchSpeed) || 1050,
-      maxLaunchSpeed: Number(rawPlunger.maxLaunchSpeed) || 2350,
+      x: Number(pCfg.x) || 748,
+      y: Number(pCfg.y) || 2070,
+      laneLeft: Number(pCfg.laneLeft) || 720,
+      laneRight: Number(pCfg.laneRight) || 776,
+      laneTop: Number(pCfg.laneTop) || 280,
+      restY: Number(pCfg.restY) || 2070,
+      maxPull: Number(pCfg.maxPull) || 115,
+      minLaunchSpeed: Number(pCfg.minLaunchSpeed) || 1150,
+      maxLaunchSpeed: Number(pCfg.maxLaunchSpeed) || 2350,
       pull: 0,
       charging: false
     };
 
-    this.ramps = (this.table.ramps || []).map((r) => ({
+    this.ramps = (geo.ramps || []).map((r) => ({
       ...r,
       points: (r.points || []).map((p) => ({ x: p.x, y: p.y })),
       entry: {
         x: r.entry?.x ?? 0,
         y: r.entry?.y ?? 0,
-        radius: r.entry?.radius ?? 28,
+        radius: r.entry?.radius ?? 30,
         minSpeed: r.entry?.minSpeed ?? 220,
         dirX: r.entry?.dirX ?? 0,
         dirY: r.entry?.dirY ?? -1
@@ -198,13 +255,13 @@ export class PinballPhysics {
       exit: {
         x: r.exit?.x ?? 0,
         y: r.exit?.y ?? 0,
-        radius: r.exit?.radius ?? 30
+        radius: r.exit?.radius ?? 32
       },
-      score: Number(r.score) || 250,
+      score: Number(r.score) || 350,
       flash: 0
     }));
 
-    const baseWalls = (this.table.walls || []).map((w) => ({
+    const baseWalls = (geo.walls || []).map((w) => ({
       x1: w.x1,
       y1: w.y1,
       x2: w.x2,
@@ -214,25 +271,27 @@ export class PinballPhysics {
       layer: w.layer ?? 0,
       color: w.color || null,
       isArch: Boolean(w.isArch),
-      isRampWall: Boolean(w.isRampWall)
+      isRampWall: Boolean(w.isRampWall),
+      rampId: w.rampId || null
     }));
 
     const autoRampWalls = [];
     for (const ramp of this.ramps) {
       if (ramp.autoWalls !== false && ramp.points.length >= 2) {
         autoRampWalls.push(
-          ...polylineToRampWalls(ramp.points, ramp.width || 44, {
+          ...polylineToRampWalls(ramp.points, ramp.width || 48, {
             layer: 1,
             rampId: ramp.id,
             color: ramp.color || '#38bdf8',
-            restitution: 0.42
+            restitution: 0.2,
+            friction: 0.005
           })
         );
       }
     }
     this.walls = [...baseWalls, ...autoRampWalls];
 
-    this.oneWayGates = (this.table.oneWayGates || []).map((g) => {
+    this.oneWayGates = (geo.oneWayGates || []).map((g) => {
       const len = Math.hypot(g.allowDir?.x || 0, g.allowDir?.y || -1) || 1;
       return {
         x1: g.x1,
@@ -249,7 +308,7 @@ export class PinballPhysics {
       };
     });
 
-    this.flippers = (this.table.flippers || []).map((f) => ({
+    this.flippers = (geo.flippers || []).map((f) => ({
       id: f.id || `${f.side}_${f.floor || 1}`,
       side: f.side === 'right' ? 'right' : 'left',
       floor: f.floor || 1,
@@ -260,9 +319,9 @@ export class PinballPhysics {
       tipRadius: f.tipRadius || 8,
       restAngle: f.restAngle,
       activeAngle: f.activeAngle,
-      upSpeed: f.upSpeed || 24,
+      upSpeed: f.upSpeed || 25,
       downSpeed: f.downSpeed || 18,
-      restitution: f.restitution ?? 0.72,
+      restitution: f.restitution ?? 0.75,
       layer: f.layer ?? 0,
       color: f.color || null,
       angle: f.restAngle,
@@ -270,11 +329,11 @@ export class PinballPhysics {
       omega: 0
     }));
 
-    this.bumpers = (this.table.bumpers || []).map((b) => ({
+    this.bumpers = (geo.bumpers || []).map((b) => ({
       id: b.id,
       x: b.x,
       y: b.y,
-      radius: b.radius || 28,
+      radius: b.radius || 25,
       impulse: b.impulse || 680,
       score: Number(b.score) || 100,
       color: b.color || '#f472b6',
@@ -283,7 +342,7 @@ export class PinballPhysics {
       flash: 0
     }));
 
-    this.slingshots = (this.table.slingshots || []).map((s) => {
+    this.slingshots = (geo.slingshots || []).map((s) => {
       const p0 = s.p0;
       const p1 = s.p1;
       const p2 = s.p2;
@@ -305,7 +364,7 @@ export class PinballPhysics {
         p2: { ...p2 },
         activeNormal: { x: nx, y: ny },
         impulse: s.impulse || 580,
-        score: Number(s.score) || 60,
+        score: Number(s.score) || 75,
         color: s.color || '#38bdf8',
         layer: s.layer ?? 0,
         flash: 0,
@@ -313,15 +372,15 @@ export class PinballPhysics {
       };
     });
 
-    this.dropTargets = (this.table.dropTargets || []).map((dt) => ({
+    this.dropTargets = (geo.dropTargets || []).map((dt) => ({
       id: dt.id,
       groupId: dt.groupId || 'default',
       x1: dt.x1,
       y1: dt.y1,
       x2: dt.x2,
       y2: dt.y2,
-      score: Number(dt.score) || 120,
-      groupBonus: Number(dt.groupBonus) || 400,
+      score: Number(dt.score) || 140,
+      groupBonus: Number(dt.groupBonus) || 450,
       color: dt.color || '#fbbf24',
       layer: dt.layer ?? 0,
       down: false,
@@ -329,14 +388,14 @@ export class PinballPhysics {
       resetTimer: 0
     }));
 
-    this.rollovers = (this.table.rollovers || []).map((ro) => ({
+    this.rollovers = (geo.rollovers || []).map((ro) => ({
       id: ro.id,
       groupId: ro.groupId || 'top',
       x: ro.x,
       y: ro.y,
       radius: ro.radius || 18,
-      score: Number(ro.score) || 50,
-      groupBonus: Number(ro.groupBonus) || 350,
+      score: Number(ro.score) || 60,
+      groupBonus: Number(ro.groupBonus) || 400,
       label: ro.label || '',
       color: ro.color || '#34d399',
       layer: ro.layer ?? 0,
@@ -345,13 +404,13 @@ export class PinballPhysics {
       flash: 0
     }));
 
-    this.spinners = (this.table.spinners || []).map((sp) => ({
+    this.spinners = (geo.spinners || []).map((sp) => ({
       id: sp.id,
       x: sp.x,
       y: sp.y,
-      width: sp.width || 44,
+      width: sp.width || 48,
       angle: sp.angle ?? 0,
-      scorePerRev: Number(sp.scorePerRev) || 40,
+      scorePerRev: Number(sp.scorePerRev) || 45,
       color: sp.color || '#c084fc',
       layer: sp.layer ?? 0,
       spinVel: 0,
@@ -361,16 +420,17 @@ export class PinballPhysics {
       insideBalls: new Set()
     }));
 
-    this.sinkholes = (this.table.sinkholes || []).map((sh) => ({
+    this.sinkholes = (geo.sinkholes || []).map((sh) => ({
       id: sh.id,
       x: sh.x,
       y: sh.y,
       radius: sh.radius || 22,
-      holdTime: sh.holdTime ?? 0.65,
+      holdTime: sh.holdTime ?? 0.6,
       ejectAngle: sh.ejectAngle ?? Math.PI * 0.6,
-      ejectSpeed: sh.ejectSpeed ?? 650,
-      score: Number(sh.score) || 200,
-      mode: sh.mode || 'eject', // 'eject' | 'quiz' | 'secret'
+      ejectSpeed: sh.ejectSpeed ?? 700,
+      score: Number(sh.score) || 250,
+      mode: sh.mode || 'eject', // 'eject' | 'quiz' | 'secret_portal'
+      unlocked: Boolean(sh.unlocked),
       color: sh.color || '#a855f7',
       label: sh.label || '',
       layer: sh.layer ?? 0,
@@ -381,7 +441,7 @@ export class PinballPhysics {
       flash: 0
     }));
 
-    this.gravityZones = (this.table.gravityZones || []).map((gz) => ({
+    this.gravityZones = (geo.gravityZones || []).map((gz) => ({
       id: gz.id,
       x: gz.x,
       y: gz.y,
@@ -391,22 +451,117 @@ export class PinballPhysics {
       gy: gz.gy ?? 200,
       layer: gz.layer ?? 0,
       label: gz.label || '',
-      color: gz.color || 'rgba(56, 189, 248, 0.14)'
+      color: gz.color || 'rgba(56, 189, 248, 0.12)'
     }));
 
-    this.magnets = (this.table.magnets || []).map((m) => ({
+    this.magnets = (geo.magnets || []).map((m) => ({
       id: m.id,
       x: m.x,
       y: m.y,
-      radius: m.radius || 120,
-      strength: m.strength ?? 500,
-      mode: m.mode || 'attract', // 'attract' | 'repel' | 'vortex'
+      radius: m.radius || 125,
+      strength: m.strength ?? 420,
+      mode: m.mode || 'attract',
       active: m.active !== false,
       layer: m.layer ?? 0,
       color: m.color || '#22d3ee',
       pulse: 0
     }));
 
+    this.kickbacks = (geo.kickbacks || []).map((kb) => ({
+      id: kb.id,
+      x: kb.x,
+      y: kb.y,
+      w: kb.w || 46,
+      h: kb.h || 160,
+      impulseY: kb.impulseY ?? -1350,
+      impulseX: kb.impulseX ?? 60,
+      active: kb.active !== false,
+      cooldown: 0,
+      rechargeTime: kb.rechargeTime ?? 5.0,
+      flash: 0,
+      score: Number(kb.score) || 150,
+      color: kb.color || '#38bdf8',
+      layer: kb.layer ?? 0
+    }));
+
+    this.gears = (geo.gears || []).map((g) => ({
+      id: g.id,
+      x: g.x,
+      y: g.y,
+      radius: g.radius || 52,
+      teeth: g.teeth || 12,
+      toothHeight: g.toothHeight ?? 9,
+      omega: g.omega ?? 1.65,
+      angle: g.angle ?? 0,
+      color: g.color || '#f59e0b',
+      layer: g.layer ?? 0,
+      flash: 0,
+      hitCooldown: 0
+    }));
+
+    this.teleporters = (geo.teleporters || []).map((tp) => ({
+      id: tp.id,
+      targetId: tp.targetId,
+      x: tp.x,
+      y: tp.y,
+      radius: tp.radius || 24,
+      exitAngle: tp.exitAngle ?? Math.PI * 0.5,
+      exitSpeed: tp.exitSpeed ?? 780,
+      color: tp.color || '#22d3ee',
+      label: tp.label || '',
+      layer: tp.layer ?? 0,
+      cooldown: 0,
+      flash: 0
+    }));
+
+    const rawBoss = geo.boss || this.table.boss || null;
+    this.boss = rawBoss
+      ? {
+          id: rawBoss.id || 'boss',
+          name: rawBoss.name || 'Stalo Bosas',
+          type: rawBoss.type || 'reactor', // 'reactor' | 'golem' | 'sphere'
+          x: rawBoss.x,
+          y: rawBoss.y,
+          radius: rawBoss.radius || 42,
+          maxHp: Number(rawBoss.maxHp) || 6,
+          hp: Number(rawBoss.maxHp) || 6,
+          vulnerable: Boolean(rawBoss.vulnerable),
+          shieldAngle: rawBoss.shieldAngle ?? 0,
+          shieldArc: rawBoss.shieldArc ?? 1.35,
+          shieldSpeed: rawBoss.shieldSpeed ?? 1.8,
+          barriers: (rawBoss.barriers || []).map((b) => ({ ...b })),
+          barriersActive: Boolean(rawBoss.barriersActive),
+          barrierTimer: 0,
+          barrierPeriod: rawBoss.barrierPeriod ?? 3.2,
+          barrierHitCooldown: 0,
+          flash: 0,
+          hitCooldown: 0,
+          scorePerHit: Number(rawBoss.scorePerHit) || 400,
+          defeatBonus: Number(rawBoss.defeatBonus) || 2500,
+          color: rawBoss.color || '#f43f5e',
+          layer: rawBoss.layer ?? 0
+        }
+      : null;
+
+    this.crystals = (geo.crystals || []).map((c) => ({
+      id: c.id,
+      x: c.x,
+      y: c.y,
+      baseX: c.x,
+      baseY: c.y,
+      orbitCenter: c.orbitCenter ? { ...c.orbitCenter } : null,
+      orbitRadius: c.orbitRadius || 0,
+      orbitAngle: c.orbitAngle || 0,
+      orbitSpeed: c.orbitSpeed || 0,
+      radius: c.radius || 18,
+      score: Number(c.score) || 300,
+      mult: Number(c.mult) || 1,
+      collected: false,
+      color: c.color || '#fbbf24',
+      layer: c.layer ?? 0
+    }));
+
+    this.pulseEffects = [];
     this.balls = [];
     this.nextBallId = 1;
     this.leftPressed = false;
@@ -425,7 +580,66 @@ export class PinballPhysics {
     this._events.push(evt);
   }
 
+  setGravity(gx, gy) {
+    this.gravityX = Number(gx) || 0;
+    this.gravityY = Number(gy) || 0;
+  }
+
+  setBossVulnerable(isVulnerable) {
+    if (this.boss) {
+      this.boss.vulnerable = Boolean(isVulnerable);
+    }
+  }
+
+  resetBoss() {
+    if (this.boss) {
+      this.boss.hp = this.boss.maxHp;
+      this.boss.vulnerable = false;
+      this.boss.flash = 0;
+    }
+  }
+
+  setSecretPortalUnlocked(unlocked) {
+    for (const sh of this.sinkholes) {
+      if (sh.mode === 'secret_portal') {
+        sh.unlocked = Boolean(unlocked);
+      }
+    }
+  }
+
+  triggerMagneticPulse(side) {
+    const emitterX = side === 'left' ? 75 : this.width - 75;
+    const emitterY = this.height * 0.52;
+    const centerX = this.width * 0.5;
+    const centerY = this.height * 0.5;
+
+    this.pulseEffects.push({
+      side,
+      x: emitterX,
+      y: emitterY,
+      life: 0.45,
+      maxLife: 0.45
+    });
+
+    for (const ball of this.balls) {
+      if (ball.capturedBy) continue;
+      // Nustumiame kamuoliuką nuo impulso šaltinio ir įsukame link centro kristalų
+      const dxE = ball.x - emitterX;
+      const dyE = ball.y - emitterY;
+      const dE = Math.max(40, Math.hypot(dxE, dyE));
+      const dxC = centerX - ball.x;
+      const dyC = centerY - ball.y;
+      const dC = Math.max(30, Math.hypot(dxC, dyC));
+
+      const pushX = (dxE / dE) * 190 + (dxC / dC) * 150;
+      const pushY = (dyE / dE) * 140 + (dyC / dC) * 160;
+      ball.vx = clamp(ball.vx + pushX, -900, 900);
+      ball.vy = clamp(ball.vy + pushY, -900, 900);
+    }
+  }
+
   isBallInPlungerLane(ball) {
+    if (!this.hasPlunger) return false;
     return (
       ball.layer === 0 &&
       ball.x >= this.plunger.laneLeft - 2 &&
@@ -435,6 +649,7 @@ export class PinballPhysics {
   }
 
   hasBallWaitingInPlunger() {
+    if (!this.hasPlunger) return false;
     return this.balls.some(
       (b) => !b.capturedBy && this.isBallInPlungerLane(b) && b.y >= this.plunger.restY - 65
     );
@@ -467,13 +682,13 @@ export class PinballPhysics {
 
   spawnMultiball(count = 2, origin = null) {
     const spawned = [];
-    const baseX = origin?.x ?? 400;
-    const baseY = origin?.y ?? 420;
+    const baseX = origin?.x ?? 380;
+    const baseY = origin?.y ?? 480;
     for (let i = 0; i < count; i++) {
-      const spread = (i - (count - 1) / 2) * 140;
-      const b = this.spawnBall(baseX + (i - 0.5) * 18, baseY, {
-        vx: spread + (Math.random() - 0.5) * 60,
-        vy: -220 - i * 40,
+      const spread = (i - (count - 1) / 2) * 150;
+      const b = this.spawnBall(baseX + (i - 0.5) * 20, baseY, {
+        vx: spread + (Math.random() - 0.5) * 50,
+        vy: -190 - i * 35,
         layer: origin?.layer ?? 0
       });
       spawned.push(b);
@@ -496,14 +711,15 @@ export class PinballPhysics {
   }
 
   setPlungerCharging(charging) {
-    this.plunger.charging = Boolean(charging);
+    if (this.hasPlunger) this.plunger.charging = Boolean(charging);
   }
 
   setPlungerPull(pull01) {
-    this.plunger.pull = clamp(Number(pull01) || 0, 0, 1);
+    if (this.hasPlunger) this.plunger.pull = clamp(Number(pull01) || 0, 0, 1);
   }
 
   releasePlunger() {
+    if (!this.hasPlunger) return false;
     const power = clamp(this.plunger.pull, 0, 1);
     this.plunger.charging = false;
     this.plunger.pull = 0;
@@ -576,7 +792,7 @@ export class PinballPhysics {
 
   _sanitizeBall(ball) {
     if (!isFiniteNum(ball.x) || !isFiniteNum(ball.y)) {
-      ball.x = this.plunger.x;
+      ball.x = this.width * 0.5;
       ball.y = 420;
     }
     if (!isFiniteNum(ball.vx) || !isFiniteNum(ball.vy)) {
@@ -592,13 +808,17 @@ export class PinballPhysics {
     ball.x = clamp(ball.x, ball.r, this.width - ball.r);
     if (ball.y < ball.r) {
       ball.y = ball.r;
-      if (ball.vy < 0) ball.vy = -ball.vy * 0.5;
+      if (ball.vy < 0) ball.vy = -ball.vy * 0.55;
+    }
+    if (this.noDrain && ball.y > this.height - ball.r) {
+      ball.y = this.height - ball.r;
+      if (ball.vy > 0) ball.vy = -ball.vy * 0.6;
     }
   }
 
   _computeAcceleration(ball) {
-    let ax = 0;
-    let ay = this.gravityY;
+    let ax = this.gravityX;
+    let ay = ball.layer === 1 ? this.gravityY * 0.28 : this.gravityY;
 
     for (const gz of this.gravityZones) {
       if (
@@ -630,7 +850,6 @@ export class PinballPhysics {
         ax -= ux * force;
         ay -= uy * force;
       } else if (m.mode === 'vortex') {
-        // Švelni trauka į centrą + sukamasis tangentinis pagreitis
         ax += ux * force * 0.45 + -uy * force * 0.85;
         ay += uy * force * 0.45 + ux * force * 0.85;
       } else {
@@ -719,7 +938,6 @@ export class PinballPhysics {
     ball.x += nx * pen;
     ball.y += ny * pen;
 
-    // Svirties peties tangentinis greitis smūgio taške: v = omega × r
     const contactX = cp.x + nx * localR;
     const contactY = cp.y + ny * localR;
     const rx = contactX - f.x;
@@ -738,7 +956,6 @@ export class PinballPhysics {
       ball.vx += nx * j;
       ball.vy += ny * j;
 
-      // Subtilus tangentinis trinties perdavimas tiksliam taikymui
       const tx = -ny;
       const ty = nx;
       const rvt = rvx * tx + rvy * ty;
@@ -784,10 +1001,9 @@ export class PinballPhysics {
       ball.vx = nx * vnOut + tx * vt * 0.96;
       ball.vy = ny * vnOut + ty * vt * 0.96;
     } else if (minImpulse > 0) {
-      const currentOut = vn;
-      if (currentOut < minImpulse) {
-        ball.vx += nx * (minImpulse - currentOut);
-        ball.vy += ny * (minImpulse - currentOut);
+      if (vn < minImpulse) {
+        ball.vx += nx * (minImpulse - vn);
+        ball.vy += ny * (minImpulse - vn);
       }
     }
 
@@ -825,7 +1041,6 @@ export class PinballPhysics {
   }
 
   _stepSub(subDt) {
-    // 1. Atnaujiname visas menteles (kairės ir dešinės kartu visuose 3 aukštuose)
     for (const f of this.flippers) {
       f.prevAngle = f.angle;
       const pressed = !this.tilted && (f.side === 'left' ? this.leftPressed : this.rightPressed);
@@ -841,9 +1056,12 @@ export class PinballPhysics {
       f.omega = (f.angle - f.prevAngle) / subDt;
     }
 
+    for (const g of this.gears) {
+      g.angle = (g.angle + g.omega * subDt) % (Math.PI * 2);
+    }
+
     const pistonY = this._getPistonY();
 
-    // 2. Atnaujiname kiekvieną aktyvų kamuoliuką
     for (const ball of this.balls) {
       if (ball.capturedBy) continue;
       if (ball.rampGrace > 0) {
@@ -857,7 +1075,6 @@ export class PinballPhysics {
       ball.vx += ax * subDt;
       ball.vy += ay * subDt;
 
-      // Lengvas oro / stalo pasipriešinimas
       ball.vx *= 0.9997;
       ball.vy *= 0.9997;
 
@@ -871,8 +1088,9 @@ export class PinballPhysics {
       ball.x += ball.vx * subDt;
       ball.y += ball.vy * subDt;
 
-      // Spyruoklės stūmoklio dugnas (kai kamuoliukas spyruoklės takelyje)
+      // Spyruoklės stūmoklis
       if (
+        this.hasPlunger &&
         ball.layer === 0 &&
         ball.x >= this.plunger.laneLeft &&
         ball.x <= this.plunger.laneRight &&
@@ -886,13 +1104,16 @@ export class PinballPhysics {
         ball.vx *= 0.92;
       }
 
-      // Sienos ir lankai (pagal aktyvų sluoksnį)
+      // Sienos (susikertančios rampos ant layer: 1 filtruojamos pagal activeRampId)
       for (const w of this.walls) {
         if (w.layer !== ball.layer) continue;
+        if (ball.layer === 1 && w.isRampWall && w.rampId && ball.activeRampId && w.rampId !== ball.activeRampId) {
+          continue;
+        }
         this._collideSegment(ball, w.x1, w.y1, w.x2, w.y2, w.restitution, w.friction);
       }
 
-      // Vienpusiai varteliai (one-way gates)
+      // Vienpusiai varteliai
       for (const g of this.oneWayGates) {
         if (g.layer !== ball.layer) continue;
         const mx = (g.x1 + g.x2) * 0.5;
@@ -901,18 +1122,16 @@ export class PinballPhysics {
         const vDot = ball.vx * g.allowDir.x + ball.vy * g.allowDir.y;
 
         if (sideDot <= 4 && vDot >= 0) {
-          // Kamuoliukas skrieja leidžiama kryptimi – varteliai praleidžia
           const cp = closestPointOnSegment(ball.x, ball.y, g.x1, g.y1, g.x2, g.y2);
           if ((ball.x - cp.x) ** 2 + (ball.y - cp.y) ** 2 < (ball.r + 4) ** 2) {
             g.flapOpen = 0.2;
           }
         } else if (sideDot > 0 && vDot < 0) {
-          // Kamuoliukas bando grįžti atgal – varteliai blokuoja
           this._collideSegment(ball, g.x1, g.y1, g.x2, g.y2, g.restitution, 0.02);
         }
       }
 
-      // Mentelės (Flippers)
+      // Mentelės
       for (const f of this.flippers) {
         if (f.layer !== ball.layer) continue;
         this._collideFlipper(ball, f);
@@ -936,10 +1155,56 @@ export class PinballPhysics {
         }
       }
 
+      // Besisukantys krumpliaračiai (Gears)
+      for (const g of this.gears) {
+        if (g.layer !== ball.layer) continue;
+        const effectiveR = g.radius + g.toothHeight * 0.45;
+        const dx = ball.x - g.x;
+        const dy = ball.y - g.y;
+        const minDist = ball.r + effectiveR;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < minDist * minDist) {
+          const dist = Math.sqrt(distSq);
+          const nx = dist > 1e-6 ? dx / dist : 0;
+          const ny = dist > 1e-6 ? dy / dist : -1;
+          const pen = minDist - dist;
+          ball.x += nx * pen;
+          ball.y += ny * pen;
+
+          const rx = nx * effectiveR;
+          const ry = ny * effectiveR;
+          const vSurfX = -g.omega * ry;
+          const vSurfY = g.omega * rx;
+          const rvx = ball.vx - vSurfX;
+          const rvy = ball.vy - vSurfY;
+          const rvn = rvx * nx + rvy * ny;
+          if (rvn < 0) {
+            const j = -(1 + 0.72) * rvn;
+            ball.vx += nx * j;
+            ball.vy += ny * j;
+            const tx = -ny;
+            const ty = nx;
+            ball.vx += tx * g.omega * 65;
+            ball.vy += ty * g.omega * 65;
+            g.flash = 1;
+            if (g.hitCooldown <= 0) {
+              g.hitCooldown = 0.16;
+              this._emit({
+                type: 'gear_hit',
+                id: g.id,
+                x: g.x,
+                y: g.y,
+                score: 65,
+                ballId: ball.id
+              });
+            }
+          }
+        }
+      }
+
       // Slingshots
       for (const s of this.slingshots) {
         if (s.layer !== ball.layer) continue;
-        // Aktyvi kraštinė p0 -> p1
         this._collideSegment(ball, s.p0.x, s.p0.y, s.p1.x, s.p1.y, 0.72, 0.02, (impact, nx, ny) => {
           if (!this.tilted && s.cooldown <= 0 && impact > 45) {
             const outwardDot = nx * s.activeNormal.x + ny * s.activeNormal.y;
@@ -959,9 +1224,33 @@ export class PinballPhysics {
             }
           }
         });
-        // Pasyvios trikampio kraštinės
         this._collideSegment(ball, s.p1.x, s.p1.y, s.p2.x, s.p2.y, 0.52, 0.02);
         this._collideSegment(ball, s.p2.x, s.p2.y, s.p0.x, s.p0.y, 0.52, 0.02);
+      }
+
+      // Kickbacks
+      for (const kb of this.kickbacks) {
+        if (!kb.active || kb.cooldown > 0 || ball.layer !== kb.layer) continue;
+        if (
+          ball.x >= kb.x &&
+          ball.x <= kb.x + kb.w &&
+          ball.y >= kb.y &&
+          ball.y <= kb.y + kb.h &&
+          ball.vy > 0
+        ) {
+          ball.vy = kb.impulseY;
+          ball.vx = kb.impulseX;
+          kb.cooldown = kb.rechargeTime;
+          kb.flash = 1;
+          this._emit({
+            type: 'kickback',
+            id: kb.id,
+            x: kb.x + kb.w * 0.5,
+            y: kb.y + kb.h * 0.5,
+            score: kb.score,
+            ballId: ball.id
+          });
+        }
       }
 
       // Drop Targets
@@ -987,6 +1276,8 @@ export class PinballPhysics {
               type: 'drop_target_group',
               groupId: dt.groupId,
               score: dt.groupBonus,
+              x: (dt.x1 + dt.x2) * 0.5,
+              y: (dt.y1 + dt.y2) * 0.5,
               ballId: ball.id
             });
           }
@@ -1020,6 +1311,8 @@ export class PinballPhysics {
               type: 'rollover_group',
               groupId: ro.groupId,
               score: ro.groupBonus,
+              x: ro.x,
+              y: ro.y,
               ballId: ball.id
             });
           }
@@ -1061,13 +1354,44 @@ export class PinballPhysics {
         }
       }
 
-      // Sinkholes
+      // Teleporters
+      for (const tp of this.teleporters) {
+        if (tp.layer !== ball.layer || tp.cooldown > 0) continue;
+        const dist = Math.hypot(ball.x - tp.x, ball.y - tp.y);
+        if (dist <= tp.radius + ball.r * 0.35) {
+          const target = this.teleporters.find((t) => t.id === tp.targetId);
+          if (target) {
+            tp.cooldown = 1.1;
+            target.cooldown = 1.1;
+            tp.flash = 1;
+            target.flash = 1;
+            const ang = tp.exitAngle;
+            ball.x = target.x + Math.cos(ang) * (target.radius + ball.r + 5);
+            ball.y = target.y + Math.sin(ang) * (target.radius + ball.r + 5);
+            ball.vx = Math.cos(ang) * tp.exitSpeed;
+            ball.vy = Math.sin(ang) * tp.exitSpeed;
+            ball.trail = [];
+            ball.stuckTime = 0;
+            this._emit({
+              type: 'teleport',
+              fromId: tp.id,
+              toId: target.id,
+              x: target.x,
+              y: target.y,
+              score: 250,
+              ballId: ball.id
+            });
+            break;
+          }
+        }
+      }
+
+      // Sinkholes (įprasta anga, Viktorinos anga, Slapto kambario portalas)
       for (const sh of this.sinkholes) {
         if (sh.layer !== ball.layer || sh.capturedBallId !== null || sh.cooldown > 0) continue;
         const dist = Math.hypot(ball.x - sh.x, ball.y - sh.y);
         if (dist <= sh.radius * 0.85) {
           sh.capturedBallId = ball.id;
-          sh.timer = sh.holdTime;
           sh.flash = 1;
           ball.capturedBy = sh.id;
           ball.x = sh.x;
@@ -1075,16 +1399,172 @@ export class PinballPhysics {
           ball.vx = 0;
           ball.vy = 0;
           ball.stuckTime = 0;
+
+          if (sh.mode === 'quiz') {
+            sh.externalHold = true;
+            sh.timer = 0;
+            this._emit({
+              type: 'quiz_hole_enter',
+              id: sh.id,
+              score: sh.score,
+              x: sh.x,
+              y: sh.y,
+              ballId: ball.id
+            });
+          } else if (sh.mode === 'secret_portal') {
+            if (sh.unlocked) {
+              sh.externalHold = true;
+              sh.timer = 0;
+              this._emit({
+                type: 'secret_portal_enter',
+                id: sh.id,
+                score: sh.score,
+                x: sh.x,
+                y: sh.y,
+                ballId: ball.id
+              });
+            } else {
+              sh.externalHold = false;
+              sh.timer = 0.45;
+              this._emit({
+                type: 'secret_portal_locked',
+                id: sh.id,
+                score: 80,
+                x: sh.x,
+                y: sh.y,
+                ballId: ball.id
+              });
+            }
+          } else {
+            sh.externalHold = false;
+            sh.timer = sh.holdTime;
+            this._emit({
+              type: 'sinkhole_capture',
+              id: sh.id,
+              mode: sh.mode,
+              score: sh.score,
+              x: sh.x,
+              y: sh.y,
+              ballId: ball.id
+            });
+          }
+          break;
+        }
+      }
+
+      // Stalo Bosas
+      if (this.boss && ball.layer === this.boss.layer) {
+        const boss = this.boss;
+        if (boss.type === 'sphere' && boss.barriersActive) {
+          for (const bar of boss.barriers) {
+            this._collideSegment(ball, bar.x1, bar.y1, bar.x2, bar.y2, 0.78, 0.02, () => {
+              if (boss.barrierHitCooldown <= 0) {
+                boss.barrierHitCooldown = 0.2;
+                this._emit({
+                  type: 'boss_barrier_hit',
+                  id: boss.id,
+                  x: (bar.x1 + bar.x2) * 0.5,
+                  y: (bar.y1 + bar.y2) * 0.5,
+                  score: 50,
+                  ballId: ball.id
+                });
+              }
+            });
+          }
+        }
+
+        const hit = this._collideCircleBody(ball, boss.x, boss.y, boss.radius, 0.85, 700);
+        if (hit && boss.hitCooldown <= 0) {
+          boss.hitCooldown = 0.25;
+          let shieldBlocked = false;
+          if (boss.type === 'golem') {
+            const ang = Math.atan2(hit.ny, hit.nx);
+            const diff = Math.atan2(
+              Math.sin(ang - boss.shieldAngle),
+              Math.cos(ang - boss.shieldAngle)
+            );
+            if (Math.abs(diff) <= boss.shieldArc * 0.5) {
+              shieldBlocked = true;
+            }
+          }
+
+          if (shieldBlocked) {
+            this._emit({
+              type: 'boss_shield_hit',
+              id: boss.id,
+              x: boss.x,
+              y: boss.y,
+              score: 80,
+              ballId: ball.id
+            });
+          } else {
+            boss.flash = 1;
+            if (boss.vulnerable && boss.hp > 0) {
+              boss.hp -= 1;
+              this._emit({
+                type: 'boss_hit',
+                id: boss.id,
+                hp: boss.hp,
+                maxHp: boss.maxHp,
+                score: boss.scorePerHit,
+                x: boss.x,
+                y: boss.y,
+                ballId: ball.id
+              });
+              if (boss.hp === 0) {
+                this._emit({
+                  type: 'boss_defeated',
+                  id: boss.id,
+                  name: boss.name,
+                  score: boss.defeatBonus,
+                  x: boss.x,
+                  y: boss.y,
+                  ballId: ball.id
+                });
+              }
+            } else {
+              this._emit({
+                type: 'boss_bump',
+                id: boss.id,
+                score: 150,
+                x: boss.x,
+                y: boss.y,
+                ballId: ball.id
+              });
+            }
+          }
+        }
+      }
+
+      // Kristalai (Slaptuosiuose kambariuose)
+      if (this.crystals.length > 0) {
+        let anyCollected = false;
+        for (const c of this.crystals) {
+          if (c.collected || c.layer !== ball.layer) continue;
+          const dist = Math.hypot(ball.x - c.x, ball.y - c.y);
+          if (dist <= c.radius + ball.r) {
+            c.collected = true;
+            anyCollected = true;
+            this._emit({
+              type: 'crystal',
+              id: c.id,
+              score: c.score,
+              mult: c.mult,
+              x: c.x,
+              y: c.y,
+              ballId: ball.id
+            });
+          }
+        }
+        if (anyCollected && this.crystals.every((c) => c.collected)) {
+          for (const c of this.crystals) c.collected = false;
           this._emit({
-            type: 'sinkhole_capture',
-            id: sh.id,
-            mode: sh.mode,
-            score: sh.score,
-            x: sh.x,
-            y: sh.y,
+            type: 'crystals_wave_clear',
+            score: 1500,
+            x: this.width * 0.5,
+            y: this.height * 0.5,
             ballId: ball.id
           });
-          break;
         }
       }
 
@@ -1103,6 +1583,8 @@ export class PinballPhysics {
                 type: 'ramp_enter',
                 rampId: ramp.id,
                 name: ramp.name,
+                x: ramp.entry.x,
+                y: ramp.entry.y,
                 ballId: ball.id
               });
               break;
@@ -1125,7 +1607,6 @@ export class PinballPhysics {
             });
             break;
           }
-          // Jei pritrūko greičio ir rieda atgal pro įvažiavimą -> grįžta į layer 0
           if (ball.rampGrace <= 0) {
             const distEntry = Math.hypot(ball.x - ramp.entry.x, ball.y - ramp.entry.y);
             const vAlong = ball.vx * ramp.entry.dirX + ball.vy * ramp.entry.dirY;
@@ -1146,7 +1627,7 @@ export class PinballPhysics {
       this._sanitizeBall(ball);
     }
 
-    // 3. Kamuoliukų tarpusavio elastingi susidūrimai (Multiball)
+    // Kamuoliukų tarpusavio susidūrimai (Multiball)
     if (this.balls.length > 1) {
       for (let i = 0; i < this.balls.length; i++) {
         for (let j = i + 1; j < this.balls.length; j++) {
@@ -1160,8 +1641,7 @@ export class PinballPhysics {
     const dt = clamp(Number(rawDt) || 0, 0, MAX_DT);
     if (dt <= 0) return [];
 
-    // Laikmačiai ir efektų gesimas
-    if (this.plunger.charging) {
+    if (this.hasPlunger && this.plunger.charging) {
       this.plunger.pull = clamp(this.plunger.pull + dt * 1.15, 0, 1);
     }
     if (this.nudgeCooldown > 0) this.nudgeCooldown = Math.max(0, this.nudgeCooldown - dt);
@@ -1189,6 +1669,18 @@ export class PinballPhysics {
       if (s.flash > 0) s.flash = Math.max(0, s.flash - dt * 5);
       if (s.cooldown > 0) s.cooldown = Math.max(0, s.cooldown - dt);
     }
+    for (const kb of this.kickbacks) {
+      if (kb.flash > 0) kb.flash = Math.max(0, kb.flash - dt * 4);
+      if (kb.cooldown > 0) kb.cooldown = Math.max(0, kb.cooldown - dt);
+    }
+    for (const g of this.gears) {
+      if (g.flash > 0) g.flash = Math.max(0, g.flash - dt * 4);
+      if (g.hitCooldown > 0) g.hitCooldown = Math.max(0, g.hitCooldown - dt);
+    }
+    for (const tp of this.teleporters) {
+      if (tp.flash > 0) tp.flash = Math.max(0, tp.flash - dt * 3);
+      if (tp.cooldown > 0) tp.cooldown = Math.max(0, tp.cooldown - dt);
+    }
     for (const dtTarget of this.dropTargets) {
       if (dtTarget.flash > 0) dtTarget.flash = Math.max(0, dtTarget.flash - dt * 4);
       if (dtTarget.down && dtTarget.resetTimer > 0) {
@@ -1210,7 +1702,36 @@ export class PinballPhysics {
       m.pulse = (m.pulse + dt * 2.4) % (Math.PI * 2);
     }
 
-    // Suktukai (Spinners)
+    if (this.boss) {
+      if (this.boss.flash > 0) this.boss.flash = Math.max(0, this.boss.flash - dt * 4);
+      if (this.boss.hitCooldown > 0) this.boss.hitCooldown = Math.max(0, this.boss.hitCooldown - dt);
+      if (this.boss.barrierHitCooldown > 0) {
+        this.boss.barrierHitCooldown = Math.max(0, this.boss.barrierHitCooldown - dt);
+      }
+      if (this.boss.type === 'golem') {
+        this.boss.shieldAngle = (this.boss.shieldAngle + this.boss.shieldSpeed * dt) % (Math.PI * 2);
+      } else if (this.boss.type === 'sphere') {
+        this.boss.barrierTimer += dt;
+        if (this.boss.barrierTimer >= this.boss.barrierPeriod) {
+          this.boss.barrierTimer = 0;
+          this.boss.barriersActive = !this.boss.barriersActive;
+        }
+      }
+    }
+
+    for (const c of this.crystals) {
+      if (c.orbitCenter && c.orbitRadius > 0) {
+        c.orbitAngle = (c.orbitAngle + c.orbitSpeed * dt) % (Math.PI * 2);
+        c.x = c.orbitCenter.x + Math.cos(c.orbitAngle) * c.orbitRadius;
+        c.y = c.orbitCenter.y + Math.sin(c.orbitAngle) * c.orbitRadius;
+      }
+    }
+
+    for (let i = this.pulseEffects.length - 1; i >= 0; i--) {
+      this.pulseEffects[i].life -= dt;
+      if (this.pulseEffects[i].life <= 0) this.pulseEffects.splice(i, 1);
+    }
+
     for (const sp of this.spinners) {
       if (sp.flash > 0) sp.flash = Math.max(0, sp.flash - dt * 4);
       if (sp.spinVel > 0.1) {
@@ -1235,46 +1756,41 @@ export class PinballPhysics {
       }
     }
 
-    // Angos (Sinkholes)
     for (const sh of this.sinkholes) {
       if (sh.flash > 0) sh.flash = Math.max(0, sh.flash - dt * 3);
       if (sh.cooldown > 0) sh.cooldown = Math.max(0, sh.cooldown - dt);
-      if (sh.capturedBallId !== null) {
-        if (!sh.externalHold) {
-          sh.timer -= dt;
-          if (sh.timer <= 0) {
-            const ball = this.balls.find((b) => b.id === sh.capturedBallId);
-            if (ball) {
-              const jitter = (Math.random() - 0.5) * 0.12;
-              const ang = sh.ejectAngle + jitter;
-              ball.capturedBy = null;
-              ball.x = sh.x + Math.cos(ang) * (sh.radius + ball.r + 3);
-              ball.y = sh.y + Math.sin(ang) * (sh.radius + ball.r + 3);
-              ball.vx = Math.cos(ang) * sh.ejectSpeed;
-              ball.vy = Math.sin(ang) * sh.ejectSpeed;
-              ball.stuckTime = 0;
-              this._emit({
-                type: 'sinkhole_eject',
-                id: sh.id,
-                ballId: ball.id,
-                x: sh.x,
-                y: sh.y
-              });
-            }
-            sh.capturedBallId = null;
-            sh.cooldown = 0.65;
+      if (sh.capturedBallId !== null && !sh.externalHold) {
+        sh.timer -= dt;
+        if (sh.timer <= 0) {
+          const ball = this.balls.find((b) => b.id === sh.capturedBallId);
+          if (ball) {
+            const jitter = (Math.random() - 0.5) * 0.12;
+            const ang = sh.ejectAngle + jitter;
+            ball.capturedBy = null;
+            ball.x = sh.x + Math.cos(ang) * (sh.radius + ball.r + 4);
+            ball.y = sh.y + Math.sin(ang) * (sh.radius + ball.r + 4);
+            ball.vx = Math.cos(ang) * sh.ejectSpeed;
+            ball.vy = Math.sin(ang) * sh.ejectSpeed;
+            ball.stuckTime = 0;
+            this._emit({
+              type: 'sinkhole_eject',
+              id: sh.id,
+              ballId: ball.id,
+              x: sh.x,
+              y: sh.y
+            });
           }
+          sh.capturedBallId = null;
+          sh.cooldown = 0.65;
         }
       }
     }
 
-    // 10 fizikos sub-žingsnių
     const subDt = dt / SUB_STEPS;
     for (let s = 0; s < SUB_STEPS; s++) {
       this._stepSub(subDt);
     }
 
-    // Auto-Unstuck saugiklis, pėdsakai ir iškritimo patikra
     const remainingBalls = [];
     for (const ball of this.balls) {
       if (!ball.capturedBy) {
@@ -1283,12 +1799,11 @@ export class PinballPhysics {
         if (!inLane && speed < 28) {
           ball.stuckTime += dt;
           if (ball.stuckTime >= 4.0) {
-            // Jei įstrigo ant rampos -> grąžiname į pagrindinį stalą
             if (ball.layer === 1) {
               ball.layer = 0;
               ball.activeRampId = null;
             }
-            ball.vx += (ball.x < this.width * 0.5 ? 1 : -1) * 190;
+            ball.vx += (ball.x < this.width * 0.5 ? 1 : -1) * 195;
             ball.vy -= 260;
             ball.stuckTime = 0;
             this._emit({
@@ -1302,11 +1817,10 @@ export class PinballPhysics {
           ball.stuckTime = 0;
         }
 
-        // Pėdsakas (trail) atvaizdavimui
         ball.trail.push({ x: ball.x, y: ball.y, layer: ball.layer });
         if (ball.trail.length > 10) ball.trail.shift();
 
-        if (!inLane && ball.y - ball.r > this.drainY) {
+        if (!this.noDrain && !inLane && ball.y - ball.r > this.drainY) {
           this._emit({ type: 'ball_drained', ballId: ball.id });
           continue;
         }
