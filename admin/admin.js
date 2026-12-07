@@ -322,11 +322,11 @@ const GAMES_CATALOG = [
     title: 'Antigravitacijos Pinbolas',
     icon: '⚡',
     badge: '3 Aukštų 2.5D Pinbolas • 10× Fizika',
-    summary: 'Modernus kelių aukštų pinbolas su 3 unikaliais stalais, 4 misijomis + Wizard Mode, 3 Stalo Bosais, 3 slaptais kambariais ir 5–10 kl. Galių Viktorina.',
+    summary: 'Modernus kelių aukštų pinbolas su 3 visiškai skirtingų geometrijų stalais, 5 naujomis mechanikomis (Center Post, Captive Ball, Moving Target, Ball Lock, Kickers), 4 misijomis + Wizard Mode, 3 Bosais ir 3 slaptais kambariais.',
     controls: [
-      '<strong>Kompiuteris:</strong> Kairės 3 mentelės <code>←/A</code>, dešinės 3 mentelės <code>→/D</code>, paleidiklis <code>Space/↓</code>, Nudge <code>↑/Shift</code>.',
-      '<strong>Telefonas:</strong> <code>100dvh</code> ekranas su kairės/dešinės mentelių zonomis, Launch ir Nudge mygtukais.',
-      '<strong>Progresas saugomas:</strong> <code>pinbolas_save_v1</code> (TOP 5 rekordai, misijos, slapti kambariai, apvalkalai).'
+      '<strong>Kompiuteris:</strong> Kairės mentelės <code>←/A</code>, dešinės mentelės <code>→/D</code>, paleidiklis <code>Space/↓</code>, Nudge <code>↑/Shift</code>.',
+      '<strong>Kompaktiškas žaidimo ekranas:</strong> <code>100dvh</code> su plona 40 px viršutine juosta (<code>[← Meniu]</code>, stalo pavadinimas, taimeris, garsas), 54 px DMD ir 72–78 % aukščio žaidimo lauku.',
+      '<strong>Progresas saugomas:</strong> <code>pinbolas_save_v1</code> (TOP 5 rekordai, misijos, slapti kambariai, apvalkalai; senas <code>cybercity</code> progresas automatiškai migruojamas į <code>volcano</code>).'
     ],
     eduGate: [
       '<strong>Paleidžiant stalą:</strong> 3 uždaviniai (<code>Pinbolo paleidimas</code>).',
@@ -334,16 +334,16 @@ const GAMES_CATALOG = [
       '<strong>⚡ Galių Viktorina (<code>power-quiz.js</code>):</strong> iškart sustabdo 20 min. taimerį (<code>pinball_quiz</code>); 4/5 → Tier-1 galia, 8/10 → 🌈 Vaivorykštės Super-Multiball (3 kamuoliukai, ×3 taškai).'
     ],
     secrets: [
+      '<strong>5 Naujos mechanikos:</strong> 🛡️ Iššokantis apsauginis stulpelis (15 s tarp mentelių), 🔔 Įkalintas kamuoliukas su varpu (× daugiklis), 💰 Judanti Lobių Skrynia, 🔒 3 kamuoliukų Lock kapsulė (→ Multiball), 🌋 Šoninės Lavos katapultos (0.4 s + skersas šūvis).',
       '<strong>5 Kamuoliuko Galios:</strong> 🔥 Ugnies (×2 tšk., 2× žala Bosui), 🧲 Magnetinis (traukia į rampas), ⚡ Žaibo (bamperių grandinė), 🛡️ Skydo (energijos barjeras tarp mentelių 30 s), 🌈 Vaivorykštės Super-Multiball (40 s, 15 s Ball Save).',
-      '<strong>4 Atrakinami apvalkalai:</strong> ⚪ Chromas (0), 🟡 Auksas (2 500), 💎 Kosminis Krištolas (6 000), 🟣 Neoninis Plienas (12 000 bendrų taškų).',
-      '<strong>2–3 stalų atrakinimas:</strong> 3 000 / 6 000 bendrų taškų ARBA įvykdžius 1 misiją.'
+      '<strong>4 Atrakinami apvalkalai:</strong> ⚪ Chromas (0), 🟡 Auksas (2 500), 💎 Kosminis Krištolas (6 000), 🟣 Neoninis Plienas (12 000 bendrų taškų).'
     ],
-    tableTitle: '3 Unikalūs Staliukai, Bosai ir Slapti Kambariai',
-    tableHeaders: ['Stalas', 'Misijų grandinė (1–4)', 'Stalo Bosas', 'Slaptas kambarys'],
+    tableTitle: '3 Skirtingų Geometrijų Staliukai, Bosai ir Slapti Kambariai',
+    tableHeaders: ['Stalas', 'Unikalūs elementai ir misijos', 'Stalo Bosas', 'Slaptas kambarys'],
     tableRows: [
-      ['1. Antigravitacijos Stotis (0 tšk.)', 'Taikiniai/A-N-T-I → 2× rampa → Portalas → Bosas → Wizard Mode', 'Plazmos Reaktorius (6 smūgiai)', 'Nulinės Gravitacijos Reaktorius (25 s, 0 g, magnetiniai impulsai)'],
-      ['2. Bubių Išradėjo Dirbtuvės (3000 tšk.)', 'Krumpliaračiai/B-U-B-I-A-I → 2× varinė rampa → Liukas → Bosas', 'Geležinis Golemas (pro besisukantį skydą)', 'Slaptasis Krumpliaračių Seifas (30 s, 2 kamuoliukai, 12 taikinių)'],
-      ['3. Kvantinis Miestas (6000 tšk.)', 'Neoniniai/C-Y-B-E-R → 3× kryžminės rampos → Glitch → Bosas', 'Kibernetinė Sfera (pro lazerinius barjerus)', 'Kvantinis Labirintas (25 s, gravitacija keičiasi kas 6 s, ×5 kristalai)']
+      ['1. Kosminė Stotis (0 tšk.)', 'Dešinė 2 a. šoninė mentelė, įstriža Hyper-Rampa, 3× Ball Lock kapsulė, Gravitacijos sūkurys, 4 skydai, Viktorina viršuje dešinėje', 'Plazmos Reaktorius (6 smūgiai)', 'Nulinės Gravitacijos Reaktorius (25 s, 0 g, magnetiniai impulsai)'],
+      ['2. Bubių Išradėjo Dirbtuvės (3000 tšk.)', 'Iššokantis Center Post (15 s), kairė 2 a. mentelė, Įkalintas kamuoliukas (varpas), Žalvario Krumpliaratis + 5 Teslos penkiakampis, Spiralinis vamzdis, Viktorina centre kairėje', 'Geležinis Golemas (pro besisukantį skydą)', 'Slaptasis Krumpliaračių Seifas (30 s, 2 kamuoliukai, 12 taikinių)'],
+      ['3. Ugnikalnio Lobių Sala (6000 tšk.)', 'Be slingshots: 2 šoninės Lavos katapultos, Judanti Lobių Skrynia + 3 Tiki-Totemai, viršutinė 3 a. mini-aikštelė, Viktorina džiunglių oloje apačioje dešinėje', 'Ugnikalnio Krateris (6 smūgiai → 3× Išsiveržimo Multiball)', 'Povandeninis Koralų Urvas (28 s, povandeninis pasipriešinimas, ×5 perlai)']
     ]
   }
 ];

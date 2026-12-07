@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – 2.5D PBR RENDERER & ŠVIESOS ŠOU ====================
-import { FLOORS } from './camera.js?v=20261207h';
+import { FLOORS } from './camera.js?v=20261207j';
 import { getBallSkin } from './powers.js?v=20261207e';
-import { paintPlayfieldArt } from './art.js?v=20261207i';
+import { paintPlayfieldArt } from './art.js?v=20261207j';
 
 const MAX_PARTICLES = 160;
 
@@ -233,17 +233,23 @@ export class PinballRenderer {
     this._drawPulseEffects(ctx, physics.pulseEffects, physics);
     this._drawRollovers(ctx, physics.rollovers);
     this._drawTeleporters(ctx, physics.teleporters);
+    this._drawBallLocks(ctx, physics.ballLocks);
+    this._drawKickers(ctx, physics.kickers);
     this._drawSinkholes(ctx, physics.sinkholes);
-    this._drawCrystals(ctx, physics.crystals);
+    this._drawCrystals(ctx, physics.crystals, tableId);
     if (physics.hasPlunger) this._drawPlunger(ctx, physics.plunger);
     this._drawWalls(ctx, physics.walls, 0, physics.balls);
     this._drawOneWayGates(ctx, physics.oneWayGates);
     this._drawDropTargets(ctx, physics.dropTargets);
+    this._drawMovingTargets(ctx, physics.movingTargets);
+    this._drawCaptiveBalls(ctx, physics.captiveBalls);
     this._drawSlingshots(ctx, physics.slingshots, tableId);
+    this._drawPosts(ctx, physics.posts);
     this._drawGears(ctx, physics.gears);
     this._drawSpinners(ctx, physics.spinners);
     this._drawBumpers(ctx, physics.bumpers);
     if (physics.boss) this._drawBoss(ctx, physics.boss);
+    if (physics.centerPost) this._drawCenterPost(ctx, physics.centerPost);
     if (physics.centerShield?.active && physics.height >= 1500) {
       this._drawCenterShield(ctx, physics.centerShield);
     }
@@ -1058,7 +1064,7 @@ export class PinballRenderer {
       ctx.font = '800 13px Fredoka, Outfit, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const icon = tableId === 'workshop' ? '⚙' : tableId === 'cybercity' ? '◈' : '⚡';
+      const icon = tableId === 'workshop' ? '⚙' : tableId === 'volcano' ? '🔥' : '⚡';
       ctx.fillText(icon, cx, cy + 2);
 
       // 5. 3 chromuoti metaliniai stulpeliai su varžtų galvutėmis kampuose
@@ -1267,29 +1273,44 @@ export class PinballRenderer {
     }
   }
 
-  _drawCrystals(ctx, crystals) {
+  _drawCrystals(ctx, crystals, tableId = 'station') {
+    const isPearls = tableId === 'coral_cave';
     for (const c of crystals) {
       if (c.collected) continue;
       ctx.save();
       ctx.translate(c.x, c.y);
       const r = c.radius;
-      const grad = ctx.createLinearGradient(-r, -r, r, r);
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.45, c.color || '#fbbf24');
-      grad.addColorStop(1, '#b45309');
+      if (isPearls) {
+        const pGrad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 2, 0, 0, r);
+        pGrad.addColorStop(0, '#ffffff');
+        pGrad.addColorStop(0.55, '#a5f3fc');
+        pGrad.addColorStop(1, '#0e7490');
+        ctx.fillStyle = pGrad;
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        const grad = ctx.createLinearGradient(-r, -r, r, r);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.45, c.color || '#fbbf24');
+        grad.addColorStop(1, '#b45309');
 
-      ctx.fillStyle = grad;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
 
-      ctx.beginPath();
-      ctx.moveTo(0, -r);
-      ctx.lineTo(r * 0.78, 0);
-      ctx.lineTo(0, r);
-      ctx.lineTo(-r * 0.78, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.lineTo(r * 0.78, 0);
+        ctx.lineTo(0, r);
+        ctx.lineTo(-r * 0.78, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
 
       if (c.mult > 1) {
         ctx.fillStyle = '#040814';
@@ -1531,6 +1552,19 @@ export class PinballRenderer {
       ctx.beginPath();
       ctx.arc(-3, -3, 3, 0, Math.PI * 2);
       ctx.fill();
+    } else if (boss.type === 'volcano') {
+      const magmaPulse = 0.7 + 0.3 * Math.sin(this.time * 5.5);
+      const calderaG = ctx.createRadialGradient(0, 0, 4, 0, 0, boss.radius * 0.72);
+      calderaG.addColorStop(0, '#fef08a');
+      calderaG.addColorStop(0.45, '#f97316');
+      calderaG.addColorStop(1, '#450a0a');
+      ctx.fillStyle = calderaG;
+      ctx.beginPath();
+      ctx.arc(0, 0, boss.radius * (0.64 + 0.05 * magmaPulse), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
     }
 
     // Pavadinimas ir HP juosta
@@ -1575,6 +1609,246 @@ export class PinballRenderer {
     ctx.textAlign = 'center';
     ctx.fillText('🛡️ SKYDAS', (cs.x1 + cs.x2) * 0.5, cs.y1 + 17);
     ctx.restore();
+  }
+
+  _drawCenterPost(ctx, cp) {
+    ctx.save();
+    ctx.translate(cp.x, cp.y);
+
+    // Lizdo pagrindas lentoje
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = cp.active ? '#fde047' : 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, cp.radius + 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    if (cp.active || cp.rise > 0.05) {
+      const r = cp.radius * (0.45 + 0.55 * cp.rise);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 2.2);
+      glow.addColorStop(0, cp.flash > 0 ? '#ffffff' : cp.color);
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.65 * cp.rise;
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const postG = ctx.createRadialGradient(-3, -3, 1, 0, 0, r);
+      postG.addColorStop(0, '#ffffff');
+      postG.addColorStop(0.5, cp.flash > 0 ? '#fef08a' : cp.color);
+      postG.addColorStop(1, '#78350f');
+      ctx.fillStyle = postG;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '800 10px Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${Math.ceil(cp.timeLeft)}s`, 0, cp.radius + 15);
+    } else {
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 9px Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${cp.charge}/${cp.chargeGoal}`, 0, cp.radius + 14);
+    }
+    ctx.restore();
+  }
+
+  _drawPosts(ctx, posts = []) {
+    for (const p of posts) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.beginPath();
+      ctx.arc(3, 5, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      const g = ctx.createRadialGradient(-4, -4, 1, 0, 0, p.radius);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.45, p.flash > 0 ? '#fef08a' : p.color);
+      g.addColorStop(1, '#0f172a');
+      ctx.fillStyle = g;
+      ctx.strokeStyle = p.flash > 0 ? '#ffffff' : '#f1f5f9';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  _drawCaptiveBalls(ctx, captiveBalls = []) {
+    for (const cb of captiveBalls) {
+      ctx.save();
+      // Takelio fonas
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.lineWidth = cb.laneWidth - 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cb.x1, cb.y1);
+      ctx.lineTo(cb.x2, cb.y2);
+      ctx.stroke();
+
+      // Varpas galinėje sienoje
+      const bellX = cb.x2 - cb.ux * 5;
+      const bellY = cb.y2 - cb.uy * 5;
+      ctx.fillStyle = cb.bellFlash > 0 ? '#ffffff' : '#fbbf24';
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(bellX, bellY, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Įkalintas chromuotas auksinis kamuoliukas
+      const grad = ctx.createRadialGradient(cb.bx - 4, cb.by - 4, 2, cb.bx, cb.by, cb.radius);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.35, cb.flash > 0 ? '#fef08a' : cb.color);
+      grad.addColorStop(1, '#78350f');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cb.bx, cb.by, cb.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '800 10px Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`🔔 ${cb.label}`, cb.x2, cb.y2 - 22);
+      ctx.restore();
+    }
+  }
+
+  _drawMovingTargets(ctx, movingTargets = []) {
+    for (const mt of movingTargets) {
+      ctx.save();
+      ctx.translate(mt.currX, mt.currY);
+      const w = mt.width;
+      const h = mt.height;
+
+      // Šešėlis
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+      rRect(ctx, -w * 0.5 + 4, -h * 0.5 + 6, w, h, h * 0.45);
+      ctx.fill();
+
+      // Švytintis aukso skydas / lobių skrynia
+      const g = ctx.createLinearGradient(-w * 0.5, -h * 0.5, w * 0.5, h * 0.5);
+      g.addColorStop(0, mt.flash > 0 ? '#ffffff' : '#fef08a');
+      g.addColorStop(0.5, mt.color || '#fbbf24');
+      g.addColorStop(1, '#b45309');
+      ctx.fillStyle = g;
+      ctx.strokeStyle = mt.flash > 0 ? '#ffffff' : '#fde68a';
+      ctx.lineWidth = 2.6;
+      rRect(ctx, -w * 0.5, -h * 0.5, w, h, h * 0.45);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#040814';
+      ctx.font = '800 12px Fredoka, Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`💰 ${mt.label}`, 0, 1);
+      ctx.restore();
+    }
+  }
+
+  _drawBallLocks(ctx, ballLocks = []) {
+    for (const bl of ballLocks) {
+      ctx.save();
+      ctx.translate(bl.x, bl.y);
+      const pulse = 0.55 + 0.45 * Math.sin(this.time * 5.5);
+      ctx.fillStyle = '#020617';
+      ctx.strokeStyle = bl.flash > 0 ? '#ffffff' : bl.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, bl.radius + 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(125, 211, 252, ${pulse.toFixed(2)})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, bl.radius * 0.72, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 3 užrakinimo LED taškai
+      for (let i = 0; i < bl.maxLocks; i++) {
+        const lx = (i - (bl.maxLocks - 1) * 0.5) * 14;
+        const lit = i < bl.lockedCount;
+        ctx.fillStyle = lit ? '#fde047' : '#1e293b';
+        ctx.strokeStyle = lit ? '#ffffff' : '#64748b';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(lx, bl.radius + 13, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = '800 10px Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${bl.label} ${bl.lockedCount}/${bl.maxLocks}`, 0, -bl.radius - 10);
+      ctx.restore();
+    }
+  }
+
+  _drawKickers(ctx, kickers = []) {
+    for (const k of kickers) {
+      ctx.save();
+      ctx.translate(k.x, k.y);
+      const pulse = 0.55 + 0.45 * Math.sin(this.time * 7);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, k.radius + 16);
+      glow.addColorStop(0, k.flash > 0 ? '#ffffff' : k.color);
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = k.capturedBallId !== null ? 0.85 : 0.35 + pulse * 0.2;
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, k.radius + 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = '#1c0a04';
+      ctx.strokeStyle = k.flash > 0 ? '#ffffff' : k.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, k.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Šūvio krypties rodyklė
+      ctx.save();
+      ctx.rotate(k.ejectAngle);
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(k.radius * 0.65, 0);
+      ctx.lineTo(-4, -7);
+      ctx.lineTo(-4, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = '#fed7aa';
+      ctx.font = '800 10px Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`🌋 ${k.label}`, 0, k.radius + 15);
+      ctx.restore();
+    }
   }
 
   _drawLightningBolts(ctx, bolts) {

@@ -63,7 +63,10 @@ export class MissionManager {
       const activeCount = physics.balls.filter((b) => !b.capturedBy).length;
       const needed = Math.max(0, 3 - activeCount);
       if (needed > 0) {
-        physics.spawnMultiball(needed, { x: 372, y: 460, layer: 0 });
+        const origin = physics.boss
+          ? { x: physics.boss.x, y: physics.boss.y + 68, layer: 0 }
+          : { x: 372, y: 460, layer: 0 };
+        physics.spawnMultiball(needed, origin);
       }
     }
 
@@ -82,7 +85,12 @@ export class MissionManager {
     if (!m) return null;
 
     if (m.type === 'charge') {
-      if (ev.type === 'drop_target' || (ev.type === 'rollover' && ev.newlyLit)) {
+      if (
+        ev.type === 'drop_target' ||
+        ev.type === 'moving_target' ||
+        ev.type === 'captive_bell' ||
+        (ev.type === 'rollover' && ev.newlyLit)
+      ) {
         this.progress += 1;
         if (this.progress >= m.goal) {
           return this._advanceMission(physics, m);
@@ -165,6 +173,14 @@ export class MissionManager {
           label: 'TAIKINYS'
         }));
       if (upright.length > 0) return upright;
+      if (physics.movingTargets?.length > 0) {
+        return physics.movingTargets.map((mt) => ({
+          x: mt.currX,
+          y: mt.currY,
+          color: '#fbbf24',
+          label: mt.label || 'LOBIS'
+        }));
+      }
       return physics.rollovers
         .filter((r) => !r.lit)
         .slice(0, 3)

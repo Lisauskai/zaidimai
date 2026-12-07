@@ -6,21 +6,21 @@ import {
 } from '../../../shared/playtime-timer.js?v=20261207g';
 import { PROFILES } from '../../../shared/edu-bank.js?v=20261207g';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261207g';
-import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207h';
-import { PinballCamera, getFloorForY } from './camera.js?v=20261207h';
-import { PinballRenderer } from './renderer.js?v=20261207i';
+import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207j';
+import { PinballCamera, getFloorForY } from './camera.js?v=20261207j';
+import { PinballRenderer } from './renderer.js?v=20261207j';
 import {
   TABLES,
   getTableById,
   getTotalBestScore,
   isTableUnlocked
-} from './tables/registry.js?v=20261207h';
-import { MissionManager } from './missions.js?v=20261207e';
-import { SecretRoomManager } from './secret-rooms.js?v=20261207h';
+} from './tables/registry.js?v=20261207j';
+import { MissionManager } from './missions.js?v=20261207j';
+import { SecretRoomManager } from './secret-rooms.js?v=20261207j';
 import { PowerManager, BALL_SKIN_LIST } from './powers.js?v=20261207e';
 import { PowerQuizUI } from './power-quiz.js?v=20261207g';
-import { PinballAudio } from './audio.js?v=20261207e';
-import { PinballDMD } from './dmd.js?v=20261207i';
+import { PinballAudio } from './audio.js?v=20261207j';
+import { PinballDMD } from './dmd.js?v=20261207j';
 
 const SAVE_KEY = 'pinbolas_save_v1';
 
@@ -45,15 +45,23 @@ function loadSaveData() {
     const parsed = JSON.parse(raw);
     const normalize = (b) => {
       const bestScores = b?.bestScores && typeof b.bestScores === 'object' ? { ...b.bestScores } : {};
+      if (bestScores.cybercity !== undefined) {
+        bestScores.volcano = Math.max(Number(bestScores.volcano) || 0, Number(bestScores.cybercity) || 0);
+        delete bestScores.cybercity;
+      }
       const topScores = {};
       if (b?.topScores && typeof b.topScores === 'object') {
-        for (const [k, list] of Object.entries(b.topScores)) {
+        for (const [rawKey, list] of Object.entries(b.topScores)) {
+          const k = rawKey === 'cybercity' ? 'volcano' : rawKey;
           if (Array.isArray(list)) {
-            topScores[k] = list
-              .map((entry) => ({
+            const merged = [
+              ...(topScores[k] || []),
+              ...list.map((entry) => ({
                 score: Math.max(0, Math.floor(Number(entry?.score) || 0)),
                 date: String(entry?.date || '')
               }))
+            ];
+            topScores[k] = merged
               .filter((e) => e.score > 0)
               .sort((a, c) => c.score - a.score)
               .slice(0, 5);
@@ -62,11 +70,13 @@ function loadSaveData() {
       }
       const tableProgress = {};
       if (b?.tableProgress && typeof b.tableProgress === 'object') {
-        for (const [k, p] of Object.entries(b.tableProgress)) {
+        for (const [rawKey, p] of Object.entries(b.tableProgress)) {
+          const k = rawKey === 'cybercity' ? 'volcano' : rawKey;
+          const prev = tableProgress[k] || { maxMissions: 0, secretFound: false, bossDefeated: false };
           tableProgress[k] = {
-            maxMissions: Math.max(0, Math.min(4, Math.floor(Number(p?.maxMissions) || 0))),
-            secretFound: Boolean(p?.secretFound),
-            bossDefeated: Boolean(p?.bossDefeated)
+            maxMissions: Math.max(prev.maxMissions, Math.min(4, Math.floor(Number(p?.maxMissions) || 0))),
+            secretFound: prev.secretFound || Boolean(p?.secretFound),
+            bossDefeated: prev.bossDefeated || Boolean(p?.bossDefeated)
           };
         }
       }
@@ -111,6 +121,8 @@ const topProfilePill = document.getElementById('top-profile-pill');
 const uiActiveProfile = document.getElementById('ui-active-profile');
 const btnSwitchProfile = document.getElementById('btn-switch-profile');
 const btnAudioToggle = document.getElementById('btn-audio-toggle');
+const btnPlayingMenu = document.getElementById('btn-playing-menu');
+const playingTableTitle = document.getElementById('playing-table-title');
 
 const btnSelectLinas = document.getElementById('btn-select-linas');
 const btnSelectLukas = document.getElementById('btn-select-lukas');
@@ -222,6 +234,15 @@ const playtimeTimer = initPlaytimeTimer({
   }
 });
 
+function updateAudioButtonLabel() {
+  if (!btnAudioToggle) return;
+  if (currentScreen === 'game') {
+    btnAudioToggle.textContent = audio.muted ? '🔇' : '🔊';
+  } else {
+    btnAudioToggle.textContent = audio.muted ? '🔇 Nutildyta' : '🔊 Garsas';
+  }
+}
+
 // ==================== EKRANŲ VALDYMAS ====================
 function showScreen(name) {
   currentScreen = name;
@@ -233,6 +254,7 @@ function showScreen(name) {
   const hasProfile = Boolean(currentProfile);
   topProfilePill.classList.toggle('hidden', !hasProfile);
   btnSwitchProfile.classList.toggle('hidden', !hasProfile || name === 'game');
+  updateAudioButtonLabel();
 }
 
 function refreshProfileCards() {
@@ -454,7 +476,11 @@ function startTableGame(table) {
   physics.spawnBall();
 
   showScreen('game');
+  if (playingTableTitle) {
+    playingTableTitle.textContent = activeTable.name;
+  }
   resizeCanvas();
+  requestAnimationFrame(() => resizeCanvas());
   camera.snapToBottom();
   updateHUD();
 
@@ -873,6 +899,77 @@ function handlePhysicsEvents(events) {
         renderer.spawnBurst(ev.x, ev.y, '#fbbf24', 6);
         audio.playDropTarget();
         break;
+      case 'post_hit':
+        addScore(ev.score, ev.x, ev.y, '#10b981');
+        renderer.spawnBurst(ev.x, ev.y, '#10b981', 5);
+        audio.playDropTarget();
+        break;
+      case 'center_post_up':
+        renderer.addPopup(ev.x, ev.y - 24, `🛡️ STULPELIS ${ev.duration}s!`, '#fbbf24');
+        renderer.spawnShockwave(ev.x, ev.y, '#fbbf24', 90);
+        dmd.pushBanner('🛡️ CENTER POST UP (15s)!', '#fbbf24', 2.0);
+        audio.playCenterPost(true);
+        break;
+      case 'center_post_down':
+        audio.playCenterPost(false);
+        break;
+      case 'center_post_save':
+        addScore(ev.score, ev.x, ev.y, '#fde047');
+        renderer.addPopup(ev.x, ev.y - 18, '🛡️ IŠGELBĖJO!', '#fde047');
+        renderer.spawnBurst(ev.x, ev.y, '#fbbf24', 10);
+        audio.playShieldSave();
+        break;
+      case 'captive_hit':
+        addScore(ev.score, ev.x, ev.y, '#fbbf24');
+        renderer.spawnBurst(ev.x, ev.y, '#fbbf24', 8);
+        audio.playDropTarget();
+        break;
+      case 'captive_bell':
+        multiplier = Math.min(5, multiplier + (ev.multBoost || 1));
+        addScore(ev.score, ev.x, ev.y, '#fde047');
+        renderer.addPopup(ev.x, ev.y - 22, `🔔 VARPAS! ×${multiplier}`, '#fde047');
+        renderer.spawnShockwave(ev.x, ev.y, '#fbbf24', 95);
+        dmd.pushBanner(`🔔 CAPTIVE BELL! ×${multiplier}`, '#fde047', 1.8);
+        audio.playCaptiveBell();
+        break;
+      case 'moving_target':
+        addScore(ev.score, ev.x, ev.y, '#fde047');
+        renderer.addPopup(ev.x, ev.y - 24, '💰 LOBIS!', '#fde047');
+        renderer.spawnShockwave(ev.x, ev.y, '#fbbf24', 105);
+        renderer.spawnBurst(ev.x, ev.y, '#fde047', 14);
+        audio.playMovingTarget();
+        break;
+      case 'ball_locked':
+        addScore(ev.score, ev.x, ev.y, '#38bdf8');
+        renderer.addPopup(ev.x, ev.y - 24, `🔒 LOCK ${ev.lockedCount}/${ev.maxLocks}`, '#7dd3fc');
+        renderer.spawnShockwave(ev.x, ev.y, '#38bdf8', 95);
+        dmd.pushBanner(`🔒 BALL ${ev.lockedCount}/${ev.maxLocks} LOCKED!`, '#38bdf8', 2.0);
+        audio.playBallLock(ev.lockedCount);
+        break;
+      case 'ball_lock_multiball':
+        addScore(ev.score, ev.x, ev.y, '#fde047');
+        renderer.addPopup(ev.x, ev.y - 28, '🚀 3× LOCK MULTIBALL!', '#fde047');
+        renderer.spawnShockwave(ev.x, ev.y, '#38bdf8', 160);
+        renderer.triggerLightShow('strobe', '#38bdf8', 2.4, ev.y);
+        dmd.pushBanner('🚀 3-BALL LOCK MULTIBALL!', '#fde047', 2.6);
+        audio.playQuizFanfare(true);
+        break;
+      case 'kicker_capture':
+        addScore(ev.score, ev.x, ev.y, '#f97316');
+        renderer.spawnBurst(ev.x, ev.y, '#fbbf24', 8);
+        break;
+      case 'kicker_fire':
+        addScore(ev.score, ev.x, ev.y, '#f97316');
+        camera.addShake(6, 0.16);
+        renderer.addPopup(ev.x, ev.y - 24, '🌋 KATAPULTA!', '#fde047');
+        renderer.spawnShockwave(ev.x, ev.y, '#f97316', 120);
+        renderer.spawnBurst(ev.x, ev.y, '#fde047', 16);
+        renderer.triggerLightShow('flash', '#f97316', 0.5, ev.y);
+        audio.playKickerBlast();
+        break;
+      case 'loop_breaker':
+        renderer.spawnBurst(ev.x, ev.y, '#38bdf8', 5);
+        break;
       case 'teleport':
         addScore(ev.score, ev.x, ev.y, '#22d3ee');
         renderer.addPopup(ev.x, ev.y - 24, 'TELEPORTAS!', '#22d3ee');
@@ -1242,11 +1339,12 @@ btnSelectLinas.addEventListener('click', () => selectProfile('linas'));
 btnSelectLukas.addEventListener('click', () => selectProfile('lukas'));
 btnSwitchProfile.addEventListener('click', abortToProfileScreen);
 btnEndTable.addEventListener('click', handleEndTableClick);
+btnPlayingMenu?.addEventListener('click', handleEndTableClick);
 
 btnAudioToggle.addEventListener('click', () => {
   audio.muted = !audio.muted;
   btnAudioToggle.setAttribute('aria-pressed', String(audio.muted));
-  btnAudioToggle.textContent = audio.muted ? '🔇 Nutildyta' : '🔊 Garsas';
+  updateAudioButtonLabel();
 });
 
 btnPlayAgain.addEventListener('click', () => {

@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – STALO LENTOS MENAS (OFFSCREEN CACHE) ====================
 // Nulinės DOM priklausomybės: tinka tiek OffscreenCanvas, tiek <canvas>, tiek Node.js auditui.
 
-import { FLOORS } from './camera.js?v=20261207h';
+import { FLOORS } from './camera.js?v=20261207j';
 
 function rRect(ctx, x, y, w, h, r) {
   if (typeof ctx.roundRect === 'function') {
@@ -323,12 +323,13 @@ function paintStationArtwork(ctx, w, h) {
     ctx.restore();
 
     // Aiškūs lentos užrašai
-    drawCallout(ctx, 'PLASMA CORE', 372, 255, { color: '#fda4af', font: '800 12px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'LOCK', 615, 512, { color: '#86efac', font: '800 12px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'GRAVITY WELL', 372, 1212, { color: '#7dd3fc', font: '800 13px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'HYPER RAMP', 150, 1525, { color: '#7dd3fc', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'HYPER RAMP', 592, 1525, { color: '#6ee7b7', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'QUIZ CAPSULE', 132, 1618, { color: '#fde68a', font: '800 11px Outfit, sans-serif' });
+    drawCallout(ctx, 'PLASMA CORE', 372, 245, { color: '#fda4af', font: '800 12px Fredoka, Outfit, sans-serif' });
+    drawCallout(ctx, '0G PORTAL', 126, 495, { color: '#86efac', font: '800 11px Outfit, sans-serif' });
+    drawCallout(ctx, 'QUIZ POD', 628, 610, { color: '#fde68a', font: '800 11px Outfit, sans-serif' });
+    drawCallout(ctx, 'BALL LOCK', 96, 995, { color: '#7dd3fc', font: '800 11px Fredoka, Outfit, sans-serif' });
+    drawCallout(ctx, 'GRAVITY VORTEX', 372, 1235, { color: '#7dd3fc', font: '800 13px Fredoka, Outfit, sans-serif' });
+    drawCallout(ctx, 'HYPER RAMP', 138, 1280, { color: '#7dd3fc', font: '800 11px Outfit, sans-serif' });
+    drawCallout(ctx, 'ORBIT RAMP', 575, 1475, { color: '#6ee7b7', font: '800 11px Outfit, sans-serif' });
     drawCallout(ctx, 'JACKPOT', 372, 1692, { color: '#fde047', font: '800 15px Fredoka, Outfit, sans-serif' });
     drawCallout(ctx, 'MULTIPLIER', 372, 1940, { color: '#38bdf8', font: '800 12px Fredoka, Outfit, sans-serif' });
   } else {
@@ -499,143 +500,141 @@ function paintWorkshopArtwork(ctx, w, h) {
 
   if (h >= 1500) {
     drawCallout(ctx, 'B-U-B-I-A-I', 372, 76, { color: '#fde68a', font: '800 12px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'GOLEM FORGE', 372, 260, { color: '#fdba74', font: '800 12px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'RŪSIO LIUKAS', 125, 522, { color: '#86efac', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'TESLA COILS', 372, 955, { color: '#7dd3fc', font: '800 12px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'COPPER RAMP', 155, 1525, { color: '#fdba74', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'COPPER RAMP', 590, 1525, { color: '#fdba74', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'SEIFAS', 122, 1625, { color: '#7dd3fc', font: '800 11px Outfit, sans-serif' });
+    drawCallout(ctx, 'GOLEM FORGE', 372, 255, { color: '#fdba74', font: '800 12px Fredoka, Outfit, sans-serif' });
+    drawCallout(ctx, 'SEIFO LIUKAS', 602, 545, { color: '#86efac', font: '800 11px Outfit, sans-serif' });
+    drawCallout(ctx, 'TESLA PENTAGON', 372, 955, { color: '#7dd3fc', font: '800 12px Fredoka, Outfit, sans-serif' });
+    drawCallout(ctx, 'CAPTIVE BELL', 605, 1265, { color: '#fde047', font: '800 11px Outfit, sans-serif' });
+    drawCallout(ctx, 'QUIZ GEAR', 132, 1110, { color: '#7dd3fc', font: '800 11px Outfit, sans-serif' });
+    drawCallout(ctx, 'SPIRAL PIPE', 162, 1575, { color: '#fdba74', font: '800 11px Outfit, sans-serif' });
     drawCallout(ctx, 'JACKPOT', 372, 1692, { color: '#fde047', font: '800 15px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'MULTIPLIER', 372, 1940, { color: '#fbbf24', font: '800 12px Fredoka, Outfit, sans-serif' });
+    drawCallout(ctx, 'CENTER POST', 372, 2052, { color: '#fbbf24', font: '800 10px Outfit, sans-serif' });
   } else {
     drawCallout(ctx, 'GEAR VAULT • ×2 BALLS', w * 0.5, 58, { color: '#fde68a', font: '800 16px Fredoka, Outfit, sans-serif' });
   }
   void rand;
 }
 
-// ==================== 3 STALAS: KVANTINIS MIESTAS ====================
-function paintCybercityArtwork(ctx, w, h) {
+// ==================== 3 STALAS: UGNIKALNIO LOBIŲ SALA IR POVANDENINIS KORALŲ URVAS ====================
+function paintVolcanoArtwork(ctx, w, h) {
+  const rand = makePrng(30303);
   const cx = h >= 1500 ? 372 : w * 0.5;
 
-  // 1. Tamsus anglies pluošto tinklelis
-  ctx.save();
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.055)';
-  ctx.lineWidth = 2;
-  for (let i = -h; i < w + h; i += 20) {
-    ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i + h * 0.35, h);
-    ctx.stroke();
-  }
-  ctx.strokeStyle = 'rgba(192, 132, 252, 0.04)';
-  for (let i = -h; i < w + h; i += 20) {
-    ctx.beginPath();
-    ctx.moveTo(i + h * 0.35, 0);
-    ctx.lineTo(i, h);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // 2. Perspektyvinis neoninis retrowave tinklas 2/3 aukšte ir naktinio miesto siluetas
-  const horizonY = h >= 1500 ? 1160 : h * 0.68;
-  ctx.save();
-  const skyGlow = ctx.createRadialGradient(cx, horizonY - 40, 20, cx, horizonY - 40, 340);
-  skyGlow.addColorStop(0, 'rgba(244, 63, 94, 0.25)');
-  skyGlow.addColorStop(0.5, 'rgba(192, 132, 252, 0.14)');
-  skyGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = skyGlow;
-  ctx.fillRect(24, horizonY - 340, w - 48, 420);
-
-  // Perspektyvinis tinklelis žemyn nuo horizonto
-  const gridBot = Math.min(h - 140, horizonY + 340);
-  ctx.strokeStyle = 'rgba(34, 211, 238, 0.18)';
-  ctx.lineWidth = 1.3;
-  for (let i = -8; i <= 8; i++) {
-    ctx.beginPath();
-    ctx.moveTo(cx + i * 28, horizonY);
-    ctx.lineTo(cx + i * 76, gridBot);
-    ctx.stroke();
-  }
-  for (let row = 0; row < 9; row++) {
-    const t = (row / 8) ** 1.45;
-    const y = horizonY + t * (gridBot - horizonY);
-    ctx.strokeStyle = row % 2 === 0 ? 'rgba(192, 132, 252, 0.20)' : 'rgba(34, 211, 238, 0.14)';
-    ctx.beginPath();
-    ctx.moveTo(32, y);
-    ctx.lineTo(w - 70, y);
-    ctx.stroke();
-  }
-
-  // Miesto dangoraižių siluetai su šviečiančiais langais
-  const towers = [
-    [48, 125, 42, '#22d3ee'],
-    [102, 185, 46, '#c084fc'],
-    [164, 150, 44, '#f43f5e'],
-    [224, 225, 50, '#22d3ee'],
-    [292, 175, 48, '#fbbf24'],
-    [354, 245, 54, '#f43f5e'],
-    [422, 195, 48, '#22d3ee'],
-    [486, 220, 48, '#c084fc'],
-    [548, 165, 44, '#fbbf24'],
-    [608, 190, 44, '#22d3ee'],
-    [664, 135, 40, '#f43f5e']
-  ];
-  for (const [tx, th, tw, neon] of towers) {
-    if (tx + tw > w - 34) continue;
-    const ty = horizonY - th;
-    ctx.fillStyle = 'rgba(8, 10, 28, 0.85)';
-    ctx.fillRect(tx, ty, tw, th);
-    ctx.strokeStyle = `${neon}55`;
-    ctx.lineWidth = 1.4;
-    ctx.strokeRect(tx, ty, tw, th);
-    // Antenos smaigalys
-    ctx.beginPath();
-    ctx.moveTo(tx + tw * 0.5, ty);
-    ctx.lineTo(tx + tw * 0.5, ty - 18);
-    ctx.stroke();
-    // Langai
-    ctx.fillStyle = `${neon}44`;
-    for (let wy = ty + 10; wy < horizonY - 10; wy += 14) {
-      for (let wx = tx + 6; wx < tx + tw - 8; wx += 10) {
-        if ((wx + wy) % 3 !== 0) ctx.fillRect(wx, wy, 5, 7);
-      }
+  if (h < 1500) {
+    // Povandeninis Koralų Urvas: šviesos spinduliai iš viršaus, koralai ir burbuliukai
+    for (let i = 0; i < 5; i++) {
+      const rx = 120 + i * 140;
+      const beam = ctx.createLinearGradient(rx, 0, rx + 80, h * 0.85);
+      beam.addColorStop(0, 'rgba(103, 232, 249, 0.16)');
+      beam.addColorStop(1, 'rgba(45, 212, 191, 0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(rx - 30, 0);
+      ctx.lineTo(rx + 45, 0);
+      ctx.lineTo(rx + 125, h);
+      ctx.lineTo(rx - 10, h);
+      ctx.closePath();
+      ctx.fill();
     }
+    for (let i = 0; i < 42; i++) {
+      const bx = 40 + rand() * (w - 80);
+      const by = 40 + rand() * (h - 80);
+      const br = 2 + rand() * 5;
+      ctx.strokeStyle = 'rgba(165, 243, 252, 0.35)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    drawStarburst(ctx, w * 0.5, h * 0.48, 125, 68, 10, 'rgba(45, 212, 191, 0.12)', 'rgba(103, 232, 249, 0.28)');
+    drawCallout(ctx, 'CORAL CAVE • ×5 PEARLS', w * 0.5, 64, { color: '#67e8f9', font: '800 16px Fredoka, Outfit, sans-serif' });
+    return;
   }
-  ctx.restore();
 
-  // 3. Lazerių greitkeliai ir kibernetinės schemos
+  // 1. Bazalto uolienos tekstūra su aukso ir džiunglių mozaika
+  const stoneG = ctx.createRadialGradient(cx, 310, 30, cx, 420, 520);
+  stoneG.addColorStop(0, 'rgba(239, 68, 68, 0.26)');
+  stoneG.addColorStop(0.45, 'rgba(249, 115, 22, 0.12)');
+  stoneG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = stoneG;
+  ctx.fillRect(24, 24, w - 48, h - 24);
+
+  // 2. Tekančios magmos upės nuo 3 aukšto kraterio žemyn į 2 aukštą
   ctx.save();
-  const stripes = [
-    [82, 220, 82, h - 220, 'rgba(34, 211, 238, 0.24)'],
-    [90, 220, 90, h - 220, 'rgba(244, 63, 94, 0.18)'],
-    [w - 112, 220, w - 112, h - 220, 'rgba(192, 132, 252, 0.24)'],
-    [w - 104, 220, w - 104, h - 220, 'rgba(251, 191, 36, 0.18)']
+  ctx.lineCap = 'round';
+  const lavaStreams = [
+    [[372, 310], [270, 440], [185, 640], [130, 860]],
+    [[372, 310], [474, 440], [565, 640], [615, 860]],
+    [[372, 330], [340, 520], [372, 740]]
   ];
-  ctx.lineWidth = 3;
-  for (const [x1, y1, x2, y2, col] of stripes) {
-    ctx.strokeStyle = col;
+  for (const pts of lavaStreams) {
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.22)';
+    ctx.lineWidth = 18;
     ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.28)';
+    ctx.lineWidth = 6;
     ctx.stroke();
   }
   ctx.restore();
 
-  if (h >= 1500) {
-    drawStarburst(ctx, 372, 1720, 68, 36, 12, 'rgba(244, 63, 94, 0.16)', 'rgba(34, 211, 238, 0.42)');
-    drawCallout(ctx, 'CYBER MULTIPLIER', 372, 74, { color: '#22d3ee', font: '800 12px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'SPHERE CORE', 372, 255, { color: '#fda4af', font: '800 12px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'WARP B', 125, 502, { color: '#e9d5ff', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'GLITCH PORTAL', 615, 516, { color: '#86efac', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'CROSS HYPERWAY', 155, 1525, { color: '#22d3ee', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'CROSS HYPERWAY', 590, 1525, { color: '#e9d5ff', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'HOLOGRAM QUIZ', 122, 1630, { color: '#7dd3fc', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'WARP A', 615, 1626, { color: '#22d3ee', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'MEGA JACKPOT', 372, 1692, { color: '#fde047', font: '800 15px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'MULTIPLIER', 372, 1940, { color: '#c084fc', font: '800 12px Fredoka, Outfit, sans-serif' });
-  } else {
-    drawCallout(ctx, 'QUANTUM MAZE • ×5 CRYSTALS', w * 0.5, h * 0.5, { color: '#e9d5ff', font: '800 16px Fredoka, Outfit, sans-serif' });
+  // 3. Džiunglių smaragdiniai palmės lapai šonuose ir apatinėje oloje
+  ctx.save();
+  const fronds = [
+    [60, 1020, 0.35], [60, 1280, 0.25], [60, 1520, 0.4],
+    [680, 980, Math.PI - 0.35], [680, 1260, Math.PI - 0.25], [680, 1680, Math.PI - 0.4]
+  ];
+  for (const [fx, fy, ang] of fronds) {
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.rotate(ang);
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.28)';
+    ctx.lineWidth = 1.5;
+    for (let k = -2; k <= 2; k++) {
+      ctx.save();
+      ctx.rotate(k * 0.24);
+      ctx.beginPath();
+      ctx.ellipse(58, 0, 56, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
   }
+  ctx.restore();
+
+  // 4. Judančios Lobių Skrynios bėgio griovelis 2 aukšte (y = 1095)
+  ctx.save();
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.25)';
+  ctx.lineWidth = 10;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i = -20; i <= 20; i++) {
+    const t = (i / 20) * (Math.PI * 0.5);
+    const px = 372 + Math.sin(t) * 165;
+    const py = 1095 + (1 - Math.cos(t * 2)) * 13;
+    if (i === -20) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // 5. Auksinė Lobių Salos rozetė 1 aukšto centre
+  drawStarburst(ctx, 372, 1720, 74, 38, 12, 'rgba(251, 191, 36, 0.16)', 'rgba(249, 115, 22, 0.38)');
+
+  // 6. Aiškūs lentos užrašai
+  drawCallout(ctx, 'L-A-V-A', 372, 74, { color: '#fbbf24', font: '800 12px Fredoka, Outfit, sans-serif' });
+  drawCallout(ctx, 'VOLCANO CRATER', 372, 236, { color: '#fca5a5', font: '800 12px Fredoka, Outfit, sans-serif' });
+  drawCallout(ctx, 'CORAL PORTAL', 122, 444, { color: '#86efac', font: '800 11px Outfit, sans-serif' });
+  drawCallout(ctx, 'TREASURE TRACK', 372, 1148, { color: '#fde68a', font: '800 12px Fredoka, Outfit, sans-serif' });
+  drawCallout(ctx, 'VINE RAMP', 145, 1502, { color: '#6ee7b7', font: '800 11px Outfit, sans-serif' });
+  drawCallout(ctx, 'MAGMA RAMP', 595, 1402, { color: '#fdba74', font: '800 11px Outfit, sans-serif' });
+  drawCallout(ctx, 'JUNGLE QUIZ', 642, 1766, { color: '#fde68a', font: '800 11px Outfit, sans-serif' });
+  drawCallout(ctx, 'TREASURE JACKPOT', 372, 1692, { color: '#fde047', font: '800 14px Fredoka, Outfit, sans-serif' });
+  drawCallout(ctx, 'MULTIPLIER', 372, 1940, { color: '#f97316', font: '800 12px Fredoka, Outfit, sans-serif' });
 }
 
 // ==================== APATINĖ STALO PANELĖ (PINBALL APRON) ====================
@@ -735,7 +734,7 @@ export function paintPlayfieldArt(ctx, physics) {
   } else if (id === 'workshop' || id === 'gear_vault') {
     paintWorkshopArtwork(ctx, w, h);
   } else {
-    paintCybercityArtwork(ctx, w, h);
+    paintVolcanoArtwork(ctx, w, h);
   }
 
   // 3. Šoninės šlifuoto metalo kabinos juostos ir įgilinti LED kanalai

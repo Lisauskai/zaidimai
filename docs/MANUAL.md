@@ -224,17 +224,17 @@ Strateginė bokštelių gynyba, kurioje vaikas stato ir tobulina bokštelius ant
 ## 5. ⚡ Antigravitacijos Pinbolas (`games/pinbolas/`)
 
 ### Tikslas ir valdymas
-2.5D kelių (3) aukštų pinbolas su tiksliu 10× sub-step fizikos varikliu, stumiančiomis mentelėmis, stiklinėmis rampomis ir LED taškine švieslente (DMD).
-- **Kompiuteris:** kairės 3 mentelės `←` arba `A`; dešinės 3 mentelės `→` arba `D`; paleidiklis (*Plunger*) `Space` arba `↓`; lengvas stalo krustelėjimas (*Nudge* su *Tilt* ribojimu) `↑` arba `Shift`.
-- **Telefonas / planšetė:** prisitaikantis `100dvh` ekranas su patogiais liečiamais kairės/dešinės mentelių laukais ir *Launch / Nudge* mygtukais.
+2.5D kelių (3) aukštų pinbolas su tiksliu 10× sub-step fizikos varikliu, 3 lygmenų *slingshot/bumper* „ping-pong“ kilpos apsauga (`loopBreaker`, ±5°/±6% natūralia variacija ir 3.5 s horizontalios juostos `Anti-Stuck`), asimetrinėmis mentelėmis, stiklinėmis rampomis ir LED taškine švieslente (DMD).
+- **Kompiuteris:** kairės mentelės `←` arba `A`; dešinės mentelės `→` arba `D`; paleidiklis (*Plunger*) `Space` arba `↓`; lengvas stalo krustelėjimas (*Nudge* su *Tilt* ribojimu) `↑` arba `Shift`.
+- **Telefonas / kompaktiškas ekranas:** žaidimo metu viršuje paliekama tik 1 plona 40 px juostelė (`[← Meniu] [Stalas] [⏱] [🔊]`) ir 52–54 px DMD ekranas, o likusius 72–78 % ekrano aukščio užima pats pinbolo stalas.
 
-### 3 unikalūs 3 aukštų stalai
+### 3 skirtingų geometrijų 3 aukštų stalai
 
-| Stalas | Atrakinimas | Sudėtingumas | 4 Misijų grandinė + Bosas | Slaptas kambarys |
+| Stalas | Atrakinimas | Sudėtingumas | Unikalios mechanikos ir 4 Misijos + Bosas | Slaptas kambarys |
 |:---|:---|:---:|:---|:---|
-| 1. **Antigravitacijos Stotis** (`station.js`) | Atrakintas iškart (`0` tšk.) | ★☆☆ Lengvas | 1) Energijos taikiniai / `A-N-T-I`; 2) 2× stiklinė rampa į 3 a.; 3) Nulinės gravitacijos portalas; 4) **Plazmos Reaktorius** (6 smūgiai) → *Wizard Mode* | **Nulinės Gravitacijos Reaktorius** (25 s, 0 gravitacija, magnetiniai impulsai mentelėmis, 8 kristalai) |
-| 2. **Bubių Išradėjo Dirbtuvės** (`workshop.js`) | `3000` bendrų taškų ARBA **1 misija** | ★★☆ Vidutinis | 1) Krumpliaračiai / `B-U-B-I-A-I`; 2) 2× varinių vamzdžių rampa; 3) Požeminio rūsio liukas; 4) **Geležinis Golemas** (pro besisukantį skydą, 6 smūgiai) → *Wizard Mode* | **Slaptasis Krumpliaračių Seifas** (30 s, **2 kamuoliukai vienu metu**, 12 auksinių skrynios taikinių) |
-| 3. **Kvantinis Miestas** (`cybercity.js`) | `6000` bendrų taškų ARBA **1 misija** | ★★★ Meistras | 1) Neoniniai taikiniai / `C-Y-B-E-R`; 2) 3× kryžminės stiklinės rampos; 3) Glitch portalas; 4) **Kibernetinė Sfera** (pro lazerinius barjerus, 6 smūgiai) → *Wizard Mode* | **Kvantinis Labirintas** (25 s, **apversta gravitacija keičiasi kas 6 s**, ×5 kvantiniai kristalai) |
+| 1. **Kosminė Stotis** (`station.js`) | Atrakintas iškart (`0` tšk.) | ★☆☆ Lengvas | Dešinė asimetrinė 2 a. mentelė + įstriža Hyper-Rampa; **3 kamuoliukų Lock kapsulė** (`ballLock`); Gravitacijos sūkurys; 4 skydų siena; Viktorina viršuje dešinėje; 4) **Plazmos Reaktorius** (6 smūgiai) → *Wizard Mode* | **Nulinės Gravitacijos Reaktorius** (25 s, 0 gravitacija, magnetiniai impulsai mentelėmis, 8 kristalai) |
+| 2. **Bubių Išradėjo Dirbtuvės** (`workshop.js`) | `3000` bendrų taškų ARBA **1 misija** | ★★☆ Vidutinis | **Iššokantis centrinis stulpelis** (`centerPost`, 15 s tarp mentelių); kairė 2 a. mentelė → **Įkalintas kamuoliukas** (`captiveBall`) su varpu; Žalvario Krumpliaratis + 5 Teslos bamperių penkiakampis; Spiralinis vamzdžio bėgis; Viktorina centre kairėje; 4) **Geležinis Golemas** (pro besisukantį skydą, 6 smūgiai) → *Wizard Mode* | **Slaptasis Krumpliaračių Seifas** (30 s, **2 kamuoliukai vienu metu**, 12 auksinių skrynios taikinių) |
+| 3. **Ugnikalnio Lobių Sala** (`volcano.js`) | `6000` bendrų taškų ARBA **1 misija** | ★★★ Meistras | Be *slingshots*: 4 guminiai stulpeliai ir **2 šoninės Lavos katapultos** (`kickers`, 0.4 s + skersas šūvis); **Judanti Aukso Lobių Skrynia** (`movingTarget`) + 3 Tiki-Totemai; viršutinė 3 a. mini-aikštelė su 2 greitomis mentelėmis; Viktorina apatinėje dešinėje džiunglių oloje; 4) **Ugnikalnio Krateris** (6 smūgiai) → *3 kamuoliukų Išsiveržimo Multiball* | **Povandeninis Koralų Urvas** (28 s, povandeninis pasipriešinimas, ×5 plaukiojantys perlai) |
 
 ### 5–10 klausimų „Galių Viktorina“ (`power-quiz.js`)
 Paleidžiama įkritus į šviečiančią **⚡ Galių Viktorinos** angą (po to anga 25 sek. persikrauna). Atidarius viktoriną taimeris **iškart sustabdomas** (`setTaskPaused(true, 'pinball_quiz')`).

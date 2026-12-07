@@ -30,8 +30,8 @@ export class PinballDMD {
   resize() {
     if (!this.canvas || !this.ctx) return;
     const rect = this.canvas.getBoundingClientRect();
-    const w = Math.max(280, Math.floor(rect.width) || 640);
-    const h = Math.max(58, Math.floor(rect.height) || 68);
+    const w = Math.max(260, Math.floor(rect.width) || 640);
+    const h = Math.max(46, Math.floor(rect.height) || 54);
     const dpr = Math.min((typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1, 2);
     this.viewW = w;
     this.viewH = h;

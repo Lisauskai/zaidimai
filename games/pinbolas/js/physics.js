@@ -261,8 +261,10 @@ export class PinballPhysics {
     this.maxSpeed = Number(options.maxSpeed ?? this.table.maxSpeed ?? geo.maxSpeed) || DEFAULT_MAX_SPEED;
     this.gravityX = Number(options.gravityX ?? this.table.gravityX ?? geo.gravityX ?? 0);
     this.gravityY = Number(options.gravityY ?? this.table.gravity ?? geo.gravityY ?? DEFAULT_GRAVITY_Y);
+    this.fluidDrag = Number(this.table.fluidDrag ?? geo.fluidDrag ?? 0);
     this.noDrain = Boolean(this.table.noDrain || geo.noDrain);
     this.drainY = Number(this.table.drainY ?? geo.drainY) || this.height - 15;
+    this.simTime = 0;
 
     const rawPlunger = geo.plunger || this.table.plunger;
     this.hasPlunger = rawPlunger !== null && rawPlunger !== undefined;
@@ -330,6 +332,187 @@ export class PinballPhysics {
       }
     }
     this.walls = [...baseWalls, ...autoRampWalls];
+
+    this.posts = (geo.posts || []).map((p) => ({
+      id: p.id || 'post',
+      x: p.x,
+      y: p.y,
+      radius: p.radius || 15,
+      restitution: p.restitution ?? 0.85,
+      impulse: p.impulse ?? 380,
+      score: Number(p.score) || 40,
+      color: p.color || '#f59e0b',
+      layer: p.layer ?? 0,
+      flash: 0,
+      cooldown: 0
+    }));
+
+    const rawCP = geo.centerPost || null;
+    this.centerPost = rawCP
+      ? {
+          id: rawCP.id || 'center_post',
+          x: rawCP.x ?? 372,
+          y: rawCP.y ?? 2088,
+          radius: rawCP.radius || 15,
+          duration: Number(rawCP.duration) || 15,
+          chargeGoal: Number(rawCP.chargeGoal) || 3,
+          impulse: Number(rawCP.impulse) || 580,
+          score: Number(rawCP.score) || 80,
+          color: rawCP.color || '#fbbf24',
+          layer: rawCP.layer ?? 0,
+          active: Boolean(rawCP.active),
+          timeLeft: rawCP.active ? Number(rawCP.duration) || 15 : 0,
+          charge: 0,
+          rise: rawCP.active ? 1 : 0,
+          flash: 0,
+          hitCooldown: 0
+        }
+      : null;
+
+    this.captiveBalls = (geo.captiveBalls || []).map((cb) => {
+      const dx = cb.x2 - cb.x1;
+      const dy = cb.y2 - cb.y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const px = -uy;
+      const py = ux;
+      const radius = cb.radius || 13;
+      const laneWidth = cb.laneWidth || 36;
+      const halfW = laneWidth * 0.5;
+      const restT = clamp(cb.restT ?? 0.22, 0.1, 0.5);
+      const minS = restT * len;
+      const maxS = Math.max(minS + 16, len - radius - 4);
+      const layer = cb.layer ?? 0;
+      const wallCol = cb.color || '#fbbf24';
+
+      this.walls.push(
+        {
+          x1: cb.x1 + px * halfW,
+          y1: cb.y1 + py * halfW,
+          x2: cb.x2 + px * halfW,
+          y2: cb.y2 + py * halfW,
+          restitution: 0.45,
+          friction: 0.015,
+          layer,
+          color: wallCol
+        },
+        {
+          x1: cb.x1 - px * halfW,
+          y1: cb.y1 - py * halfW,
+          x2: cb.x2 - px * halfW,
+          y2: cb.y2 - py * halfW,
+          restitution: 0.45,
+          friction: 0.015,
+          layer,
+          color: wallCol
+        },
+        {
+          x1: cb.x2 + px * halfW,
+          y1: cb.y2 + py * halfW,
+          x2: cb.x2 - px * halfW,
+          y2: cb.y2 - py * halfW,
+          restitution: 0.45,
+          friction: 0.015,
+          layer,
+          color: wallCol
+        }
+      );
+
+      return {
+        id: cb.id || 'captive',
+        x1: cb.x1,
+        y1: cb.y1,
+        x2: cb.x2,
+        y2: cb.y2,
+        len,
+        ux,
+        uy,
+        px,
+        py,
+        halfW,
+        radius,
+        laneWidth,
+        minS,
+        maxS,
+        s: minS,
+        vs: 0,
+        bx: cb.x1 + ux * minS,
+        by: cb.y1 + uy * minS,
+        bellScore: Number(cb.bellScore) || 500,
+        multBoost: Number(cb.multBoost) || 1,
+        color: wallCol,
+        label: cb.label || 'VARPAS',
+        layer,
+        flash: 0,
+        bellFlash: 0,
+        hitCooldown: 0,
+        bellCooldown: 0,
+        hitCount: 0
+      };
+    });
+
+    this.movingTargets = (geo.movingTargets || []).map((mt) => ({
+      id: mt.id || 'moving_target',
+      x: mt.x,
+      y: mt.y,
+      width: mt.width || 86,
+      height: mt.height || 34,
+      rangeX: mt.rangeX ?? 160,
+      arcY: mt.arcY ?? 24,
+      speed: mt.speed ?? 1.4,
+      phase: mt.phase ?? 0,
+      score: Number(mt.score) || 500,
+      impulse: Number(mt.impulse) || 740,
+      color: mt.color || '#fbbf24',
+      label: mt.label || 'LOBIS',
+      layer: mt.layer ?? 0,
+      currX: mt.x,
+      currY: mt.y,
+      vx: 0,
+      vy: 0,
+      flash: 0,
+      hitCooldown: 0,
+      hits: 0
+    }));
+
+    this.ballLocks = (geo.ballLocks || []).map((bl) => ({
+      id: bl.id || 'ball_lock',
+      x: bl.x,
+      y: bl.y,
+      radius: bl.radius || 26,
+      maxLocks: Number(bl.maxLocks) || 3,
+      ejectAngle: bl.ejectAngle ?? 0.55,
+      ejectSpeed: bl.ejectSpeed ?? 780,
+      scorePerLock: Number(bl.scorePerLock) || 400,
+      multiballBonus: Number(bl.multiballBonus) || 1600,
+      color: bl.color || '#38bdf8',
+      label: bl.label || 'LOCK',
+      layer: bl.layer ?? 0,
+      lockedCount: 0,
+      cooldown: 0,
+      flash: 0,
+      releaseQueue: 0,
+      releaseTimer: 0
+    }));
+
+    this.kickers = (geo.kickers || []).map((k) => ({
+      id: k.id || 'kicker',
+      x: k.x,
+      y: k.y,
+      radius: k.radius || 24,
+      holdTime: k.holdTime ?? 0.4,
+      ejectAngle: k.ejectAngle ?? -0.55,
+      ejectSpeed: k.ejectSpeed ?? 1220,
+      score: Number(k.score) || 240,
+      color: k.color || '#f97316',
+      label: k.label || 'KICKER',
+      layer: k.layer ?? 0,
+      capturedBallId: null,
+      timer: 0,
+      cooldown: 0,
+      flash: 0
+    }));
 
     this.oneWayGates = (geo.oneWayGates || []).map((g) => {
       const len = Math.hypot(g.allowDir?.x || 0, g.allowDir?.y || -1) || 1;
@@ -661,6 +844,32 @@ export class PinballPhysics {
     this.centerShield.active = Boolean(active);
   }
 
+  activateCenterPost(duration = null) {
+    if (!this.centerPost) return false;
+    const dur = Math.max(3, Number(duration ?? this.centerPost.duration) || 15);
+    this.centerPost.active = true;
+    this.centerPost.timeLeft = dur;
+    this.centerPost.charge = 0;
+    this.centerPost.flash = 1;
+    this._emit({
+      type: 'center_post_up',
+      id: this.centerPost.id,
+      duration: dur,
+      x: this.centerPost.x,
+      y: this.centerPost.y
+    });
+    return true;
+  }
+
+  chargeCenterPost(amount = 1) {
+    if (!this.centerPost || this.centerPost.active) return false;
+    this.centerPost.charge += Math.max(1, Number(amount) || 1);
+    if (this.centerPost.charge >= this.centerPost.chargeGoal) {
+      return this.activateCenterPost();
+    }
+    return false;
+  }
+
   setQuizCooldown(sinkholeId = null, seconds = 25) {
     for (const sh of this.sinkholes) {
       if (sh.mode === 'quiz' && (!sinkholeId || sh.id === sinkholeId)) {
@@ -736,7 +945,11 @@ export class PinballPhysics {
       anchorX: spawnX,
       anchorY: spawnY,
       stuckTime: 0,
+      bandAnchorY: spawnY,
+      bandStuckTime: 0,
+      bounceHistory: [],
       _wallHitThisSub: false,
+      _lockedConsumed: false,
       capturedBy: null,
       trail: []
     };
@@ -803,6 +1016,9 @@ export class PinballPhysics {
         ball.anchorX = ball.x;
         ball.anchorY = ball.y;
         ball.stuckTime = 0;
+        ball.bandAnchorY = ball.y;
+        ball.bandStuckTime = 0;
+        ball.bounceHistory = [];
         launched = true;
         this._emit({ type: 'plunger_launch', ballId: ball.id, power, speed: launchSpeed });
       }
@@ -836,6 +1052,8 @@ export class PinballPhysics {
       ball.anchorX = ball.x;
       ball.anchorY = ball.y;
       ball.stuckTime = 0;
+      ball.bandAnchorY = ball.y;
+      ball.bandStuckTime = 0;
     }
 
     this._emit({
@@ -1034,6 +1252,7 @@ export class PinballPhysics {
 
       const key = `${f.id}_${ball.id}`;
       if (-rvn > 90 && !this._flipperHitCooldowns.has(key)) {
+        ball.bounceHistory = [];
         this._flipperHitCooldowns.set(key, 0.08);
         this._emit({
           type: 'flipper_hit',
@@ -1096,6 +1315,74 @@ export class PinballPhysics {
     return { nx, ny };
   }
 
+  _applyBounceJitter(nx, ny, impulse) {
+    const dAng = (Math.random() - 0.5) * ((10 * Math.PI) / 180);
+    const cos = Math.cos(dAng);
+    const sin = Math.sin(dAng);
+    const rnx = nx * cos - ny * sin;
+    const rny = nx * sin + ny * cos;
+    const len = Math.hypot(rnx, rny) || 1;
+    const spdScale = 1 + (Math.random() - 0.5) * 0.12;
+    return {
+      nx: rnx / len,
+      ny: rny / len,
+      impulse: impulse * spdScale
+    };
+  }
+
+  _registerBounceAndCheckLoop(ball, kind, id, baseNx, baseNy, baseImpulse) {
+    if (!Array.isArray(ball.bounceHistory)) ball.bounceHistory = [];
+    const last = ball.bounceHistory[ball.bounceHistory.length - 1];
+    if (last && this.simTime - last.t > 2.5) {
+      ball.bounceHistory = [];
+    }
+    ball.bounceHistory.push({ kind, id, t: this.simTime });
+
+    if (ball.bounceHistory.length >= 4) {
+      const recent = ball.bounceHistory.slice(-4);
+      const allSlings = recent.every((e) => e.kind === 'slingshot');
+      const twoBumpers =
+        recent.every((e) => e.kind === 'bumper') && new Set(recent.map((e) => e.id)).size <= 2;
+
+      if (allSlings || twoBumpers) {
+        ball.bounceHistory = [];
+        const centerX = this.hasPlunger ? 372 : this.width * 0.5;
+        const toCenter = ball.x < centerX ? 1 : -1;
+        const shiftRad = (25 * Math.PI) / 180;
+        const baseAng = Math.atan2(baseNy, baseNx);
+        const rotAng = baseAng + (baseNx >= 0 ? -shiftRad : shiftRad);
+        let nx = Math.cos(rotAng);
+        let ny = Math.sin(rotAng);
+        if (Math.abs(ball.x - centerX) > 40 && nx * toCenter < 0) {
+          nx = Math.abs(nx) * toCenter;
+        }
+        if (ny > -0.82) {
+          ny = -0.84;
+        }
+        const nLen = Math.hypot(nx, ny) || 1;
+        nx /= nLen;
+        ny /= nLen;
+        const boosted = baseImpulse * 1.15;
+        this._emit({
+          type: 'loop_breaker',
+          kind,
+          id,
+          ballId: ball.id,
+          x: ball.x,
+          y: ball.y
+        });
+        return { triggered: true, nx, ny, impulse: boosted };
+      }
+    }
+
+    return {
+      triggered: false,
+      nx: baseNx,
+      ny: baseNy,
+      impulse: baseImpulse
+    };
+  }
+
   _collideTwoBalls(a, b) {
     if (a.layer !== b.layer || a.capturedBy || b.capturedBy) return;
     const dx = b.x - a.x;
@@ -1146,10 +1433,51 @@ export class PinballPhysics {
       g.angle = (g.angle + g.omega * subDt) % (Math.PI * 2);
     }
 
+    for (const mt of this.movingTargets) {
+      const prevX = mt.currX;
+      const prevY = mt.currY;
+      mt.phase += mt.speed * subDt;
+      mt.currX = mt.x + Math.sin(mt.phase) * mt.rangeX;
+      mt.currY = mt.y + (1 - Math.cos(mt.phase * 2)) * 0.5 * mt.arcY;
+      mt.vx = (mt.currX - prevX) / subDt;
+      mt.vy = (mt.currY - prevY) / subDt;
+    }
+
+    for (const cb of this.captiveBalls) {
+      const gravAlong = this.gravityX * cb.ux + this.gravityY * cb.uy;
+      const returnAcc = -Math.max(240, Math.abs(gravAlong) + 180);
+      cb.vs += returnAcc * subDt;
+      cb.vs *= Math.exp(-1.1 * subDt);
+      cb.s += cb.vs * subDt;
+      if (cb.s <= cb.minS) {
+        cb.s = cb.minS;
+        if (cb.vs < 0) cb.vs = -cb.vs * 0.25;
+      } else if (cb.s >= cb.maxS) {
+        cb.s = cb.maxS;
+        if (cb.vs > 110 && cb.bellCooldown <= 0) {
+          cb.bellCooldown = 0.22;
+          cb.bellFlash = 1;
+          cb.hitCount += 1;
+          this._emit({
+            type: 'captive_bell',
+            id: cb.id,
+            score: cb.bellScore,
+            multBoost: cb.multBoost,
+            hitCount: cb.hitCount,
+            x: cb.x2,
+            y: cb.y2
+          });
+        }
+        if (cb.vs > 0) cb.vs = -cb.vs * 0.65;
+      }
+      cb.bx = cb.x1 + cb.ux * cb.s;
+      cb.by = cb.y1 + cb.uy * cb.s;
+    }
+
     const pistonY = this._getPistonY();
 
     for (const ball of this.balls) {
-      if (ball.capturedBy) continue;
+      if (ball.capturedBy || ball._lockedConsumed) continue;
       if (ball.rampGrace > 0) {
         ball.rampGrace = Math.max(0, ball.rampGrace - subDt);
       }
@@ -1163,6 +1491,11 @@ export class PinballPhysics {
 
       ball.vx *= 0.9997;
       ball.vy *= 0.9997;
+      if (this.fluidDrag > 0) {
+        const drag = Math.exp(-this.fluidDrag * subDt);
+        ball.vx *= drag;
+        ball.vy *= drag;
+      }
 
       const speed = Math.hypot(ball.vx, ball.vy);
       if (speed > this.maxSpeed) {
@@ -1241,12 +1574,174 @@ export class PinballPhysics {
         });
       }
 
-      // Pop-Bumpers
+      // Iššokantis apsauginis centrinis stulpelis (Center Post)
+      if (this.centerPost && this.centerPost.active && ball.layer === this.centerPost.layer) {
+        const cp = this.centerPost;
+        const hit = this._collideCircleBody(ball, cp.x, cp.y, cp.radius, 0.88, cp.impulse);
+        if (hit) {
+          if (hit.ny < 0.35) {
+            ball.vy = Math.min(ball.vy, -360);
+          }
+          cp.flash = 1;
+          if (cp.hitCooldown <= 0) {
+            cp.hitCooldown = 0.15;
+            this._emit({
+              type: 'center_post_save',
+              id: cp.id,
+              score: cp.score,
+              x: cp.x,
+              y: cp.y,
+              ballId: ball.id
+            });
+          }
+        }
+      }
+
+      // Guminiai stulpeliai (Posts)
+      for (const p of this.posts) {
+        if (p.layer !== ball.layer) continue;
+        const kick = this.tilted ? 0 : p.impulse;
+        const hit = this._collideCircleBody(ball, p.x, p.y, p.radius, p.restitution, kick);
+        if (hit && !this.tilted) {
+          p.flash = 1;
+          if (p.cooldown <= 0) {
+            p.cooldown = 0.12;
+            this._emit({
+              type: 'post_hit',
+              id: p.id,
+              score: p.score,
+              x: p.x,
+              y: p.y,
+              ballId: ball.id
+            });
+          }
+        }
+      }
+
+      // Judantis taikinys (Moving Target / Treasure Chest)
+      for (const mt of this.movingTargets) {
+        if (mt.layer !== ball.layer) continue;
+        const halfW = Math.max(8, mt.width * 0.5 - mt.height * 0.5);
+        const capR = mt.height * 0.5;
+        const cp = closestPointOnSegment(ball.x, ball.y, mt.currX - halfW, mt.currY, mt.currX + halfW, mt.currY);
+        const dx = ball.x - cp.x;
+        const dy = ball.y - cp.y;
+        const minDist = ball.r + capR;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < minDist * minDist) {
+          const dist = Math.sqrt(distSq);
+          const nx = dist > 1e-6 ? dx / dist : 0;
+          const ny = dist > 1e-6 ? dy / dist : 1;
+          const pen = minDist - dist;
+          ball.x += nx * pen;
+          ball.y += ny * pen;
+          const rvx = ball.vx - mt.vx;
+          const rvy = ball.vy - mt.vy;
+          const rvn = rvx * nx + rvy * ny;
+          if (rvn < 0) {
+            const tx = -ny;
+            const ty = nx;
+            const rvt = rvx * tx + rvy * ty;
+            const vnOut = Math.max(-rvn * 0.9, mt.impulse);
+            ball.vx = mt.vx * 0.35 + nx * vnOut + tx * rvt * 0.94;
+            ball.vy = mt.vy * 0.35 + ny * vnOut + ty * rvt * 0.94;
+          }
+          mt.flash = 1;
+          if (mt.hitCooldown <= 0) {
+            mt.hitCooldown = 0.2;
+            mt.hits += 1;
+            this._emit({
+              type: 'moving_target',
+              id: mt.id,
+              score: mt.score,
+              hits: mt.hits,
+              x: mt.currX,
+              y: mt.currY,
+              ballId: ball.id
+            });
+          }
+        }
+      }
+
+      // Įkalintas kamuoliukas (Captive Ball)
+      for (const cb of this.captiveBalls) {
+        if (cb.layer !== ball.layer) continue;
+        const relX = ball.x - cb.x1;
+        const relY = ball.y - cb.y1;
+        const sAlong = relX * cb.ux + relY * cb.uy;
+        const perp = relX * cb.px + relY * cb.py;
+
+        const dx = ball.x - cb.bx;
+        const dy = ball.y - cb.by;
+        const minDist = ball.r + cb.radius;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < minDist * minDist && distSq > 1e-8) {
+          const dist = Math.sqrt(distSq);
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const pen = minDist - dist;
+          ball.x += nx * pen;
+          ball.y += ny * pen;
+
+          const cbVx = cb.vs * cb.ux;
+          const cbVy = cb.vs * cb.uy;
+          const rvx = ball.vx - cbVx;
+          const rvy = ball.vy - cbVy;
+          const rvn = rvx * nx + rvy * ny;
+          if (rvn < 0) {
+            const impulseMag = -(1 + 0.88) * rvn;
+            ball.vx += nx * impulseMag * 0.72;
+            ball.vy += ny * impulseMag * 0.72;
+            const intoLane = -(nx * cb.ux + ny * cb.uy) * impulseMag;
+            cb.vs = Math.max(cb.vs, intoLane * 1.45, 580);
+            cb.flash = 1;
+            if (cb.hitCooldown <= 0) {
+              cb.hitCooldown = 0.16;
+              this._emit({
+                type: 'captive_hit',
+                id: cb.id,
+                score: 140,
+                x: cb.bx,
+                y: cb.by,
+                ballId: ball.id
+              });
+            }
+          }
+        }
+
+        // Neleidžiame žaidėjo kamuoliukui giliai įlįsti į captive takelio vidų
+        if (Math.abs(perp) <= cb.halfW + 4 && sAlong > cb.minS + 6 && sAlong < cb.len + 12) {
+          const pushBack = sAlong - (cb.minS + 6);
+          ball.x -= cb.ux * pushBack;
+          ball.y -= cb.uy * pushBack;
+          const vAlong = ball.vx * cb.ux + ball.vy * cb.uy;
+          if (vAlong > 0) {
+            ball.vx -= cb.ux * vAlong * 1.6;
+            ball.vy -= cb.uy * vAlong * 1.6;
+          }
+        }
+      }
+
+      // Pop-Bumpers (su ±5° / ±6% variacija ir Loop Breaker apsauga)
       for (const b of this.bumpers) {
         if (b.layer !== ball.layer) continue;
         const kick = this.tilted ? 0 : b.impulse;
         const hit = this._collideCircleBody(ball, b.x, b.y, b.radius, 0.85, kick);
         if (hit && !this.tilted) {
+          const jittered = this._applyBounceJitter(hit.nx, hit.ny, b.impulse);
+          const loopRes = this._registerBounceAndCheckLoop(
+            ball,
+            'bumper',
+            b.id,
+            jittered.nx,
+            jittered.ny,
+            jittered.impulse
+          );
+          const outSpeed = loopRes.triggered
+            ? loopRes.impulse
+            : Math.max(Math.hypot(ball.vx, ball.vy), loopRes.impulse);
+          ball.vx = loopRes.nx * outSpeed;
+          ball.vy = loopRes.ny * outSpeed;
           b.flash = 1;
           this._emit({
             type: 'bumper',
@@ -1306,15 +1801,35 @@ export class PinballPhysics {
         }
       }
 
-      // Slingshots
+      // Slingshots (su įstrižai į viršų nukreipta jėga, ±5° / ±6% variacija ir 4 smūgių Loop Breaker)
       for (const s of this.slingshots) {
         if (s.layer !== ball.layer) continue;
         this._collideSegment(ball, s.p0.x, s.p0.y, s.p1.x, s.p1.y, 0.72, 0.02, (impact, nx, ny) => {
           if (!this.tilted && s.cooldown <= 0 && impact > 45) {
             const outwardDot = nx * s.activeNormal.x + ny * s.activeNormal.y;
             if (outwardDot > 0.35) {
-              ball.vx = s.activeNormal.x * s.impulse + ball.vx * 0.25;
-              ball.vy = s.activeNormal.y * s.impulse + ball.vy * 0.25;
+              let dirX = s.activeNormal.x;
+              let dirY = s.activeNormal.y;
+              if (dirY > -0.66) {
+                dirY = -0.68;
+                const dLen = Math.hypot(dirX, dirY) || 1;
+                dirX /= dLen;
+                dirY /= dLen;
+              }
+              const jittered = this._applyBounceJitter(dirX, dirY, s.impulse);
+              const loopRes = this._registerBounceAndCheckLoop(
+                ball,
+                'slingshot',
+                s.id,
+                jittered.nx,
+                jittered.ny,
+                jittered.impulse
+              );
+              const tx = -loopRes.ny;
+              const ty = loopRes.nx;
+              const vt = loopRes.triggered ? 0 : (ball.vx * tx + ball.vy * ty) * 0.18;
+              ball.vx = loopRes.nx * loopRes.impulse + tx * vt;
+              ball.vy = loopRes.ny * loopRes.impulse + ty * vt;
               s.flash = 1;
               s.cooldown = 0.1;
               this._emit({
@@ -1363,6 +1878,7 @@ export class PinballPhysics {
         this._collideSegment(ball, dt.x1, dt.y1, dt.x2, dt.y2, 0.6, 0.02, () => {
           dt.down = true;
           dt.flash = 1;
+          this.chargeCenterPost(1);
           this._emit({
             type: 'drop_target',
             id: dt.id,
@@ -1397,6 +1913,9 @@ export class PinballPhysics {
           const wasLit = ro.lit;
           ro.lit = true;
           ro.flash = 1;
+          if (!wasLit) {
+            this.chargeCenterPost(1);
+          }
           this._emit({
             type: 'rollover',
             id: ro.id,
@@ -1478,6 +1997,9 @@ export class PinballPhysics {
             ball.anchorX = ball.x;
             ball.anchorY = ball.y;
             ball.stuckTime = 0;
+            ball.bandAnchorY = ball.y;
+            ball.bandStuckTime = 0;
+            ball.bounceHistory = [];
             this._emit({
               type: 'teleport',
               fromId: tp.id,
@@ -1507,6 +2029,9 @@ export class PinballPhysics {
           ball.anchorX = ball.x;
           ball.anchorY = ball.y;
           ball.stuckTime = 0;
+          ball.bandAnchorY = ball.y;
+          ball.bandStuckTime = 0;
+          ball.bounceHistory = [];
 
           if (sh.mode === 'quiz') {
             if (sh.quizCooldown > 0) {
@@ -1572,6 +2097,101 @@ export class PinballPhysics {
           }
           break;
         }
+      }
+
+      // Kamuoliukų užrakinimo kapsulės (Ball Lock)
+      for (const bl of this.ballLocks) {
+        if (
+          ball.layer !== bl.layer ||
+          ball.capturedBy ||
+          ball._lockedConsumed ||
+          bl.cooldown > 0 ||
+          bl.releaseQueue > 0
+        ) {
+          continue;
+        }
+        const dist = Math.hypot(ball.x - bl.x, ball.y - bl.y);
+        if (dist <= bl.radius * 0.9) {
+          bl.lockedCount += 1;
+          bl.flash = 1;
+          bl.cooldown = 0.85;
+          ball._lockedConsumed = true;
+          ball.capturedBy = bl.id;
+          ball.vx = 0;
+          ball.vy = 0;
+          if (bl.lockedCount < bl.maxLocks) {
+            this._emit({
+              type: 'ball_locked',
+              id: bl.id,
+              lockedCount: bl.lockedCount,
+              maxLocks: bl.maxLocks,
+              score: bl.scorePerLock,
+              x: bl.x,
+              y: bl.y,
+              ballId: ball.id
+            });
+            const otherActive = this.balls.some((b) => b !== ball && !b._lockedConsumed);
+            if (!otherActive) {
+              this.spawnBall();
+            }
+          } else {
+            bl.lockedCount = 0;
+            bl.releaseQueue = bl.maxLocks;
+            bl.releaseTimer = 0.05;
+            bl.cooldown = 1.6;
+            this._emit({
+              type: 'ball_lock_multiball',
+              id: bl.id,
+              count: bl.maxLocks,
+              score: bl.multiballBonus,
+              x: bl.x,
+              y: bl.y,
+              ballId: ball.id
+            });
+          }
+          break;
+        }
+      }
+
+      if (ball._lockedConsumed || ball.capturedBy) {
+        this._sanitizeBall(ball);
+        continue;
+      }
+
+      // Šoninės katapultos (Kickers)
+      for (const k of this.kickers) {
+        if (k.layer !== ball.layer || k.capturedBallId !== null || k.cooldown > 0) continue;
+        const dist = Math.hypot(ball.x - k.x, ball.y - k.y);
+        if (dist <= k.radius * 0.92) {
+          k.capturedBallId = ball.id;
+          k.timer = k.holdTime;
+          k.flash = 1;
+          ball.capturedBy = k.id;
+          ball.x = k.x;
+          ball.y = k.y;
+          ball.vx = 0;
+          ball.vy = 0;
+          ball.anchorX = ball.x;
+          ball.anchorY = ball.y;
+          ball.stuckTime = 0;
+          ball.bandAnchorY = ball.y;
+          ball.bandStuckTime = 0;
+          ball.bounceHistory = [];
+          this._emit({
+            type: 'kicker_capture',
+            id: k.id,
+            score: Math.round(k.score * 0.35),
+            x: k.x,
+            y: k.y,
+            ballId: ball.id
+          });
+          break;
+        }
+      }
+
+      if (ball.capturedBy) {
+        this._sanitizeBall(ball);
+        continue;
       }
 
       // Stalo Bosas
@@ -1700,6 +2320,7 @@ export class PinballPhysics {
               ball.layer = 1;
               ball.activeRampId = ramp.id;
               ball.rampGrace = 0.25;
+              ball.bounceHistory = [];
               ramp.flash = 1;
               this._emit({
                 type: 'ramp_enter',
@@ -1762,6 +2383,7 @@ export class PinballPhysics {
   step(rawDt) {
     const dt = clamp(Number(rawDt) || 0, 0, MAX_DT);
     if (dt <= 0) return [];
+    this.simTime += dt;
 
     if (this.hasPlunger && this.plunger.charging) {
       this.plunger.pull = clamp(this.plunger.pull + dt * 1.15, 0, 1);
@@ -1786,6 +2408,94 @@ export class PinballPhysics {
     }
     if (this.centerShield.flash > 0) {
       this.centerShield.flash = Math.max(0, this.centerShield.flash - dt * 4);
+    }
+    if (this.centerPost) {
+      const cp = this.centerPost;
+      if (cp.flash > 0) cp.flash = Math.max(0, cp.flash - dt * 4);
+      if (cp.hitCooldown > 0) cp.hitCooldown = Math.max(0, cp.hitCooldown - dt);
+      if (cp.active) {
+        cp.timeLeft = Math.max(0, cp.timeLeft - dt);
+        cp.rise = Math.min(1, cp.rise + dt * 8);
+        if (cp.timeLeft <= 0) {
+          cp.active = false;
+          this._emit({ type: 'center_post_down', id: cp.id, x: cp.x, y: cp.y });
+        }
+      } else {
+        cp.rise = Math.max(0, cp.rise - dt * 6);
+      }
+    }
+    for (const p of this.posts) {
+      if (p.flash > 0) p.flash = Math.max(0, p.flash - dt * 5);
+      if (p.cooldown > 0) p.cooldown = Math.max(0, p.cooldown - dt);
+    }
+    for (const cb of this.captiveBalls) {
+      if (cb.flash > 0) cb.flash = Math.max(0, cb.flash - dt * 4);
+      if (cb.bellFlash > 0) cb.bellFlash = Math.max(0, cb.bellFlash - dt * 3);
+      if (cb.hitCooldown > 0) cb.hitCooldown = Math.max(0, cb.hitCooldown - dt);
+      if (cb.bellCooldown > 0) cb.bellCooldown = Math.max(0, cb.bellCooldown - dt);
+    }
+    for (const mt of this.movingTargets) {
+      if (mt.flash > 0) mt.flash = Math.max(0, mt.flash - dt * 4);
+      if (mt.hitCooldown > 0) mt.hitCooldown = Math.max(0, mt.hitCooldown - dt);
+    }
+    for (const bl of this.ballLocks) {
+      if (bl.flash > 0) bl.flash = Math.max(0, bl.flash - dt * 3);
+      if (bl.cooldown > 0) bl.cooldown = Math.max(0, bl.cooldown - dt);
+      if (bl.releaseQueue > 0) {
+        bl.releaseTimer -= dt;
+        if (bl.releaseTimer <= 0) {
+          bl.releaseTimer = 0.28;
+          const idx = bl.maxLocks - bl.releaseQueue;
+          const spread = (idx - (bl.maxLocks - 1) * 0.5) * 0.18;
+          const ang = bl.ejectAngle + spread;
+          this.spawnBall(
+            bl.x + Math.cos(ang) * (bl.radius + 16),
+            bl.y + Math.sin(ang) * (bl.radius + 16),
+            {
+              vx: Math.cos(ang) * bl.ejectSpeed,
+              vy: Math.sin(ang) * bl.ejectSpeed,
+              layer: bl.layer
+            }
+          );
+          bl.releaseQueue -= 1;
+        }
+      }
+    }
+    for (const k of this.kickers) {
+      if (k.flash > 0) k.flash = Math.max(0, k.flash - dt * 4);
+      if (k.cooldown > 0) k.cooldown = Math.max(0, k.cooldown - dt);
+      if (k.capturedBallId !== null) {
+        k.timer -= dt;
+        if (k.timer <= 0) {
+          const ball = this.balls.find((b) => b.id === k.capturedBallId);
+          if (ball) {
+            const jitter = (Math.random() - 0.5) * ((8 * Math.PI) / 180);
+            const ang = k.ejectAngle + jitter;
+            ball.capturedBy = null;
+            ball.x = k.x + Math.cos(ang) * (k.radius + ball.r + 5);
+            ball.y = k.y + Math.sin(ang) * (k.radius + ball.r + 5);
+            ball.vx = Math.cos(ang) * k.ejectSpeed;
+            ball.vy = Math.sin(ang) * k.ejectSpeed;
+            ball.anchorX = ball.x;
+            ball.anchorY = ball.y;
+            ball.stuckTime = 0;
+            ball.bandAnchorY = ball.y;
+            ball.bandStuckTime = 0;
+            ball.bounceHistory = [];
+            this._emit({
+              type: 'kicker_fire',
+              id: k.id,
+              score: k.score,
+              ballId: ball.id,
+              x: k.x,
+              y: k.y
+            });
+          }
+          k.capturedBallId = null;
+          k.cooldown = 0.7;
+          k.flash = 1;
+        }
+      }
     }
     for (const b of this.bumpers) {
       if (b.flash > 0) b.flash = Math.max(0, b.flash - dt * 5);
@@ -1921,6 +2631,7 @@ export class PinballPhysics {
 
     const remainingBalls = [];
     for (const ball of this.balls) {
+      if (ball._lockedConsumed) continue;
       if (!ball.capturedBy) {
         const inLane = this.isBallInPlungerLane(ball);
         if (!inLane) {
@@ -1928,7 +2639,13 @@ export class PinballPhysics {
             ball.anchorX = ball.x;
             ball.anchorY = ball.y;
           }
+          if (!isFiniteNum(ball.bandAnchorY)) {
+            ball.bandAnchorY = ball.y;
+          }
           const moved = Math.hypot(ball.x - ball.anchorX, ball.y - ball.anchorY);
+          const centerX = this.hasPlunger ? 372 : this.width * 0.5;
+          const towardCenter = ball.x < centerX ? 1 : -1;
+
           if (moved > 12) {
             ball.anchorX = ball.x;
             ball.anchorY = ball.y;
@@ -1940,8 +2657,6 @@ export class PinballPhysics {
                 ball.layer = 0;
                 ball.activeRampId = null;
               }
-              const centerX = this.hasPlunger ? 372 : this.width * 0.5;
-              const towardCenter = ball.x < centerX ? 1 : -1;
               ball.x += towardCenter * 4;
               ball.y -= 4;
               ball.vx = towardCenter * Math.max(240, Math.abs(ball.vx) + 180);
@@ -1949,8 +2664,41 @@ export class PinballPhysics {
               ball.anchorX = ball.x;
               ball.anchorY = ball.y;
               ball.stuckTime = 0;
+              ball.bandAnchorY = ball.y;
+              ball.bandStuckTime = 0;
+              ball.bounceHistory = [];
               this._emit({
                 type: 'auto_unstuck',
+                reason: 'point_stuck',
+                ballId: ball.id,
+                x: ball.x,
+                y: ball.y
+              });
+            }
+          }
+
+          // Horizontalios juostos apsauga: jei per 3.5 s Y pasislenka <= 55 px
+          if (Math.abs(ball.y - ball.bandAnchorY) > 55) {
+            ball.bandAnchorY = ball.y;
+            ball.bandStuckTime = 0;
+          } else {
+            ball.bandStuckTime += dt;
+            if (ball.bandStuckTime >= 3.5) {
+              if (ball.layer === 1) {
+                ball.layer = 0;
+                ball.activeRampId = null;
+              }
+              ball.vx = towardCenter * Math.max(260, Math.abs(ball.vx) * 0.65 + 160);
+              ball.vy = Math.min(ball.vy - 360, -340);
+              ball.anchorX = ball.x;
+              ball.anchorY = ball.y;
+              ball.stuckTime = 0;
+              ball.bandAnchorY = ball.y;
+              ball.bandStuckTime = 0;
+              ball.bounceHistory = [];
+              this._emit({
+                type: 'auto_unstuck',
+                reason: 'horizontal_band',
                 ballId: ball.id,
                 x: ball.x,
                 y: ball.y
@@ -1961,6 +2709,9 @@ export class PinballPhysics {
           ball.anchorX = ball.x;
           ball.anchorY = ball.y;
           ball.stuckTime = 0;
+          ball.bandAnchorY = ball.y;
+          ball.bandStuckTime = 0;
+          ball.bounceHistory = [];
         }
 
         ball.trail.push({ x: ball.x, y: ball.y, layer: ball.layer });

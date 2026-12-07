@@ -250,6 +250,40 @@ export class PinballAudio {
     this._tone(240, 88, 0.28, 'sawtooth', 0.11);
   }
 
+  playCaptiveBell() {
+    if (!this._canPlay('cap_bell', 70)) return;
+    this._tone(1318.5, 1318.5, 0.22, 'sine', 0.18);
+    this._tone(1975.5, 1975.5, 0.18, 'triangle', 0.1, 0.015);
+  }
+
+  playBallLock(lockCount = 1) {
+    if (!this._canPlay('ball_lock', 120)) return;
+    const base = 340 + lockCount * 110;
+    this._tone(base, base * 1.4, 0.16, 'triangle', 0.14);
+    this._tone(base * 1.5, base * 2, 0.14, 'sine', 0.1, 0.05);
+  }
+
+  playKickerBlast() {
+    if (!this._canPlay('kicker', 100)) return;
+    this._noise(0.12, 950, 0.9, 0.2, 'bandpass');
+    this._tone(180, 560, 0.18, 'sawtooth', 0.15);
+  }
+
+  playCenterPost(up = true) {
+    if (!this._canPlay('cpost', 100)) return;
+    if (up) {
+      this._tone(280, 680, 0.14, 'triangle', 0.14);
+    } else {
+      this._tone(420, 190, 0.14, 'sine', 0.1);
+    }
+  }
+
+  playMovingTarget() {
+    if (!this._canPlay('mtarget', 60)) return;
+    this._tone(587, 880, 0.12, 'triangle', 0.13);
+    this._tone(880, 1174, 0.12, 'sine', 0.09, 0.04);
+  }
+
   // Suderinamumo metodai
   playRamp() {
     this.playRampWhoosh();

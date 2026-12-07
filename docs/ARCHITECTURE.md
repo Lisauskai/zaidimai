@@ -89,9 +89,9 @@ bosas.eu/
             ├── dmd.js          # LED taškinė švieslentė (Dot-Matrix Display)
             └── tables/         # Modulinis stalų katalogas
                 ├── registry.js # Stalų registras
-                ├── station.js  # 1 stalas: Antigravitacijos Stotis
+                ├── station.js  # 1 stalas: Kosminė Stotis
                 ├── workshop.js # 2 stalas: Bubių Išradėjo Dirbtuvės
-                └── cybercity.js# 3 stalas: Kvantinis Miestas
+                └── volcano.js  # 3 stalas: Ugnikalnio Lobių Sala
 ```
 
 > **Pastaba apie lokalius failus:** Failas `AGENTS.md` (išsaugotas tik lokaliame kompiuteryje) sąmoningai yra `.gitignore` sąraše ir į Git repozitoriją nekeliamas.
@@ -229,8 +229,8 @@ Kadangi `shared/edu-gate.js` viduje importuoja:
 **Visi žaidimai, `/admin/` ir šakninis `index.html` PRIVALO importuoti `/shared/*.js` su identišku `?v=20261207g` parametru.** Priešingu atveju žaidimas sukurs antrą `globalTaskPauseTracker` egzempliorių ir `BosasEduGate` nesustabdys taimerio. Jei keičiamas pats `shared/` failas, būtina **vienu metu** atnaujinti `?v=` tiek `shared/edu-gate.js` viduje, tiek visuose 5 žaidimuose, `/admin/` ir šakniniame `index.html`.
 
 ### Kitos `?v=` versijos projektuose
-- Visi `/shared/` moduliai ir visų 5 žaidimų bei `/admin/` pagrindiniai įėjimo taškai sinchronizuoti su `?v=20261207g` (išskyrus `games/pinbolas/index.html` → `style.css?v=20261207i` ir `main.js?v=20261207i`).
-- `games/pinbolas/` grafikos ir valdymo moduliai (`main.js`, `renderer.js`, `art.js`, `dmd.js`, `style.css`) naudoja `?v=20261207i`, fizikos ir stalų moduliai (`physics.js`, `camera.js`, `secret-rooms.js`, `tables/*.js`) naudoja `?v=20261207h`, `power-quiz.js` naudoja `?v=20261207g`, o likę vidiniai failai (`missions.js`, `powers.js`, `audio.js`) ir šakninis `style.css` naudoja `?v=20261207e`.
+- Visi `/shared/` moduliai ir visų 5 žaidimų bei `/admin/` pagrindiniai įėjimo taškai sinchronizuoti su `?v=20261207g` (išskyrus `games/pinbolas/index.html` → `style.css?v=20261207j`, `main.js?v=20261207j` ir `admin/index.html` → `admin.js?v=20261207j`).
+- `games/pinbolas/` atnaujinti moduliai (`main.js`, `renderer.js`, `art.js`, `dmd.js`, `physics.js`, `camera.js`, `missions.js`, `secret-rooms.js`, `audio.js`, `tables/*.js`, `style.css`) naudoja `?v=20261207j`, `power-quiz.js` naudoja `?v=20261207g`, o `powers.js` ir šakninis `style.css` naudoja `?v=20261207e`.
 - `games/gynyba/`: `balance.js`/`engine.js`/`renderer.js` naudoja `?v=20261121s`.
 - `games/logika/`: vidiniai galvosūkių moduliai naudoja `?v=20261113n`.
 - **Taisyklė keitimams:** keičiant bet kurio žaidimo vidinį JS ar CSS failą, būtina sinchroniškai pakelti to žaidimo failų `?v=` parametrą, kad GitHub Pages / Cloudflare CDN neliktų pasenusių naršyklės podėlio (*cache*) kopijų.
