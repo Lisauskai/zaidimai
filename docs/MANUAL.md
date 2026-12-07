@@ -257,44 +257,32 @@ Paleidžiama įkritus į šviečiančią **⚡ Galių Viktorinos** angą (po to 
 
 ## 6. 🎓 Klausimynų ir sunkumo matrica
 
-### 6.1. Bendrasis portalo užduočių bankas (`shared/edu-bank.js`)
-Kiekviename užduočių rinkinyje automatiškai palaikoma proporcija **~80 % matematika (`mathRatio: 0.8`) ir ~20 % bendraloginiai / pasaulio pažinimo klausimai**. Dauguma uždavinių turi dinamiškas **SVG iliustracijas** (laikrodis, banknotai/monetos, figūros, svarstyklės, stačiakampis, trupmenos pyragas, kompasas).
+### 6.1. Bendrasis 1–4 klasių užduočių bankas (`shared/edu-bank.js` + `shared/profile-config.js`)
+Vaiko aktyvi klasė (`1`–`4`) nustatoma modulyje `shared/profile-config.js` (numatyta: **Linas = 1 kl.**, **Lukas = 3 kl.**; bet kada perjungiama slaptame `/admin/` pultelyje). Kiekvienoje klasėje palaikoma proporcija **~70 % matematika ir logika (`math`, `logic`) ir ~30 % ekonomika, lietuvių kalba, gamta ir mokslas (`economics`, `lithuanian`, `science`)**, su nesikartojimo varikliu (ne daugiau kaip 2 to paties formato ar dalyko uždaviniai iš eilės) ir **11 aukšto kontrasto SVG vizualizacijų**.
 
-#### 🟢 Linas — 1 klasė (13 kategorijų)
+#### 5 interaktyvūs užduočių formatai (`shared/edu-gate.js`)
+1. **`choice`** — 2×2 kortelės su raidėmis `A`/`B`/`C`/`D`.
+2. **`number`** — švytintis įvedimo langas su integruota skaičių klaviatūra (`0–9`, `⌫`) ir fizinės klaviatūros palaikymu.
+3. **`compare`** — kairė ir dešinė reiškinių kortelės su mygtukais `<`, `=`, `>`.
+4. **`truefalse`** — dvi ryškios kortelės `✅ TIESA` / `❌ MELAS`.
+5. **`letter`** — išskirtas žodis su trūkstamos raidės langeliu ir raidžių kaladėlėmis (su griežta lietuviškų nosinių ir ilgųjų raidžių patikra).
 
-| Domenas | ID | Tema | Sunkumas ir pavyzdžiai |
-|:---|:---|:---|:---|
-| 📐 Matematika (80 %) | `clock` | **Laikrodis** | Valandos ir pusvalandžiai ant analoginio ciferblato (pvz., *Kiek rodo laikrodis: 3 val. ar pusė keturių?*) |
-| 📐 Matematika | `money` | **Eurai ir grąža** | Monetų ir banknotų skaičiavimas, grąža iki 20 € (*Prekė kainuoja 16 €, sumokėjai 20 € – kiek grąžos?*) |
-| 📐 Matematika | `inequality` | **Nelygybės** | Krokodilo ženklai `<`, `>`, `=` lyginant skaičius ir paprastus reiškinius iki 20 |
-| 📐 Matematika | `missing` | **Trūkstamas skaičius** | Nežinomas dėmuo ar atėminys (`? + 5 = 12`, `14 - ? = 6`) |
-| 📐 Matematika | `sequence` | **Skaičių sekos** | Didėjančios ir mažėjančios sekos kas 1, 2, 3 (`11, 8, 5, ?`) |
-| 📐 Matematika | `geometry` | **Geometrija** | Trikampio, kvadrato, stačiakampio, skritulio pažinimas, kampų skaičiavimas (SVG) |
-| 📐 Matematika | `double_half_scale` | **Dvigubai, pusė ir svarstyklės** | Skaičių padvigubinimas/pusė, vizualinės svarstyklės pusiausvyrai |
-| 📐 Matematika | `word_problem` | **Tekstinis uždavinys** | 1 veiksmo trumpi žodiniai uždaviniai su obuoliais, paukščiais, balionais |
-| 📐 Matematika | `calendar` | **Kalendorius ir laikas** | Savaitės dienos, mėnesių tvarka, metų laikai |
-| 🌍 Bendrieji (20 %) | `verbal_logic` | **Žodinė logika** | Kas netinka eilėje, priešingi žodžiai (antonimai), mįslės |
-| 🌍 Bendrieji | `nature` | **Gamta ir aplinka** | Gyvūnai, paukščiai, augalai, metų laikų požymiai Lietuvoje |
-| 🌍 Bendrieji | `safety` | **Saugumas ir kasdienybė** | Šviesoforo spalvos, saugus elgesys namuose ir gatvėje |
-| 🌍 Bendrieji | `music_english` | **Muzika ir anglų k.** | Pagrindiniai anglų k. žodžiai (spalvos, gyvūnai, skaičiai) ir muzikos instrumentai |
+#### 1–4 klasių temų aprėptis
 
-#### 🔵 Lukas — 3 klasė (13 kategorijų)
+| Klasė | Matematika ir logika (~70 %) | Ekonomika, lietuvių kalba ir gamta (~30 %) |
+|:---:|:---|:---|
+| **1 kl.** | Sudėtis ir atimtis per dešimtį iki 20 (su skaičių tiese), dešimtys/vienetai, lyginis/nelyginis, palyginimai `< = >`, laikrodis (val./pusval.), svarstyklės, figūros, skaičių sekos ir „kas netinka“. | Eurų monetos ir banknotai, 2 prekių kaina, grąža iš 10/20 €, kas brangiau/pigiau, poreikis vs. noras; trūkstamos raidės (`letter`), skiemenys, antonimai, `. ? !`; gamta, magnetas, skęsta/plūduriuoja, 112. |
+| **2 kl.** | Sudėtis ir atimtis iki 100, pradinė daugyba (2–5), palyginimai iki 100, laikrodis kas 15 min., ilgio vienetai, sekos. | Pirkinių suma, grąža iš 20/50 €, taupymas; 2 kl. rašyba (`e/ė`, `ie`, `u/ū`, `-ynas`); vandens būsenos ir augalų dalys. |
+| **3 kl.** | Daugyba/dalyba iki 100, dalyba su liekana, skliaustai, triženkliai iki 1000, vienetai (`km/m`), perimetras/plotas (SVG), trupmenos (SVG), **stulpelinė diagrama (SVG)**, 24 val. laikrodis, kompasas (SVG). | Pirkinių krepšelis su nuolaida, **vieneto kainos palyginimas** (pakuotė vs. 1 vnt.), taupymo planas pagal savaites; **26+ nosinių (`ą, ę, į, ų`) ir ilgųjų (`ė, y, ū`) raidžių žodžiai**, kalbos dalys; Saulės sistema, laidininkai/izoliatoriai, fotosintezė, Lietuvos upės/miestai, skaitmeninis saugumas. |
+| **4 kl.** | Skaičiai iki 10 000, daugyba iš dviženklio, procentų įvadas (`50 % / 25 %`), palyginimai, diagramos, augančių žingsnių sekos. | Procentinės nuolaidos (`50 % / 25 %`), atsakingas šeimos biudžetas; 4 kl. rašybos taisyklės (`ąžuolas`, `sąmonė`, `išgręžti`); atsinaujinanti energija, šviesa vs. garsas, Europos geografija. |
 
-| Domenas | ID | Tema | Sunkumas ir pavyzdžiai |
-|:---|:---|:---|:---|
-| 📐 Matematika (80 %) | `clock_time` | **Laikrodis ir laikas** | Tikslios minutės, popietinis laikas (24 val. formatas), trukmės skaičiavimas (SVG) |
-| 📐 Matematika | `units` | **Matavimo vienetai** | `mm`, `cm`, `dm`, `m`, `km`, `g`, `kg`, `l` vertimai ir palyginimai |
-| 📐 Matematika | `perimeter_area` | **Perimetras ir plotas** | Stačiakampio ir kvadrato perimetras `P` ir plotas `S` su brėžiniu (SVG) |
-| 📐 Matematika | `fractions` | **Trupmenos** | Nuspalvintos dalies atpažinimas skritulyje (`3/4`, `2/5`) ir dalies radimas (SVG) |
-| 📐 Matematika | `order_of_ops` | **Veiksmų tvarka** | Daugyba/dalyba prieš sudėtį/atimtį, skliausteliai (`9 × 6 + 17 = ?`) |
-| 📐 Matematika | `division_remainder` | **Dalyba su liekana** | Dalyba su liekana (`37 ÷ 7` → liekana `2`) ir dalumo požymiai |
-| 📐 Matematika | `sequences_equations` | **Sekos ir lygtys** | Sudėtingesnės sekos, lygtys su nežinomu dauginamuoju/dalikliu |
-| 📐 Matematika | `word_problem_2step` | **Dviejų veiksmų uždavinys** | Kasdieniai tekstiniai uždaviniai, reikalaujantys 2 nuoseklių veiksmų |
-| 📐 Matematika | `compass` | **Kompasas ir kryptys** | Šiaurė, Pietūs, Rytai, Vakarai ir tarpinės kryptys (`ŠR`, `PV`) su SVG kompasu |
-| 🌍 Bendrieji (20 %) | `deduction_analogies` | **Logika ir analogijos** | Žodžių sąsajos (*Žiema : šalta = vasara : ?*), loginė dedukcija |
-| 🌍 Bendrieji | `geography_nature` | **Lietuva, geografija ir gamta** | Lietuvos upės, miestai, žemynai, gamtos dėsniai |
-| 🌍 Bendrieji | `music_english_3` | **Muzika ir anglų k.** | Angliškos frazės (*How old are you?*), natos, instrumentų šeimos |
-| 🌍 Bendrieji | `digital_safety` | **Skaitmeninis saugumas ir sveikata** | Slaptažodžių sauga, elgesys internete, sveikos gyvensenos įpročiai |
+---
+
+## 7. 🛡️ Slaptasis tėčio valdymo pultelis (`/admin/`)
+
+Adresu `https://bosas.eu/admin/` (nuorodos iš portalo nėra, kad nematytų vaikai) pasiekiamas slaptažodžiu apsaugotas tėčio pultelis:
+- **Prisijungimas:** vartotojas `tomas`, pirmą kartą susikuriamas slaptažodis (saugoma tik su druska maišyta SHA-256 maiša `bosas_admin_auth_v1`).
+- **6 skiltys:** `🎮 Žaidimų žinynas`, `📊 Statistika ir klaidos` (KPI, tikslumas pagal dalyką, Top 5 silpniausios temos, 80 paskutinių klaidų žurnalas iš `bosas_edu_stats_v1`), `🧠 Klausimynai` (gyvas 1–4 kl., 5 dalykų ir 5 formatų tikrintuvas), `⏱️ Įrenginio kontrolė` (taimerio keitimas, skolos nuėmimas, **vaiko klasės perjungimas 1–4 kl.** ir JSON atsarginės kopijos eksportas/importas), `📖 Dokumentacija` (`MANUAL.md` ir `ARCHITECTURE.md`), `🛠️ Atkūrimas` (`RESTORE.md`).
 
 ### 6.2. Žaidimų vidinės viktorinos
 - **Skaičių Karalystė (`games/math-rpg/js/mathEngine.js`):** „Shuffle Bag“ su 28 šablonais 1 klasei ir 28 šablonais 3 klasei (įtraukiant romėniškus skaitmenis, apvalinimą, magiškus kvadratus 3 kl.).

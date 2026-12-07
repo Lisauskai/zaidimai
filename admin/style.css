@@ -1055,7 +1055,199 @@ code {
   color: var(--text-muted);
 }
 
+/* SKILTIS: Statistika ir klaidos */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.kpi-card {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kpi-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.kpi-value {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #ffffff;
+}
+.kpi-value.is-good { color: #34d399; }
+.kpi-value.is-warn { color: #fbbf24; }
+.kpi-value.is-bad { color: #fb7185; }
+.kpi-sub {
+  font-size: 0.86rem;
+  color: var(--text-soft);
+}
+
+.stats-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.subject-bars-list,
+.weak-topics-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.subject-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.subject-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.subject-bar-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+.subject-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+.subject-bar-fill.is-good { background: linear-gradient(90deg, #10b981, #34d399); }
+.subject-bar-fill.is-warn { background: linear-gradient(90deg, #d97706, #fbbf24); }
+.subject-bar-fill.is-bad { background: linear-gradient(90deg, #e11d48, #fb7185); }
+.subject-bar-fill.is-empty { background: rgba(148, 163, 184, 0.3); }
+
+.weak-topic-row {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(7, 13, 30, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.92rem;
+}
+
+.mistakes-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.mistakes-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.mistakes-filters .select-input {
+  width: auto;
+  min-width: 185px;
+}
+
+.mistakes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mistake-card {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(7, 13, 30, 0.76);
+  border: 1px solid rgba(251, 113, 133, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.mistake-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mistake-prompt {
+  font-weight: 600;
+  color: #ffffff;
+  white-space: pre-line;
+}
+.mistake-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ans-pill {
+  padding: 5px 11px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.ans-pill.is-wrong {
+  background: rgba(244, 63, 94, 0.2);
+  border: 1px solid rgba(251, 113, 133, 0.55);
+  color: #fecdd3;
+}
+.ans-pill.is-correct {
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  color: #a7f3d0;
+}
+
+/* Klasių perjungiklis įrenginio kontrolėje */
+.grade-switcher-box {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(7, 13, 30, 0.65);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.grade-pills {
+  display: flex;
+  gap: 6px;
+}
+.grade-pill-btn {
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 48, 0.72);
+  color: var(--text-soft);
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.grade-pill-btn.is-active {
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  border-color: rgba(125, 211, 252, 0.6);
+  color: #ffffff;
+}
+
 @media (max-width: 960px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stats-two-col,
   .docs-layout {
     grid-template-columns: 1fr;
   }

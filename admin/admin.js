@@ -2,6 +2,9 @@
 import {
   PROFILES,
   CATEGORIES,
+  SUBJECTS,
+  INPUT_TYPES,
+  GRADES,
   generateTaskBatch,
   renderTaskVisual
 } from '../shared/edu-bank.js?v=20261207g';
@@ -20,16 +23,29 @@ import {
   getDebtSummary
 } from '../shared/edu-gate.js?v=20261207g';
 import {
+  PROFILE_GRADES_KEY,
+  getGrade,
+  setGrade
+} from '../shared/profile-config.js?v=20261207g';
+import {
+  STATS_STORAGE_KEY,
+  getStats,
+  getWeakestTopics,
+  clearStats
+} from '../shared/edu-stats.js?v=20261207g';
+import {
   generatePowerQuizQuestion
 } from '../games/pinbolas/js/power-quiz.js?v=20261207g';
 
 const ADMIN_AUTH_KEY = 'bosas_admin_auth_v1';
 const ADMIN_SESSION_KEY = 'bosas_admin_session_v1';
 const ADMIN_USERNAME = 'tomas';
-const DOC_CACHE_VER = '20261207f';
+const DOC_CACHE_VER = '20261207g';
 
 const BACKUP_EXACT_KEYS = new Set([
   'bosas_edu_debt_v1',
+  STATS_STORAGE_KEY,
+  PROFILE_GRADES_KEY,
   'skaiciu_karalyste_save_linas_v2',
   'skaiciu_karalyste_save_lukas_v2',
   'skaiciu_karalyste_meta_v2',
@@ -378,8 +394,12 @@ const RESTORE_CHECKLIST_ITEMS = [
 const state = {
   activeTab: 'games',
   activeGameId: 'math-rpg',
-  quizProfile: 'linas',
-  quizCategory: 'all',
+  statsProfile: 'linas',
+  mistakesSubject: 'all',
+  mistakesGame: 'all',
+  quizGrade: 1,
+  quizSubject: 'all',
+  quizFormat: 'all',
   activeDoc: 'manual',
   docsCache: {},
   checklistDone: new Set()
@@ -586,6 +606,7 @@ function switchTab(tabId) {
     panel.classList.toggle('hidden', panel.id !== `panel-${tabId}`);
   });
 
+  if (tabId === 'stats') renderStatsTab();
   if (tabId === 'device') renderDeviceTab();
   if (tabId === 'docs') ensureDocsLoaded();
   if (tabId === 'restore') ensureRestoreLoaded();
@@ -671,70 +692,264 @@ function renderSelectedGame() {
   `;
 }
 
-// ==================== SKILTIS 2: KLAUSIMYNAI IR EDU-BANK ====================
-function populateCategorySelect() {
-  const select = document.getElementById('quiz-category-select');
-  const cats = CATEGORIES[state.quizProfile] || [];
-  const mathCats = cats.filter((c) => c.domain === 'math');
-  const genCats = cats.filter((c) => c.domain === 'general');
+// ==================== SKILTIS 2: STATISTIKA IR KLAIDOS ====================
+const SUBJECT_UI = Object.freeze({
+  math: { icon: '📐', label: 'Matematika' },
+  economics: { icon: '💰', label: 'Ekonomika ir finansai' },
+  lithuanian: { icon: '✍️', label: 'Lietuvių kalba' },
+  science: { icon: '🌿', label: 'Gamta ir mokslas' },
+  logic: { icon: '🧩', label: 'Logika' }
+});
 
-  select.innerHTML = `
-    <option value="all">Visos kategorijos (numatytoji 80 % / 20 % proporcija)</option>
-    <option value="domain:math">Tik matematika (${mathCats.length} temos — ~80 %)</option>
-    <option value="domain:general">Tik bendraloginiai ir gamta (${genCats.length} temos — ~20 %)</option>
-    <optgroup label="Matematikos temos">
-      ${mathCats.map((c) => `<option value="cat:${escapeHtml(c.id)}">📐 ${escapeHtml(c.topicLabel)}</option>`).join('')}
-    </optgroup>
-    <optgroup label="Bendrieji klausimai">
-      ${genCats.map((c) => `<option value="cat:${escapeHtml(c.id)}">🌍 ${escapeHtml(c.topicLabel)}</option>`).join('')}
-    </optgroup>
-  `;
-  state.quizCategory = 'all';
-  select.value = 'all';
+const GAME_LABELS = Object.freeze({
+  'math-rpg': '⚔️ Skaičių Karalystė',
+  lenktynes: '🏎️ Bulių Lenktynės',
+  logika: '🧪 Proto Laboratorija',
+  gynyba: '🏰 Bubių Tvirtovė',
+  pinbolas: '⚡ Pinbolas',
+  portal: '🌐 Portalas',
+  admin: '🛡️ Admin'
+});
+
+function accuracyTone(pct) {
+  if (pct >= 80) return 'is-good';
+  if (pct >= 60) return 'is-warn';
+  return 'is-bad';
 }
 
+function getLocalDateKeyOffset(daysAgo = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function renderStatsTab() {
+  const profile = state.statsProfile;
+  const stats = getStats(profile);
+  const overallPct = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : null;
+
+  const todayKey = getLocalDateKeyOffset(0);
+  const todayCount = Number(stats.daily?.[todayKey]?.total || 0);
+  let last7Count = 0;
+  for (let i = 0; i < 7; i += 1) {
+    const k = getLocalDateKeyOffset(i);
+    last7Count += Number(stats.daily?.[k]?.total || 0);
+  }
+
+  // 1. KPI kortelės
+  document.getElementById('stats-kpi-grid').innerHTML = `
+    <div class="glass-card kpi-card">
+      <div class="kpi-label">Iš viso uždavinių</div>
+      <div class="kpi-value">${stats.total}</div>
+      <div class="kpi-sub">✅ Teisingai: ${stats.correct} • ❌ Klaidos: ${stats.wrong}</div>
+    </div>
+    <div class="glass-card kpi-card">
+      <div class="kpi-label">Bendras tikslumas</div>
+      <div class="kpi-value ${overallPct !== null ? accuracyTone(overallPct) : ''}">
+        ${overallPct !== null ? `${overallPct} %` : '—'}
+      </div>
+      <div class="kpi-sub">Žalia ≥80 %, geltona 60–79 %, raudona &lt;60 %</div>
+    </div>
+    <div class="glass-card kpi-card">
+      <div class="kpi-label">Ilgiausia serija</div>
+      <div class="kpi-value is-good">🔥 ${stats.bestStreak}</div>
+      <div class="kpi-sub">Dabartinė serija: ${stats.currentStreak} iš eilės</div>
+    </div>
+    <div class="glass-card kpi-card">
+      <div class="kpi-label">Šiandien / 7 dienos</div>
+      <div class="kpi-value">${todayCount} / ${last7Count}</div>
+      <div class="kpi-sub">Šiandien (${todayKey}) / per savaitę</div>
+    </div>
+  `;
+
+  // 2. Tikslumo juostos pagal dalykus
+  document.getElementById('stats-subject-bars').innerHTML = Object.entries(SUBJECT_UI)
+    .map(([subKey, meta]) => {
+      const s = stats.bySubject?.[subKey] || { total: 0, correct: 0, wrong: 0 };
+      const pct = s.total > 0 ? Math.round((s.correct / s.total) * 100) : null;
+      const tone = pct !== null ? accuracyTone(pct) : 'is-empty';
+      return `
+        <div class="subject-bar-row">
+          <div class="subject-bar-head">
+            <span>${meta.icon} ${escapeHtml(meta.label)}</span>
+            <span>
+              ${pct !== null ? `<strong>${pct} %</strong> (${s.correct}/${s.total})` : '<span class="muted-note">Dar nėra duomenų</span>'}
+            </span>
+          </div>
+          <div class="subject-bar-track">
+            <div class="subject-bar-fill ${tone}" style="width: ${pct !== null ? pct : 0}%"></div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  // 3. Top 5 silpniausios temos
+  const weakest = getWeakestTopics(profile, 5);
+  const weakEl = document.getElementById('stats-weak-topics');
+  if (weakest.length === 0) {
+    weakEl.innerHTML = '<p class="muted-note">Kol kas nėra užfiksuotų klaidų – puiku! 🎉</p>';
+  } else {
+    weakEl.innerHTML = weakest
+      .map((item) => {
+        const pct = Math.round((item.correct / item.total) * 100);
+        const subMeta = SUBJECT_UI[item.subject] || { icon: '📘', label: item.subject };
+        return `
+          <div class="weak-topic-row">
+            <div>
+              <strong>${subMeta.icon} ${escapeHtml(item.topicLabel)}</strong>
+              <div class="muted-note">Teisingai: ${item.correct}/${item.total} • Klaidų: ${item.wrong}</div>
+            </div>
+            <span class="badge-pill ${pct < 60 ? 'is-amber' : 'is-violet'}">${pct} % tikslumas</span>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  // 4. Klaidų žurnalas su filtrais
+  const subFilter = state.mistakesSubject;
+  const gameFilter = state.mistakesGame;
+  const filteredMistakes = (stats.recentMistakes || []).filter((m) => {
+    if (subFilter !== 'all' && m.subject !== subFilter) return false;
+    if (gameFilter !== 'all' && m.gameId !== gameFilter) return false;
+    return true;
+  });
+
+  const listEl = document.getElementById('stats-mistakes-list');
+  if (filteredMistakes.length === 0) {
+    listEl.innerHTML = '<p class="muted-note">Pagal pasirinktus filtrus klaidų nerasta.</p>';
+    return;
+  }
+
+  listEl.innerHTML = filteredMistakes
+    .map((m) => {
+      const dt = m.ts ? new Date(m.ts).toLocaleString('lt-LT') : '';
+      const subMeta = SUBJECT_UI[m.subject] || { icon: '📘', label: m.subject };
+      const gameName = GAME_LABELS[m.gameId] || m.gameId;
+      return `
+        <article class="mistake-card">
+          <div class="mistake-meta">
+            <span class="badge-pill is-cyan">${escapeHtml(dt)}</span>
+            <span class="badge-pill is-violet">${escapeHtml(gameName)}</span>
+            <span class="badge-pill is-amber">${m.grade} kl. • ${subMeta.icon} ${escapeHtml(m.topicLabel)}</span>
+          </div>
+          <div class="mistake-prompt">${escapeHtml(m.prompt)}</div>
+          <div class="mistake-answers">
+            <span class="ans-pill is-wrong">❌ Vaiko atsakymas: ${escapeHtml(m.userAnswer || '—')}</span>
+            <span class="ans-pill is-correct">✅ Teisingas atsakymas: ${escapeHtml(m.correctAnswer)}</span>
+          </div>
+          ${m.explanation ? `<div class="quiz-explanation">💡 ${escapeHtml(m.explanation)}</div>` : ''}
+        </article>
+      `;
+    })
+    .join('');
+}
+
+function initStatsTab() {
+  document.querySelectorAll('#stats-profile-switch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.statsProfile = btn.dataset.profile;
+      document.querySelectorAll('#stats-profile-switch .seg-btn').forEach((b) => {
+        b.classList.toggle('is-active', b === btn);
+      });
+      renderStatsTab();
+    });
+  });
+
+  document.getElementById('mistakes-subject-filter').addEventListener('change', (e) => {
+    state.mistakesSubject = e.target.value;
+    renderStatsTab();
+  });
+
+  document.getElementById('mistakes-game-filter').addEventListener('change', (e) => {
+    state.mistakesGame = e.target.value;
+    renderStatsTab();
+  });
+
+  document.getElementById('btn-refresh-stats').addEventListener('click', renderStatsTab);
+
+  document.getElementById('btn-clear-stats').addEventListener('click', () => {
+    const label = state.statsProfile === 'linas' ? 'Linas' : 'Lukas';
+    if (window.confirm(`Ar tikrai išvalyti visą „${label}“ mokymosi statistiką ir klaidų žurnalą šiame įrenginyje?`)) {
+      clearStats(state.statsProfile);
+      renderStatsTab();
+    }
+  });
+}
+
+// ==================== SKILTIS 3: KLAUSIMYNAI IR EDU-BANK (1–4 KL.) ====================
+const GRADE_CURRICULUM_SUMMARY = {
+  1: {
+    title: '1 klasė — įpusėję mokslo metai',
+    rows: [
+      ['📐 Matematika', 'Sudėtis ir atimtis per dešimtį iki 20 (su skaičių tiese), dešimtys ir vienetai, lyginis/nelyginis, palyginimai (< = >), laikrodis (val./pusval.), svarstyklės, figūros.'],
+      ['💰 Mini ekonomika', 'Eurų monetos ir banknotai, 2 prekių suma, grąža iš 10 € / 20 €, kas brangiau/pigiau, poreikis vs. noras.'],
+      ['✍️ Lietuvių kalba', 'Trūkstamos raidės žodžiuose (letter), skiemenų skaičius (number), antonimai, sakinio pabaigos ženklas (. ? !).'],
+      ['🌿 Gamta ir logika', 'Metų laikai, miško gyvūnai, skęsta/plūduriuoja, magnetas, pagalba 112, skaičių sekos ir „kas netinka“.']
+    ]
+  },
+  2: {
+    title: '2 klasė — sudėtis iki 100 ir daugybos pradmenys',
+    rows: [
+      ['📐 Matematika', 'Sudėtis ir atimtis iki 100 su perėjimu per dešimtį, pradinė daugyba iš 2–5, palyginimai iki 100, laikrodžio ketvirčiai (15 min.), ilgio vienetai.'],
+      ['💰 Ekonomika', 'Pirkinių suma ir grąža iš 20 € / 50 €, kišenpinigių taupymas.'],
+      ['✍️ Lietuvių kalba', '2 kl. žodžių rašyba (e/ė, ie, u/ū, -ynas) su trūkstamų raidžių kaladėlėmis.'],
+      ['🌿 Gamta ir logika', 'Vandens būsenos, augalų dalys, skaičių sekos ir dėsniai.']
+    ]
+  },
+  3: {
+    title: '3 klasė — įpusėję mokslo metai',
+    rows: [
+      ['📐 Matematika', 'Daugyba/dalyba iki 100, dalyba su liekana, veiksmai su skliaustais, triženkliai iki 1000, vienetai (km/m), perimetras/plotas (SVG), trupmenos (SVG), stulpelinė diagrama (SVG), 24 val. laikrodis.'],
+      ['💰 Ekonomika', 'Pirkinių krepšelis su nuolaida, vieneto kainos palyginimas (pakuotė vs. 1 vnt.), taupymo planas pagal savaites, grąža.'],
+      ['✍️ Lietuvių kalba', '26+ tikri 3 kl. nosinių (ą, ę, į, ų) ir ilgųjų raidžių (ė, y, ū) žodžiai su taisyklėmis, kalbos dalys (daiktavardis/veiksmažodis/būdvardis).'],
+      ['🌿 Gamta ir logika', 'Saulės sistemos planetos, laidininkai/izoliatoriai, fotosintezė, vandens apytaka, Lietuvos geografija, skaitmeninis saugumas, kompasas (SVG), sekos.']
+    ]
+  },
+  4: {
+    title: '4 klasė — pažengęs lygis',
+    rows: [
+      ['📐 Matematika', 'Veiksmai iki 10 000, daugyba iš dviženklio, trupmenos, procentų įvadas (50 % / 25 %), reiškiniai (< = >), diagramos (SVG).'],
+      ['💰 Ekonomika', 'Procentinės nuolaidos (50 % / 25 %), šeimos biudžeto pagrindai ir sąmoningas taupymas.'],
+      ['✍️ Lietuvių kalba', '4 kl. nosinės ir šaknies rašybos taisyklės (ąžuolas, sąmonė, išgręžti, būdvardis).'],
+      ['🌿 Gamta ir logika', 'Atsinaujinanti energija, šviesa vs. garsas, žmogaus organai, Europos geografija, sudėtingesnės sekos.']
+    ]
+  }
+};
+
 function renderCoverageTable() {
-  const prof = PROFILES[state.quizProfile];
-  const cats = CATEGORIES[state.quizProfile] || [];
-  const descMap = CATEGORY_DESCRIPTIONS[state.quizProfile] || {};
-  const mathCount = cats.filter((c) => c.domain === 'math').length;
-  const genCount = cats.filter((c) => c.domain === 'general').length;
+  const info = GRADE_CURRICULUM_SUMMARY[state.quizGrade] || GRADE_CURRICULUM_SUMMARY[1];
 
   document.getElementById('quiz-coverage-table').innerHTML = `
     <div class="coverage-head">
       <div>
-        <h3>${escapeHtml(prof.label)} — temų ir sunkumo matrica</h3>
-        <span class="muted-note">Kiekviename vartų rinkinyje: ${Math.round(prof.mathRatio * 100)} % matematikos (${mathCount} temos) ir ${Math.round((1 - prof.mathRatio) * 100)} % bendrųjų klausimų (${genCount} temos).</span>
+        <h3>${escapeHtml(info.title)}</h3>
+        <span class="muted-note">Tikslinė proporcija: ~70 % matematika ir logika, ~30 % ekonomika, lietuvių k., gamta • 5 interaktyvūs formatai.</span>
       </div>
       <div class="meta-badges">
-        <span class="badge-pill is-cyan">80 % Matematika</span>
-        <span class="badge-pill is-violet">20 % Bendraloginiai</span>
-        <span class="badge-pill is-emerald">Iš viso: ${cats.length} kategorijų</span>
+        <span class="badge-pill is-cyan">5 Formatai: ${INPUT_TYPES.join(', ')}</span>
+        <span class="badge-pill is-emerald">Nesikartojantys ≤2 iš eilės</span>
       </div>
     </div>
     <div class="table-scroll">
       <table class="admin-table">
         <thead>
           <tr>
-            <th>Domenas</th>
-            <th>Kategorijos ID</th>
-            <th>Tema</th>
-            <th>Turinys ir sunkumo lygis</th>
+            <th>Dalykas</th>
+            <th>1–4 kl. programos aprėptis ir šablonai</th>
           </tr>
         </thead>
         <tbody>
-          ${cats
+          ${info.rows
             .map(
-              (c) => `
+              ([sub, desc]) => `
                 <tr>
-                  <td>
-                    <span class="badge-pill ${c.domain === 'math' ? 'is-cyan' : 'is-violet'}">
-                      ${c.domain === 'math' ? '📐 Matematika' : '🌍 Bendrieji'}
-                    </span>
-                  </td>
-                  <td><code>${escapeHtml(c.id)}</code></td>
-                  <td><strong>${escapeHtml(c.topicLabel)}</strong></td>
-                  <td>${escapeHtml(descMap[c.id] || '')}</td>
+                  <td><strong>${escapeHtml(sub)}</strong></td>
+                  <td>${escapeHtml(desc)}</td>
                 </tr>
               `
             )
@@ -746,26 +961,31 @@ function renderCoverageTable() {
 }
 
 function generateAndRenderEduBankSamples() {
-  const filterVal = state.quizCategory;
   const options = {};
-  if (filterVal.startsWith('domain:')) {
-    options.domain = filterVal.slice('domain:'.length);
-  } else if (filterVal.startsWith('cat:')) {
-    options.category = filterVal.slice('cat:'.length);
-  }
+  if (state.quizSubject !== 'all') options.subject = state.quizSubject;
+  if (state.quizFormat !== 'all') options.inputType = state.quizFormat;
 
-  const tasks = generateTaskBatch(state.quizProfile, 10, options);
+  const tasks = generateTaskBatch(state.quizGrade, 10, options);
   const metaEl = document.getElementById('quiz-preview-meta');
   const grid = document.getElementById('quiz-preview-grid');
 
-  metaEl.textContent = `Sugeneruota ${tasks.length} gyvų uždavinių iš shared/edu-bank.js (${PROFILES[state.quizProfile].label})`;
+  metaEl.textContent = `Sugeneruota ${tasks.length} gyvų uždavinių (${state.quizGrade} klasė) iš shared/edu-bank.js`;
   metaEl.classList.remove('hidden');
   grid.innerHTML = '';
+
+  const formatLabels = {
+    choice: '🔘 choice',
+    number: '🔢 number',
+    compare: '⚖️ compare',
+    truefalse: '✅ truefalse',
+    letter: '🔤 letter'
+  };
 
   tasks.forEach((task, idx) => {
     const card = document.createElement('article');
     card.className = 'glass-card quiz-card';
 
+    const subMeta = SUBJECT_UI[task.subject] || { icon: '📘', label: task.subject };
     const optsHtml = (task.options || [])
       .map((opt, oIdx) => {
         const isCorrect = oIdx === task.correctIndex;
@@ -779,14 +999,13 @@ function generateAndRenderEduBankSamples() {
 
     card.innerHTML = `
       <div class="quiz-card-top">
-        <span class="badge-pill is-cyan">#${idx + 1} • ${escapeHtml(task.topicLabel)}</span>
-        <span class="badge-pill ${task.domain === 'math' ? 'is-emerald' : 'is-violet'}">
-          ${task.domain === 'math' ? 'Matematika' : 'Bendrieji'} • <code>${escapeHtml(task.category)}</code>
-        </span>
+        <span class="badge-pill is-cyan">#${idx + 1} • ${subMeta.icon} ${escapeHtml(task.topicLabel)}</span>
+        <span class="badge-pill is-amber">${escapeHtml(formatLabels[task.inputType] || task.inputType)}</span>
       </div>
       <div class="quiz-prompt">${escapeHtml(task.prompt)}</div>
       <div class="quiz-visual hidden"></div>
       <div class="options-list">${optsHtml}</div>
+      <div class="typed-answer-box">✅ Teisingas atsakymas: ${escapeHtml(task.correctValue)}</div>
       ${task.explanation ? `<div class="quiz-explanation">💡 ${escapeHtml(task.explanation)}</div>` : ''}
     `;
 
@@ -809,16 +1028,17 @@ function generateAndRenderPowerQuizSamples() {
     inequality: '⚖️ Palyginimas / Taip-Ne',
     choice: '🔘 Pasirinkimas + SVG'
   };
+  const mappedProfile = state.quizGrade <= 2 ? 'linas' : 'lukas';
 
   const metaEl = document.getElementById('quiz-preview-meta');
   const grid = document.getElementById('quiz-preview-grid');
-  metaEl.textContent = `Sugeneruota 8 Pinbolo „Galių Viktorinos“ klausimai iš games/pinbolas/js/power-quiz.js (${PROFILES[state.quizProfile].label})`;
+  metaEl.textContent = `Sugeneruoti 8 Pinbolo „Galių Viktorinos“ klausimai (${PROFILES[mappedProfile].label})`;
   metaEl.classList.remove('hidden');
   grid.innerHTML = '';
 
   const recentIds = [];
   formats.forEach((fmt, idx) => {
-    const q = generatePowerQuizQuestion(state.quizProfile, { forcedFormat: fmt, recentIds });
+    const q = generatePowerQuizQuestion(mappedProfile, { forcedFormat: fmt, recentIds });
     if (q.id) recentIds.push(q.id);
 
     const card = document.createElement('article');
@@ -863,27 +1083,30 @@ function generateAndRenderPowerQuizSamples() {
 }
 
 function initQuizTab() {
-  document.querySelectorAll('#quiz-profile-switch .seg-btn').forEach((btn) => {
+  document.querySelectorAll('#quiz-grade-switch .seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.quizProfile = btn.dataset.profile;
-      document.querySelectorAll('#quiz-profile-switch .seg-btn').forEach((b) => {
+      state.quizGrade = Number(btn.dataset.grade) || 1;
+      document.querySelectorAll('#quiz-grade-switch .seg-btn').forEach((b) => {
         b.classList.toggle('is-active', b === btn);
       });
-      populateCategorySelect();
       renderCoverageTable();
       generateAndRenderEduBankSamples();
     });
   });
 
-  document.getElementById('quiz-category-select').addEventListener('change', (e) => {
-    state.quizCategory = e.target.value;
+  document.getElementById('quiz-subject-select').addEventListener('change', (e) => {
+    state.quizSubject = e.target.value;
+    generateAndRenderEduBankSamples();
+  });
+
+  document.getElementById('quiz-format-select').addEventListener('change', (e) => {
+    state.quizFormat = e.target.value;
     generateAndRenderEduBankSamples();
   });
 
   document.getElementById('btn-gen-edubank').addEventListener('click', generateAndRenderEduBankSamples);
   document.getElementById('btn-gen-powerquiz').addEventListener('click', generateAndRenderPowerQuizSamples);
 
-  populateCategorySelect();
   renderCoverageTable();
 }
 
@@ -939,10 +1162,14 @@ function clearProfileDebt(childId) {
   const store = readDebtStore();
   if (store[childId]) {
     store[childId] = {
+      active: false,
       remaining: 0,
-      reloads: 0,
+      totalTarget: 0,
+      mistakes: 0,
       title: '',
       currentTask: null,
+      recentIds: store[childId].recentIds || [],
+      reloadPenalties: 0,
       updatedAt: Date.now()
     };
     writeDebtStore(store);
@@ -971,12 +1198,13 @@ function adjustChildTimer(childId, action) {
 function renderDeviceTab() {
   const grid = document.getElementById('device-cards-grid');
   const children = [
-    { id: 'linas', title: '🟢 Linas (1 klasė)' },
-    { id: 'lukas', title: '🔵 Lukas (3 klasė)' }
+    { id: 'linas', label: '🟢 Linas' },
+    { id: 'lukas', label: '🔵 Lukas' }
   ];
 
   grid.innerHTML = children
     .map((child) => {
+      const currentGrade = getGrade(child.id);
       const timeData = loadGlobalPlaytime(child.id);
       const rem = getRemainingPlaytimeSeconds(child.id);
       const debt = getDebtSummary(child.id);
@@ -986,10 +1214,22 @@ function renderDeviceTab() {
       return `
         <article class="glass-card child-card" data-child="${child.id}">
           <div class="child-card-head">
-            <div class="child-name">${child.title}</div>
+            <div class="child-name">${child.label} (${currentGrade} klasė)</div>
             <span class="badge-pill ${rem > 0 ? 'is-emerald' : 'is-amber'}">
               ${rem > 0 ? '🟢 Gali žaisti' : '🔒 Laikas baigėsi'}
             </span>
+          </div>
+
+          <div class="grade-switcher-box">
+            <div>
+              <div class="control-label">Aktyvi klasė (${PROFILE_GRADES_KEY})</div>
+              <div class="muted-note">Parenka uždavinių sunkumą visuose 5 žaidimuose</div>
+            </div>
+            <div class="grade-pills">
+              ${GRADES.map(
+                (g) => `<button type="button" class="grade-pill-btn ${g === currentGrade ? 'is-active' : ''}" data-set-grade="${g}" data-child="${child.id}">${g} kl.</button>`
+              ).join('')}
+            </div>
           </div>
 
           <div class="timer-box">
@@ -1016,7 +1256,7 @@ function renderDeviceTab() {
               <div>
                 ${
                   hasDebt
-                    ? `⚠️ Liko <strong>${debt.remaining} užd.</strong> (perkrovimo baudų: ${debt.reloads})`
+                    ? `⚠️ Liko <strong>${debt.remaining} užd.</strong> (klaidų: ${debt.mistakes || 0})`
                     : '✅ Skolos nėra'
                 }
               </div>
@@ -1048,6 +1288,13 @@ function renderDeviceTab() {
   grid.querySelectorAll('[data-clear-debt]').forEach((btn) => {
     btn.addEventListener('click', () => {
       clearProfileDebt(btn.dataset.clearDebt);
+      renderDeviceTab();
+    });
+  });
+
+  grid.querySelectorAll('[data-set-grade]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setGrade(btn.dataset.child, Number(btn.dataset.setGrade));
       renderDeviceTab();
     });
   });
@@ -1452,12 +1699,15 @@ async function ensureRestoreLoaded() {
 let dashboardInitialized = false;
 function initDashboardViews() {
   if (dashboardInitialized) {
+    if (state.activeTab === 'stats') renderStatsTab();
     if (state.activeTab === 'device') renderDeviceTab();
     return;
   }
   dashboardInitialized = true;
   renderGamesSubnav();
   renderSelectedGame();
+  initStatsTab();
+  renderStatsTab();
   initQuizTab();
   initDeviceControls();
   renderDeviceTab();

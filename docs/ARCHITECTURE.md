@@ -17,11 +17,17 @@ bosas.eu/
 ├── docs/
 │   ├── ARCHITECTURE.md         # Šis architektūros ir API žinynas
 │   └── MANUAL.md               # Išsamus žaidimų, bosų, paslapčių ir klausimynų žinynas tėčiui
+├── admin/                      # SLAPTAS TĖČIO VALDYMO PULTELIS (nėra nuorodų iš portalo)
+│   ├── index.html              # Pirmo karto slaptažodžio sukūrimas, 6 skilčių pultelis (noindex)
+│   ├── style.css               # Tamsus „Glassmorphism“ dizainas
+│   └── admin.js                # SHA-256 auth, gyva statistika, 1–4 kl. tikrintuvas, JSON kopijos
 ├── shared/                     # BENDROJI PORTALO INFRASTRUKTŪRA (visiems 5+ žaidimams)
 │   ├── playtime-timer.js       # 20 min. bendras dienos taimeris, Grace Period, pauzės ir tėvų pratęsimas
-│   ├── edu-bank.js             # 1 kl. (Linas) ir 3 kl. (Lukas) užduočių generatorius (80/20) + 8 SVG vizualizatoriai
-│   ├── edu-gate.js             # Neapeinami uždavinių vartai, skolos apskaita, +2 klaidos / +1 F5 baudos
-│   └── edu-gate.css            # Edukacinių vartų modalinio lango stiliai
+│   ├── profile-config.js       # Profilių klasių (1–4 kl.) konfigūracija (`bosas_profile_grades_v1`)
+│   ├── edu-stats.js            # Lokali statistika ir paskutinių 80 klaidų žurnalas (`bosas_edu_stats_v1`)
+│   ├── edu-bank.js             # 1–4 klasių užduočių bankas (5 formatai, 5 dalykai) + 11 SVG vizualizatorių
+│   ├── edu-gate.js             # Neapeinami uždavinių vartai (5 interaktyvūs formatai), +2/+1 baudos
+│   └── edu-gate.css            # Edukacinių vartų modalinio lango stiliai (su dalykų temomis)
 └── games/
     ├── math-rpg/               # 1. Skaičių Karalystė (2D platforminis RPG)
     │   ├── index.html
@@ -112,20 +118,31 @@ Valdo bendrą **20 minučių (`DEFAULT_DAILY_TIME_LIMIT_SECONDS = 1200`)** dieno
     - `setActiveGameplay(isActive)` / `isInActiveGameplay()` / `isGracePeriodActive()` — įjungus `setActiveGameplay(true)` viduryje kovos ar kamuoliuko ir pasibaigus 20 min., pasirodo ramaus užbaigimo juosta (*Grace Period*), o žaidimas užrakinamas tik iškvietus `setActiveGameplay(false)`.
     - `checkNow()`, `refreshUI()`, `openModal()`, `destroy()`.
 
-### 2.2. `shared/edu-bank.js` — Užduočių generatorius ir SVG vizualizatorius
+### 2.2. `shared/edu-bank.js` — 1–4 klasių užduočių generatorius ir SVG vizualizatorius
 
 **Pagrindiniai eksportai:**
-- `PROFILES` – `linas` (`grade: 1`, `mathRatio: 0.8`) ir `lukas` (`grade: 3`, `mathRatio: 0.8`).
-- `CATEGORIES` – po 13 kategorijų 1 klasei ir 3 klasei (9 matematikos + 4 bendraloginės/pasaulio pažinimo).
-- `normalizeProfile(profileOrGrade)`, `getCategories(profileOrGrade)`.
-- `generateTask(profileOrGrade = 'linas', options)` – sugeneruoja vieną uždavinį (`{ id, templateId, profile, grade, domain, category, topicLabel, prompt, visualSpec, options, correctIndex, explanation }`).
-- `generateTaskBatch(profileOrGrade = 'linas', count = 10, options)` – sugeneruoja uždavinių rinkinį be tiesioginių dublikatų.
-- `buildTaskVisualSVG(visualSpec)` / `renderTaskVisual(containerEl, visualSpec)` – generuoja 8 tipų vektorines SVG iliustracijas: `clock`, `money`, `shapes_count`, `shape_single`, `scale`, `rectangle`, `fraction`, `compass`.
-- `BosasEduBank` – globalus objektas (taip pat prijungiamas prie `window.BosasEduBank`).
+- `PROFILES` (`linas`, `lukas`), `SUBJECTS` (`math`, `economics`, `lithuanian`, `science`, `logic`), `INPUT_TYPES` (`choice`, `number`, `compare`, `truefalse`, `letter`), `GRADES` (`[1, 2, 3, 4]`), `CATEGORIES`.
+- `normalizeProfile(profileOrGrade)`, `resolveGrade(profileOrGrade)`, `getCategories(profileOrGrade)`, `resetTaskHistory()`.
+- `generateTask(profileOrGrade = 'linas', options)` – sugeneruoja vieną uždavinį:
+  `{ id, templateId, profile, grade, domain, subject, category, topicLabel, inputType, prompt, visualSpec, options, correctIndex, correctValue, acceptedValues, explanation }`.
+  Automatiškai paima vaiko klasę iš `profile-config.js` ir užtikrina nesikartojimo taisyklę (paskutinių 30 `id` ir niekada >2 to paties `inputType` ar `subject` iš eilės).
+- `generateTaskBatch(profileOrGrade = 'linas', count = 10, options)` – sugeneruoja uždavinių rinkinį be dublikatų.
+- `buildTaskVisualSVG(visualSpec)` / `renderTaskVisual(containerEl, visualSpec)` – generuoja 11 tipų aukšto kontrasto SVG iliustracijas: `clock`, `money`, `price_compare`, `bar_chart`, `number_line`, `shapes_count`, `shape_single`, `scale`, `rectangle`, `fraction`, `compass`.
+- `BosasEduBank` – globalus objektas (`window.BosasEduBank`).
 
-### 2.3. `shared/edu-gate.js` + `shared/edu-gate.css` — Neapeinami žinių vartai
+### 2.3. `shared/profile-config.js` — Vaikų klasių (1–4 kl.) konfigūracija
 
-Užtikrina, kad vaikas negalėtų praleisti privalomų uždavinių perkraudamas puslapį ar pereidamas į kitą žaidimą.
+Saugo realią kiekvieno vaiko klasę (`1`–`4`) `localStorage` rakte `bosas_profile_grades_v1` (numatyta: `{ linas: 1, lukas: 3 }`).
+- **Eksportai:** `PROFILE_GRADES_KEY`, `DEFAULT_PROFILE_GRADES`, `normalizeProfileId`, `clampGrade`, `getGrade(profileId)`, `setGrade(profileId, grade)`, `getAllGrades()`, `resetGrades()`, `BosasProfileConfig`.
+
+### 2.4. `shared/edu-stats.js` — Mokymosi statistika ir klaidų žurnalas
+
+Saugo kiekvieno atsakymo statistiką ir iki **80 naujausių klaidų** `localStorage` rakte `bosas_edu_stats_v1` (dieninė suvestinė saugoma iki 60 dienų).
+- **Eksportai:** `STATS_STORAGE_KEY`, `detectCurrentGameId()`, `recordAnswer(...)`, `getStats(profileId)`, `getWeakestTopics(profileId, limit)`, `clearStats(profileId)`, `exportStats()`, `importStats(data)`, `BosasEduStats`.
+
+### 2.5. `shared/edu-gate.js` + `shared/edu-gate.css` — Neapeinami 5 formatų žinių vartai
+
+Užtikrina, kad vaikas negalėtų praleisti privalomų uždavinių perkraudamas puslapį ar pereidamas į kitą žaidimą. Palaiko visus 5 interaktyvius formatus (`choice`, `number` su ekranine ir fizine klaviatūra, `compare`, `truefalse`, `letter` su griežta lietuviškų raidžių patikra) ir kiekvieną atsakymą įrašo į `BosasEduStats`.
 
 **Konstantos ir taisyklės:**
 - `DEBT_STORAGE_KEY = 'bosas_edu_debt_v1'`
@@ -136,7 +153,7 @@ Užtikrina, kad vaikas negalėtų praleisti privalomų uždavinių perkraudamas 
 **Pagrindiniai eksportai:**
 - `enforcePendingDebt(profileId, onComplete, options)` – patikrina, ar profilis turi nebaigtą skolą (pvz., iš kito žaidimo ar po F5); jei taip, atidaro neuždaromą modalą prieš leidžiant žaisti.
 - `requireGate(profileId, count = 3, title = 'Žinių vartai', onComplete, options)` – prideda `count` privalomų uždavinių ir leidžia vykdyti `onComplete()` tik pilnai išsprendus visą likutį.
-- `getDebtSummary(profileId)`, `getProfileDebt(profileId)`, `startOrResumeDebt(...)`, `submitDebtAnswer(...)`, `isGateOpen()`.
+- `evaluateTaskAnswer(task, answerInput)`, `getDebtSummary(profileId)`, `getProfileDebt(profileId)`, `startOrResumeDebt(...)`, `submitDebtAnswer(...)`, `isGateOpen()`.
 - `BosasEduGate` – vieningas API objektas (taip pat `window.BosasEduGate`).
 
 ---
@@ -152,12 +169,12 @@ Norint prijungti naują žaidimą aplanke `games/naujas-zaidimas/`:
        location.replace(location.pathname + '/' + location.search + location.hash);
      }
    </script>
-   <link rel="stylesheet" href="../../shared/edu-gate.css?v=20261122b" />
+   <link rel="stylesheet" href="../../shared/edu-gate.css?v=20261207g" />
    ```
-2. **`js/main.js` modulyje** importuokite bendruosius modulius su tiksliu `?v=20261122b`:
+2. **`js/main.js` modulyje** importuokite bendruosius modulius su tiksliu `?v=20261207g`:
    ```js
-   import { initPlaytimeTimer } from '../../../shared/playtime-timer.js?v=20261122b';
-   import { enforcePendingDebt, requireGate } from '../../../shared/edu-gate.js?v=20261122b';
+   import { initPlaytimeTimer } from '../../../shared/playtime-timer.js?v=20261207g';
+   import { enforcePendingDebt, requireGate } from '../../../shared/edu-gate.js?v=20261207g';
 
    const timer = initPlaytimeTimer({ /* UI selektoriai / callbackai */ });
 
@@ -182,7 +199,10 @@ Norint prijungti naują žaidimą aplanke `games/naujas-zaidimas/`:
 |:---|:---|:---|:---|
 | `bosas_global_time_linas`<br>`bosas_global_time_lukas` | Bendras vaiko dienos žaidimo laikas sekundėmis, dienos limitas (`1200` + pratęsimai) ir paskutinė žaidimo data (`YYYY-MM-DD`). | `shared/playtime-timer.js` | `shared/playtime-timer.js`, šakninis `index.html`, visi 5 žaidimai |
 | `bosas_playtime_YYYY-MM-DD` | Konkrečios kalendorinės dienos žaidimo laiko „kibiras“ (`{ linas, lukas }`). | `shared/playtime-timer.js` | `shared/playtime-timer.js`, šakninis `index.html` |
-| `bosas_edu_debt_v1` | Aktyvi uždavinių skola abiem profiliams (`remaining`, `reloads`, `title`, esamas klausimas, `updatedAt`). | `shared/edu-gate.js` | `shared/edu-gate.js`, šakninis `index.html` |
+| `bosas_edu_debt_v1` | Aktyvi uždavinių skola abiem profiliams (`remaining`, `mistakes`, `title`, esamas klausimas, `updatedAt`). | `shared/edu-gate.js`, `/admin/` | `shared/edu-gate.js`, šakninis `index.html`, `/admin/` |
+| `bosas_profile_grades_v1` | Kiekvieno profilio aktyvi klasė 1–4 (`{ linas: 1..4, lukas: 1..4 }`). | `shared/profile-config.js`, `/admin/` | `shared/edu-bank.js`, `shared/edu-gate.js`, `/admin/` |
+| `bosas_edu_stats_v1` | Išspręsti uždaviniai, serijos, tikslumas pagal dalyką/temą, 60 d. statistika ir paskutinių 80 klaidų žurnalas. | `shared/edu-stats.js`, `shared/edu-gate.js`, `power-quiz.js`, `/admin/` | `shared/edu-gate.js`, `/admin/` |
+| `bosas_admin_auth_v1` | Slapto tėčio pultelio (`/admin/`) vartotojo `tomas` druska ir SHA-256 maiša (be atviro slaptažodžio). | `admin/admin.js` | `admin/admin.js` |
 | `skaiciu_karalyste_save_linas_v2`<br>`skaiciu_karalyste_save_lukas_v2` | *Skaičių Karalystė:* užbaigti lygiai, žvaigždutės, monetos, kristalai, kuprinė (15 vietų), įranga, statų lygiai. | `games/math-rpg/js/saveSystem.js` | `games/math-rpg/`, šakninis `index.html`, `playtime-timer.js` (legacy migracija) |
 | `skaiciu_karalyste_meta_v2` | *Skaičių Karalystė:* paskutinis pasirinktas profilio slotas (`{ activeSlot }`). | `games/math-rpg/js/saveSystem.js` | `games/math-rpg/js/saveSystem.js` |
 | `lenktynes_save_linas`<br>`lenktynes_save_lukas` | *Bulių Kautynių Lenktynės:* monetos, atrakintos trasos, kėbulai, bamperiai, stogo ginklai, padangos, tobulinimo lygiai (iki 50). | `games/lenktynes/garage.js` | `games/lenktynes/`, šakninis `index.html` |
@@ -200,15 +220,17 @@ Norint prijungti naują žaidimą aplanke `games/naujas-zaidimas/`:
 ES modulių specifikacijoje URL užklausos eilutė yra modulio identifikatoriaus dalis. Naršyklė **`playtime-timer.js?v=20261122b`** ir **`playtime-timer.js?v=20261207a`** traktuoja kaip **du visiškai atskirus modulius** su atskira būsena atmintyje!
 
 Kadangi `shared/edu-gate.js` viduje importuoja:
-- `./edu-bank.js?v=20261122b`
-- `./playtime-timer.js?v=20261122b`
+- `./edu-bank.js?v=20261207g`
+- `./playtime-timer.js?v=20261207g`
+- `./profile-config.js?v=20261207g`
+- `./edu-stats.js?v=20261207g`
 
-**Visi žaidimai PRIVALO importuoti `/shared/*.js` su identišku `?v=20261122b` parametru.** Priešingu atveju žaidimas sukurs antrą `globalTaskPauseTracker` egzempliorių ir `BosasEduGate` nesustabdys taimerio. Jei keičiamas pats `shared/` failas, būtina **vienu metu** atnaujinti `?v=` tiek `shared/edu-gate.js` viduje, tiek visuose 5 žaidimuose ir šakniniame `index.html`.
+**Visi žaidimai, `/admin/` ir šakninis `index.html` PRIVALO importuoti `/shared/*.js` su identišku `?v=20261207g` parametru.** Priešingu atveju žaidimas sukurs antrą `globalTaskPauseTracker` egzempliorių ir `BosasEduGate` nesustabdys taimerio. Jei keičiamas pats `shared/` failas, būtina **vienu metu** atnaujinti `?v=` tiek `shared/edu-gate.js` viduje, tiek visuose 5 žaidimuose, `/admin/` ir šakniniame `index.html`.
 
 ### Kitos `?v=` versijos projektuose
-- Šakninis `index.html` ir `games/pinbolas/` vidiniai moduliai bei CSS naudoja `?v=20261207e`.
-- `games/gynyba/`: `index.html` ir `main.js` naudoja `?v=20261122b`, o `balance.js`/`engine.js`/`renderer.js` – `?v=20261121s`.
-- `games/logika/`: `index.html` naudoja `?v=20261122b`, o vidiniai galvosūkių moduliai – `?v=20261113n`.
-- `games/lenktynes/` ir `games/math-rpg/`: naudoja `?v=20261122b`.
+- Visi `/shared/` moduliai ir visų 5 žaidimų bei `/admin/` pagrindiniai įėjimo taškai sinchronizuoti su `?v=20261207g`.
+- Šakninis `index.html` (`style.css`) ir `games/pinbolas/` vidiniai moduliai bei CSS naudoja `?v=20261207e` (išskyrus `power-quiz.js?v=20261207g`).
+- `games/gynyba/`: `balance.js`/`engine.js`/`renderer.js` naudoja `?v=20261121s`.
+- `games/logika/`: vidiniai galvosūkių moduliai naudoja `?v=20261113n`.
 - **Taisyklė keitimams:** keičiant bet kurio žaidimo vidinį JS ar CSS failą, būtina sinchroniškai pakelti to žaidimo failų `?v=` parametrą, kad GitHub Pages / Cloudflare CDN neliktų pasenusių naršyklės podėlio (*cache*) kopijų.
 - **Trailing-slash nukreipimas:** GitHub Pages adresus be pasvirojo brūkšnio pabaigoje (`/games/pinbolas`) gali traktuoti ne kaip aplanką, todėl santykiniai keliai (`./`, `../../`) lūžtų; dėl to naujesniuose žaidimuose (`gynyba`, `pinbolas`) `index.html` viršuje įdėtas automatinis `location.replace(... + '/')`.

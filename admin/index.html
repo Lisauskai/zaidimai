@@ -16,7 +16,7 @@
     href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./style.css?v=20261207f" />
+  <link rel="stylesheet" href="./style.css?v=20261207g" />
 </head>
 <body>
   <div class="bg-orb orb-1" aria-hidden="true"></div>
@@ -132,10 +132,13 @@
       </div>
     </header>
 
-    <!-- 5 SKILČIŲ NAVIGACIJA -->
+    <!-- 6 SKILČIŲ NAVIGACIJA -->
     <nav class="tabs-bar glass-card" role="tablist" aria-label="Administratoriaus skiltys">
       <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="games">
         🎮 Žaidimų žinynas
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="stats">
+        📊 Statistika ir klaidos
       </button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="quiz">
         🧠 Klausimynai
@@ -164,27 +167,108 @@
         <div id="game-detail-view" class="game-detail-view"></div>
       </section>
 
-      <!-- SKILTIS 2: KLAUSIMYNAI IR SUNKUMO PERŽIŪRA -->
+      <!-- SKILTIS 2: STATISTIKA IR KLAIDOS -->
+      <section id="panel-stats" class="tab-panel hidden" role="tabpanel">
+        <div class="section-header">
+          <div>
+            <h2>📊 Mokymosi statistika ir klaidų analizė</h2>
+            <p>Automatiškai kaupiama statistika iš visų žaidimų (<code>bosas_edu_stats_v1</code>).</p>
+          </div>
+          <div class="control-actions">
+            <div class="segmented" id="stats-profile-switch">
+              <button type="button" class="seg-btn is-active" data-profile="linas">🟢 Linas</button>
+              <button type="button" class="seg-btn" data-profile="lukas">🔵 Lukas</button>
+            </div>
+            <button id="btn-refresh-stats" type="button" class="btn btn-ghost">🔄 Atnaujinti</button>
+            <button id="btn-clear-stats" type="button" class="btn btn-danger-soft">🗑️ Išvalyti šio vaiko statistiką</button>
+          </div>
+        </div>
+
+        <div id="stats-kpi-grid" class="kpi-grid"></div>
+
+        <div class="stats-two-col">
+          <div class="glass-card info-card">
+            <h4>📚 Tikslumas pagal dalykus</h4>
+            <div id="stats-subject-bars" class="subject-bars-list"></div>
+          </div>
+          <div class="glass-card info-card">
+            <h4>🎯 Silpniausios temos (Top 5)</h4>
+            <div id="stats-weak-topics" class="weak-topics-list"></div>
+          </div>
+        </div>
+
+        <section class="glass-card info-card">
+          <div class="mistakes-head">
+            <div>
+              <h4>📝 Tikslių klaidų žurnalas (Mistake Log)</h4>
+              <p class="muted-note">Išsaugomos iki 80 paskutinių klaidų su vaiko atsakymu ir teisingu paaiškinimu.</p>
+            </div>
+            <div class="mistakes-filters">
+              <select id="mistakes-subject-filter" class="select-input">
+                <option value="all">Visi dalykai</option>
+                <option value="math">📐 Matematika</option>
+                <option value="economics">💰 Ekonomika</option>
+                <option value="lithuanian">✍️ Lietuvių kalba</option>
+                <option value="science">🌿 Gamta ir mokslas</option>
+                <option value="logic">🧩 Logika</option>
+              </select>
+              <select id="mistakes-game-filter" class="select-input">
+                <option value="all">Visi žaidimai</option>
+                <option value="math-rpg">⚔️ Skaičių Karalystė</option>
+                <option value="lenktynes">🏎️ Bulių Lenktynės</option>
+                <option value="logika">🧪 Proto Laboratorija</option>
+                <option value="gynyba">🏰 Bubių Tvirtovė</option>
+                <option value="pinbolas">⚡ Pinbolas</option>
+                <option value="portal">🌐 Portalas</option>
+              </select>
+            </div>
+          </div>
+          <div id="stats-mistakes-list" class="mistakes-list"></div>
+        </section>
+      </section>
+
+      <!-- SKILTIS 3: KLAUSIMYNAI IR SUNKUMO PERŽIŪRA -->
       <section id="panel-quiz" class="tab-panel hidden" role="tabpanel">
         <div class="section-header">
           <div>
             <h2>🧠 Klausimynai ir gyvas `edu-bank.js` tikrintuvas</h2>
-            <p>Peržiūrėkite 1 klasės (Linas) ir 3 klasės (Lukas) temų proporcijas bei sugeneruokite gyvus pavyzdžius su SVG piešiniais.</p>
+            <p>Testuokite 1–4 klasių uždavinius pagal dalykus ir visus 5 interaktyvius formatus su SVG piešiniais.</p>
           </div>
         </div>
 
         <div class="glass-card controls-toolbar">
           <div class="control-block">
-            <span class="control-label">Profilis</span>
-            <div class="segmented" id="quiz-profile-switch">
-              <button type="button" class="seg-btn is-active" data-profile="linas">🟢 Linas (1 klasė)</button>
-              <button type="button" class="seg-btn" data-profile="lukas">🔵 Lukas (3 klasė)</button>
+            <span class="control-label">Klasė (1–4 kl.)</span>
+            <div class="segmented" id="quiz-grade-switch">
+              <button type="button" class="seg-btn is-active" data-grade="1">1 kl.</button>
+              <button type="button" class="seg-btn" data-grade="2">2 kl.</button>
+              <button type="button" class="seg-btn" data-grade="3">3 kl.</button>
+              <button type="button" class="seg-btn" data-grade="4">4 kl.</button>
             </div>
           </div>
 
           <div class="control-block control-grow">
-            <label for="quiz-category-select" class="control-label">Kategorijos filtras</label>
-            <select id="quiz-category-select" class="select-input"></select>
+            <label for="quiz-subject-select" class="control-label">Dalykas</label>
+            <select id="quiz-subject-select" class="select-input">
+              <option value="all">Visi dalykai (~70 % matematika/logika, ~30 % kiti)</option>
+              <option value="math">📐 Matematika</option>
+              <option value="economics">💰 Ekonomika ir finansai</option>
+              <option value="lithuanian">✍️ Lietuvių kalba</option>
+              <option value="science">🌿 Gamta ir mokslas</option>
+              <option value="logic">🧩 Logika ir dėsniai</option>
+            </select>
+          </div>
+
+          <div class="control-block control-grow">
+            <label for="quiz-format-select" class="control-label">Užduoties formatas</label>
+            <select id="quiz-format-select" class="select-input">
+              <option value="all">Visi 5 formatai</option>
+              <option value="choice">🔘 choice (A/B/C/D kortelės)</option>
+              <option value="number">🔢 number (Skaičių įvedimas)</option>
+              <option value="compare">⚖️ compare (&lt; = &gt; palyginimas)</option>
+              <option value="truefalse">✅ truefalse (Tiesa / Melas)</option>
+              <option value="letter">🔤 letter (Trūkstama raidė)</option>
+            </select>
           </div>
 
           <div class="control-actions">
@@ -326,6 +410,6 @@
     </div>
   </div>
 
-  <script type="module" src="./admin.js?v=20261207f"></script>
+  <script type="module" src="./admin.js?v=20261207g"></script>
 </body>
 </html>
