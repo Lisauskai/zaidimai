@@ -7,7 +7,7 @@ import {
   getGrade,
   normalizeProfileId,
   DEFAULT_PROFILE_GRADES
-} from './profile-config.js?v=20261122b';
+} from './profile-config.js?v=20261207g';
 
 export const SUBJECTS = Object.freeze({
   math: { id: 'math', label: 'Matematika', domain: 'math' },
@@ -242,12 +242,22 @@ function buildLetterTask({ id, templateId, grade, profile, maskedWord, missingLe
     category: 'verbal_logic',
     topicLabel: 'Trūkstama raidė',
     inputType: 'letter',
+    maskedWord,
+    fullWord,
     prompt: `Įrašyk arba pasirink trūkstamą raidę žodyje:\n${maskedWord}`,
     visualSpec: null,
     options,
     correctIndex: options.indexOf(missingLetter),
     correctValue: missingLetter,
-    acceptedValues: buildAcceptedValues(missingLetter, [fullWord]),
+    acceptedValues: Array.from(
+      new Set([
+        missingLetter,
+        missingLetter.toLowerCase(),
+        missingLetter.toUpperCase(),
+        fullWord,
+        fullWord.toLowerCase()
+      ])
+    ),
     explanation
   };
 }

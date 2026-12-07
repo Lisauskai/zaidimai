@@ -75,12 +75,12 @@ import {
   initPlaytimeTimer,
   getRemainingPlaytimeSeconds,
   formatMMSS
-} from '../../shared/playtime-timer.js?v=20261122b';
-import { generateTask as generateEduTask } from '../../shared/edu-bank.js?v=20261122b';
+} from '../../shared/playtime-timer.js?v=20261207g';
+import { generateTask as generateEduTask } from '../../shared/edu-bank.js?v=20261207g';
 import {
   enforcePendingDebt,
   requireGate
-} from '../../shared/edu-gate.js?v=20261122b';
+} from '../../shared/edu-gate.js?v=20261207g';
 
 export const STORAGE_KEY = 'proto_lab_progress';
 

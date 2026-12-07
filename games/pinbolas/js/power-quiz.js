@@ -3,8 +3,10 @@ import {
   generateTask,
   renderTaskVisual,
   normalizeProfile
-} from '../../../shared/edu-bank.js?v=20261122b';
-import { setTaskPaused } from '../../../shared/playtime-timer.js?v=20261122b';
+} from '../../../shared/edu-bank.js?v=20261207g';
+import { setTaskPaused } from '../../../shared/playtime-timer.js?v=20261207g';
+import { getGrade } from '../../../shared/profile-config.js?v=20261207g';
+import { recordAnswer } from '../../../shared/edu-stats.js?v=20261207g';
 import { BALL_POWERS, TIER1_POWER_IDS } from './powers.js?v=20261207e';
 
 function randInt(min, max, rng = Math.random) {
@@ -495,6 +497,7 @@ function generateVisualChoiceQuestion(profile, rng, recentIds = []) {
   return {
     format: 'choice',
     id: chosen.id,
+    subject: chosen.subject || (chosen.domain === 'math' ? 'math' : 'science'),
     topicLabel: chosen.topicLabel || 'Vizuali užduotis',
     prompt: chosen.prompt,
     visualSpec: chosen.visualSpec || null,
@@ -571,6 +574,32 @@ export class PowerQuizSession {
     const isCorrect = validatePowerQuizAnswer(q, userInput);
     this.totalAnswered += 1;
     if (isCorrect) this.correctCount += 1;
+
+    const inferredSubject =
+      q.subject ||
+      (q.format === 'word'
+        ? 'lithuanian'
+        : q.format === 'true_false'
+          ? 'science'
+          : 'math');
+    const resolvedUserAnswer =
+      typeof userInput === 'number' && Array.isArray(q.options)
+        ? String(q.options[userInput] ?? userInput)
+        : String(userInput ?? '');
+
+    recordAnswer({
+      profileId: this.profile,
+      grade: getGrade(this.profile),
+      gameId: 'pinbolas',
+      subject: inferredSubject,
+      topicLabel: q.topicLabel || 'Galių Viktorina',
+      inputType: q.format || 'choice',
+      prompt: q.prompt || '',
+      userAnswer: resolvedUserAnswer,
+      correctAnswer: String(q.answerDisplay ?? q.answer ?? ''),
+      isCorrect,
+      explanation: q.explanation || ''
+    });
 
     const targetCount = this.stage === 1 ? 5 : 10;
     const stageDone = this.totalAnswered >= targetCount;

@@ -4,7 +4,7 @@ import {
   CATEGORIES,
   generateTaskBatch,
   renderTaskVisual
-} from '../shared/edu-bank.js?v=20261122b';
+} from '../shared/edu-bank.js?v=20261207g';
 import {
   DEFAULT_DAILY_TIME_LIMIT_SECONDS,
   loadGlobalPlaytime,
@@ -12,16 +12,16 @@ import {
   getRemainingPlaytimeSeconds,
   setRemainingPlaytimeSeconds,
   formatMMSS
-} from '../shared/playtime-timer.js?v=20261122b';
+} from '../shared/playtime-timer.js?v=20261207g';
 import {
   DEBT_STORAGE_KEY,
   readDebtStore,
   writeDebtStore,
   getDebtSummary
-} from '../shared/edu-gate.js?v=20261122b';
+} from '../shared/edu-gate.js?v=20261207g';
 import {
   generatePowerQuizQuestion
-} from '../games/pinbolas/js/power-quiz.js?v=20261207e';
+} from '../games/pinbolas/js/power-quiz.js?v=20261207g';
 
 const ADMIN_AUTH_KEY = 'bosas_admin_auth_v1';
 const ADMIN_SESSION_KEY = 'bosas_admin_session_v1';

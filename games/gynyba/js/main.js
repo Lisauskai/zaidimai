@@ -3,15 +3,15 @@ import {
   initPlaytimeTimer,
   getRemainingPlaytimeSeconds,
   formatMMSS
-} from '../../../shared/playtime-timer.js?v=20261122b';
+} from '../../../shared/playtime-timer.js?v=20261207g';
 import {
   generateTask as generateEduTask,
   renderTaskVisual as renderEduTaskVisual
-} from '../../../shared/edu-bank.js?v=20261122b';
+} from '../../../shared/edu-bank.js?v=20261207g';
 import {
   enforcePendingDebt,
   requireGate
-} from '../../../shared/edu-gate.js?v=20261122b';
+} from '../../../shared/edu-gate.js?v=20261207g';
 import {
   TOWER_LIST,
   ENEMY_LIST,
