@@ -1,5 +1,5 @@
 // ==================== 1 STALAS: „ANTIGRAVITACIJOS STOTIS“ ====================
-import { createStandardCabinet } from '../physics.js?v=20261207d';
+import { createStandardCabinet } from '../physics.js?v=20261207e';
 
 const cabinet = createStandardCabinet('#38bdf8');
 

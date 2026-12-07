@@ -1,5 +1,6 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – 2.5D PBR RENDERER ====================
-import { FLOORS } from './camera.js?v=20261207d';
+import { FLOORS } from './camera.js?v=20261207e';
+import { getBallSkin } from './powers.js?v=20261207e';
 
 const MAX_PARTICLES = 140;
 
@@ -412,14 +413,16 @@ export class PinballRenderer {
       this._drawLightningBolts(ctx, powerState.lightningBolts);
     }
 
+    const skinId = extra.ballSkinId || 'chrome';
+
     // 5. 0 sluoksnio chromuoti kamuoliukai
-    this._drawBalls(ctx, physics.balls, 0, powerState);
+    this._drawBalls(ctx, physics.balls, 0, powerState, skinId);
 
     // 6. Skaidrios 2-ojo sluoksnio stiklinės rampos su šešėliais ir metaliniais habitrail bėgiais
     this._drawRamps(ctx, physics.ramps);
 
     // 7. 1 sluoksnio kamuoliukai (ant pakeltos rampos, +12% dydis ir atskirtas šešėlis)
-    this._drawBalls(ctx, physics.balls, 1, powerState);
+    this._drawBalls(ctx, physics.balls, 1, powerState, skinId);
 
     // 8. Dalelės, misijos rodyklės ir taškų iššokimai
     this._drawParticles(ctx);
@@ -1433,18 +1436,19 @@ export class PinballRenderer {
   }
 
   // ==================== TIKROVIŠKAS CHROMUOTAS KAMUOLIUKAS IR GALIOS ====================
-  _drawBalls(ctx, balls, layer, powerState = null) {
+  _drawBalls(ctx, balls, layer, powerState = null, skinId = 'chrome') {
     const activePower = powerState?.activeId || null;
+    const skin = getBallSkin(skinId);
 
     for (let idx = 0; idx < balls.length; idx++) {
       const b = balls[idx];
       if (b.layer !== layer || b.capturedBy) continue;
 
-      let coreColor = layer === 1 ? '#bae6fd' : '#f1f5f9';
-      let midColor = layer === 1 ? '#38bdf8' : '#94a3b8';
-      let edgeColor = layer === 1 ? '#0369a1' : '#1e293b';
-      let glowColor = layer === 1 ? '#22d3ee' : '#cbd5e1';
-      let trailRgb = layer === 1 ? '34, 211, 238' : '148, 163, 184';
+      let coreColor = layer === 1 ? '#bae6fd' : skin.core;
+      let midColor = layer === 1 ? '#38bdf8' : skin.mid;
+      let edgeColor = layer === 1 ? '#0369a1' : skin.edge;
+      let glowColor = layer === 1 ? '#22d3ee' : skin.glow;
+      let trailRgb = layer === 1 ? '34, 211, 238' : skin.trailRgb;
 
       if (activePower === 'fire') {
         coreColor = '#fef08a';

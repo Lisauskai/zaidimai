@@ -1,5 +1,5 @@
 // ==================== 3 UNIKALŪS SLAPTI KAMBARIAI (BONUS ARENOS) ====================
-import { PinballPhysics } from './physics.js?v=20261207d';
+import { PinballPhysics } from './physics.js?v=20261207e';
 
 function createZeroGReactorDef() {
   const crystals = [];

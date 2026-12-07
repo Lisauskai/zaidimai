@@ -6,27 +6,35 @@ import {
 } from '../../../shared/playtime-timer.js?v=20261122b';
 import { PROFILES } from '../../../shared/edu-bank.js?v=20261122b';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261122b';
-import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207d';
-import { PinballCamera, getFloorForY } from './camera.js?v=20261207d';
-import { PinballRenderer } from './renderer.js?v=20261207d';
+import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207e';
+import { PinballCamera, getFloorForY } from './camera.js?v=20261207e';
+import { PinballRenderer } from './renderer.js?v=20261207e';
 import {
   TABLES,
   getTableById,
   getTotalBestScore,
   isTableUnlocked
-} from './tables/registry.js?v=20261207d';
-import { MissionManager } from './missions.js?v=20261207d';
-import { SecretRoomManager } from './secret-rooms.js?v=20261207d';
-import { PowerManager } from './powers.js?v=20261207d';
-import { PowerQuizUI } from './power-quiz.js?v=20261207d';
-import { PinballAudio } from './audio.js?v=20261207d';
-import { PinballDMD } from './dmd.js?v=20261207d';
+} from './tables/registry.js?v=20261207e';
+import { MissionManager } from './missions.js?v=20261207e';
+import { SecretRoomManager } from './secret-rooms.js?v=20261207e';
+import { PowerManager, BALL_SKIN_LIST } from './powers.js?v=20261207e';
+import { PowerQuizUI } from './power-quiz.js?v=20261207e';
+import { PinballAudio } from './audio.js?v=20261207e';
+import { PinballDMD } from './dmd.js?v=20261207e';
 
 const SAVE_KEY = 'pinbolas_save_v1';
 
 // ==================== LOKALUS SAUGOJIMAS ====================
 function createEmptyBucket() {
-  return { bestScores: {}, totalGames: 0, missionsCompleted: 0 };
+  return {
+    bestScores: {},
+    topScores: {},
+    tableProgress: {},
+    totalGames: 0,
+    missionsCompleted: 0,
+    totalPointsEarned: 0,
+    selectedSkin: 'chrome'
+  };
 }
 
 function loadSaveData() {
@@ -35,11 +43,44 @@ function loadSaveData() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return def;
     const parsed = JSON.parse(raw);
-    const normalize = (b) => ({
-      bestScores: b?.bestScores && typeof b.bestScores === 'object' ? { ...b.bestScores } : {},
-      totalGames: Math.max(0, Math.floor(Number(b?.totalGames) || 0)),
-      missionsCompleted: Math.max(0, Math.floor(Number(b?.missionsCompleted) || 0))
-    });
+    const normalize = (b) => {
+      const bestScores = b?.bestScores && typeof b.bestScores === 'object' ? { ...b.bestScores } : {};
+      const topScores = {};
+      if (b?.topScores && typeof b.topScores === 'object') {
+        for (const [k, list] of Object.entries(b.topScores)) {
+          if (Array.isArray(list)) {
+            topScores[k] = list
+              .map((entry) => ({
+                score: Math.max(0, Math.floor(Number(entry?.score) || 0)),
+                date: String(entry?.date || '')
+              }))
+              .filter((e) => e.score > 0)
+              .sort((a, c) => c.score - a.score)
+              .slice(0, 5);
+          }
+        }
+      }
+      const tableProgress = {};
+      if (b?.tableProgress && typeof b.tableProgress === 'object') {
+        for (const [k, p] of Object.entries(b.tableProgress)) {
+          tableProgress[k] = {
+            maxMissions: Math.max(0, Math.min(4, Math.floor(Number(p?.maxMissions) || 0))),
+            secretFound: Boolean(p?.secretFound),
+            bossDefeated: Boolean(p?.bossDefeated)
+          };
+        }
+      }
+      const migratedTotal = Object.values(bestScores).reduce((s, v) => s + (Number(v) || 0), 0);
+      return {
+        bestScores,
+        topScores,
+        tableProgress,
+        totalGames: Math.max(0, Math.floor(Number(b?.totalGames) || 0)),
+        missionsCompleted: Math.max(0, Math.floor(Number(b?.missionsCompleted) || 0)),
+        totalPointsEarned: Math.max(migratedTotal, Math.floor(Number(b?.totalPointsEarned) || 0)),
+        selectedSkin: typeof b?.selectedSkin === 'string' ? b.selectedSkin : 'chrome'
+      };
+    };
     return {
       linas: normalize(parsed?.linas),
       lukas: normalize(parsed?.lukas)
@@ -84,6 +125,8 @@ const lukasDebtCount = document.getElementById('lukas-debt-count');
 
 const tablesGrid = document.getElementById('tables-grid');
 const tablesBestOverall = document.getElementById('tables-best-overall');
+const skinsGrid = document.getElementById('skins-grid');
+const skinsTotalPoints = document.getElementById('skins-total-points');
 
 const hudScore = document.getElementById('hud-score');
 const hudMult = document.getElementById('hud-mult');
@@ -185,6 +228,7 @@ function showScreen(name) {
   screenProfiles.classList.toggle('hidden', name !== 'profiles');
   screenTables.classList.toggle('hidden', name !== 'tables');
   screenGame.classList.toggle('hidden', name !== 'game');
+  document.body.classList.toggle('is-playing', name === 'game');
 
   const hasProfile = Boolean(currentProfile);
   topProfilePill.classList.toggle('hidden', !hasProfile);
@@ -207,18 +251,70 @@ function refreshProfileCards() {
   if (dLukas.active) lukasDebtCount.textContent = `${dLukas.remaining} užd.`;
 }
 
+function renderSkinsPanel(bucket) {
+  if (!skinsGrid || !skinsTotalPoints) return;
+  const pts = Number(bucket.totalPointsEarned) || 0;
+  skinsTotalPoints.textContent = `Sukaupta: ${pts.toLocaleString('lt-LT')} tšk.`;
+  skinsGrid.innerHTML = '';
+
+  for (const skin of BALL_SKIN_LIST) {
+    const unlocked = pts >= skin.unlockPoints;
+    const selected = (bucket.selectedSkin || 'chrome') === skin.id;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.disabled = !unlocked;
+    btn.className = `skin-card${selected ? ' is-selected' : ''}`;
+    btn.innerHTML = `
+      <span class="skin-icon">${skin.icon}</span>
+      <strong>${skin.name}</strong>
+      <small>${
+        selected
+          ? '✓ Aktyvus'
+          : unlocked
+          ? 'Pasirinkti'
+          : `🔒 ${skin.unlockPoints.toLocaleString('lt-LT')} tšk.`
+      }</small>
+    `;
+    if (unlocked) {
+      btn.addEventListener('click', () => {
+        saveData[currentProfile].selectedSkin = skin.id;
+        persistSaveData(saveData);
+        renderSkinsPanel(saveData[currentProfile]);
+      });
+    }
+    skinsGrid.appendChild(btn);
+  }
+}
+
 function renderTablesMenu() {
   if (!currentProfile) return;
   saveData = loadSaveData();
   const bucket = saveData[currentProfile] || createEmptyBucket();
   const totalBest = getTotalBestScore(bucket);
   tablesBestOverall.textContent = `${totalBest.toLocaleString('lt-LT')} tšk.`;
+  renderSkinsPanel(bucket);
   tablesGrid.innerHTML = '';
 
   for (const tbl of TABLES) {
     const unlocked = isTableUnlocked(tbl, bucket);
     const best = Number(bucket.bestScores?.[tbl.id]) || 0;
     const bossName = tbl.geometry?.boss?.name || 'Stalo Bosas';
+    const prog = bucket.tableProgress?.[tbl.id] || {
+      maxMissions: 0,
+      secretFound: false,
+      bossDefeated: false
+    };
+    const topList = Array.isArray(bucket.topScores?.[tbl.id]) ? bucket.topScores[tbl.id] : [];
+    const topHtml =
+      topList.length > 0
+        ? `<ol class="table-top5-list">${topList
+            .map(
+              (entry, idx) =>
+                `<li><span>#${idx + 1} (${entry.date || '—'})</span><strong>${entry.score.toLocaleString('lt-LT')} tšk.</strong></li>`
+            )
+            .join('')}</ol>`
+        : '<div class="table-top5-empty">Dar nėra įrašytų rezultatų</div>';
+
     const card = document.createElement('article');
     card.className = `table-card glass-panel${unlocked ? '' : ' is-locked'}`;
     card.style.borderColor = unlocked ? `${tbl.theme?.primary || '#38bdf8'}77` : 'rgba(148,163,184,0.28)';
@@ -234,11 +330,19 @@ function renderTablesMenu() {
         <span>3 aukštai</span>
         <span>${(tbl.geometry?.ramps || []).length} rampos</span>
         <span>Bosas: ${bossName}</span>
-        <span>Slaptas kambarys</span>
+      </div>
+      <div class="table-collection-pill">
+        🏆 Misijos: ${prog.maxMissions}/4 • 🗝️ ${
+          prog.secretFound ? 'Slaptas kambarys rastas' : 'Slaptas kambarys: ?'
+        }
       </div>
       <div class="table-best-row">
-        <span>🏆 Rekordas:</span>
+        <span>🏆 Geriausias rekordas:</span>
         <strong>${best.toLocaleString('lt-LT')} tšk.</strong>
+      </div>
+      <div class="table-top5-box">
+        <div class="table-top5-title">TOP 5 REKORDŲ LENTELĖ</div>
+        ${topHtml}
       </div>
       ${
         unlocked
@@ -381,7 +485,16 @@ function finishGameWithGate(showSummaryAfter) {
     if (finalScore > prevBest) {
       bucket.bestScores[activeTable.id] = finalScore;
     }
+    if (finalScore > 0) {
+      if (!bucket.topScores) bucket.topScores = {};
+      const list = Array.isArray(bucket.topScores[activeTable.id]) ? bucket.topScores[activeTable.id] : [];
+      const todayStr = new Date().toISOString().slice(0, 10);
+      list.push({ score: finalScore, date: todayStr });
+      list.sort((a, b) => b.score - a.score);
+      bucket.topScores[activeTable.id] = list.slice(0, 5);
+    }
     bucket.totalGames = (bucket.totalGames || 0) + 1;
+    bucket.totalPointsEarned = (bucket.totalPointsEarned || 0) + finalScore;
     bucket.missionsCompleted = Math.max(
       bucket.missionsCompleted || 0,
       missionManager?.completedCount || 0
@@ -452,6 +565,7 @@ function openQuizHoleBonus(sinkholeId, ballX, ballY) {
 // ==================== SLAPTASIS KAMBARYS ====================
 function enterSecretRoom(sinkholeId) {
   if (!activeTable || secretRoomManager.active) return;
+  saveTableCollectionProgress({ secretFound: true });
   const roomDef = secretRoomManager.enter(activeTable.secretRoom, sinkholeId);
   releaseAllInputs();
   camera.setTableBounds(roomDef.geometry.width, roomDef.geometry.height);
@@ -483,15 +597,32 @@ function exitSecretRoom(summary) {
   audio.playMission();
 }
 
-function saveMissionProgress() {
-  if (!currentProfile) return;
+function saveTableCollectionProgress(opts = {}) {
+  if (!currentProfile || !activeTable) return;
   const bucket = saveData[currentProfile] || createEmptyBucket();
+  if (!bucket.tableProgress) bucket.tableProgress = {};
+  const prev = bucket.tableProgress[activeTable.id] || {
+    maxMissions: 0,
+    secretFound: false,
+    bossDefeated: false
+  };
+  bucket.tableProgress[activeTable.id] = {
+    maxMissions: Math.max(prev.maxMissions, Math.min(4, missionManager?.completedCount || 0)),
+    secretFound: prev.secretFound || Boolean(opts.secretFound),
+    bossDefeated: prev.bossDefeated || Boolean(opts.bossDefeated)
+  };
   bucket.missionsCompleted = Math.max(
     bucket.missionsCompleted || 0,
     missionManager?.completedCount || 0
   );
   saveData[currentProfile] = bucket;
   persistSaveData(saveData);
+}
+
+function saveMissionProgress() {
+  saveTableCollectionProgress({
+    bossDefeated: Boolean(missionManager?.wizardMode.active)
+  });
 }
 
 // ==================== VALDYMAS (KLAVIATŪRA + TOUCH/POINTER) ====================
@@ -1059,9 +1190,11 @@ function gameLoop(timestamp) {
   const activePhys = secretRoomManager.active ? secretRoomManager.physics : physics;
   if (activePhys) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const activeSkin = currentProfile ? saveData[currentProfile]?.selectedSkin || 'chrome' : 'chrome';
     renderer.render(ctx, activePhys, camera, canvas.width / dpr, canvas.height / dpr, {
       missionHighlights: secretRoomManager.active ? [] : missionManager?.getHighlightedTargets(physics),
       powerState: secretRoomManager.active ? null : powerManager.getRenderState(),
+      ballSkinId: activeSkin,
       flashAlpha: secretRoomManager.flashAlpha,
       secretRoom: secretRoomManager.active
         ? {

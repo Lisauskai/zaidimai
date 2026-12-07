@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=20261122b" />
+  <link rel="stylesheet" href="./style.css?v=20261207e" />
 </head>
 <body>
   <!-- Gyvas kosminis dalelių tinklo fonas -->
@@ -80,7 +80,7 @@
           <span class="section-kicker">ŽAIDIMŲ KATALOGAS</span>
           <h2>Pasirink pasaulį</h2>
         </div>
-        <span class="games-count-badge">4 AKTYVŪS ŽAIDIMAI</span>
+        <span class="games-count-badge">5 AKTYVŪS ŽAIDIMAI</span>
       </div>
 
       <div class="games-grid">
@@ -472,6 +472,99 @@
             </div>
           </div>
         </article>
+
+        <!-- 5 KORTELĖ: ANTIGRAVITACIJOS PINBOLAS -->
+        <article class="game-tile card-pinball" data-tilt onclick="window.location.href='./games/pinbolas/index.html'">
+          <div class="card-glare" aria-hidden="true"></div>
+          <div class="tile-art art-pinball">
+            <div class="tile-top-row">
+              <span class="tile-status-badge badge-pinball">3 AUKŠTAI • 3 STALAI • SLAPTI KAMBARIAI</span>
+              <span id="badge-progress-pinball" class="corner-progress-badge" hidden></span>
+            </div>
+
+            <!-- Unikali detali SVG iliustracija: chromuotas kamuoliukas, neoninės mentelės ir bamperis -->
+            <div class="svg-stage" aria-hidden="true">
+              <svg class="card-svg" viewBox="0 0 320 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="pinArch" x1="60" y1="16" x2="260" y2="134" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#38bdf8"/>
+                    <stop offset="50%" stop-color="#818cf8"/>
+                    <stop offset="100%" stop-color="#f472b6"/>
+                  </linearGradient>
+                  <radialGradient id="pinChrome" cx="35%" cy="30%" r="65%">
+                    <stop offset="0%" stop-color="#ffffff"/>
+                    <stop offset="35%" stop-color="#bae6fd"/>
+                    <stop offset="75%" stop-color="#64748b"/>
+                    <stop offset="100%" stop-color="#1e293b"/>
+                  </radialGradient>
+                  <radialGradient id="pinBumper" cx="40%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#ffffff"/>
+                    <stop offset="45%" stop-color="#f472b6"/>
+                    <stop offset="100%" stop-color="#9d174d"/>
+                  </radialGradient>
+                  <linearGradient id="pinRamp" x1="70" y1="108" x2="245" y2="34" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.15"/>
+                    <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.45"/>
+                    <stop offset="100%" stop-color="#c084fc" stop-opacity="0.2"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- Stalo arka ir neoninis rėmas -->
+                <path d="M56 134 L56 64 C56 28, 264 28, 264 64 L264 134" stroke="url(#pinArch)" stroke-width="4" stroke-linecap="round" fill="#09112b" fill-opacity="0.72"/>
+                <!-- Skaidri stiklinė rampa -->
+                <path d="M84 106 C92 66, 148 44, 232 46" stroke="url(#pinRamp)" stroke-width="18" stroke-linecap="round"/>
+                <path d="M84 97 C92 58, 148 36, 232 38" stroke="#67e8f9" stroke-width="2" stroke-linecap="round"/>
+                <path d="M84 115 C92 75, 148 53, 232 55" stroke="#c084fc" stroke-width="2" stroke-linecap="round"/>
+
+                <!-- Pop-bamperis su smūgio žiedu -->
+                <circle cx="204" cy="64" r="24" stroke="#f472b6" stroke-opacity="0.38" stroke-width="2" stroke-dasharray="5 4"/>
+                <circle cx="204" cy="64" r="16" fill="url(#pinBumper)" stroke="#fbcfe8" stroke-width="2.2"/>
+                <text x="204" y="68" text-anchor="middle" fill="#ffffff" font-family="Fredoka, sans-serif" font-size="10" font-weight="700">150</text>
+
+                <!-- Kamuoliuko greičio uodega ir chromuotas rutulys -->
+                <path d="M108 106 Q134 86 154 76" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="8" stroke-linecap="round"/>
+                <circle cx="154" cy="76" r="13.5" fill="url(#pinChrome)" stroke="#7dd3fc" stroke-width="1.8"/>
+                <circle cx="149" cy="71" r="3" fill="#ffffff"/>
+
+                <!-- Neoninės apatinės mentelės -->
+                <g transform="rotate(18 112 118)">
+                  <rect x="104" y="111" width="48" height="14" rx="7" fill="#e0f2fe" stroke="#38bdf8" stroke-width="3"/>
+                  <circle cx="111" cy="118" r="3" fill="#0284c7"/>
+                </g>
+                <g transform="rotate(-18 208 118)">
+                  <rect x="168" y="111" width="48" height="14" rx="7" fill="#fce7f3" stroke="#f472b6" stroke-width="3"/>
+                  <circle cx="209" cy="118" r="3" fill="#db2777"/>
+                </g>
+
+                <!-- Kibirkštys -->
+                <circle cx="84" cy="48" r="2.5" fill="#fde047"/>
+                <circle cx="242" cy="88" r="2.2" fill="#34d399"/>
+                <circle cx="164" cy="36" r="2.6" fill="#38bdf8"/>
+              </svg>
+            </div>
+
+            <div class="art-tags">
+              <span>3 aukštų stalai</span>
+              <span>Slapti kambariai</span>
+              <span>Galių viktorina</span>
+            </div>
+          </div>
+
+          <div class="tile-body">
+            <div>
+              <h3>Antigravitacijos Pinbolas</h3>
+              <p class="tile-desc">
+                3 aukštų pinbolo stalai, slapti kambariai, galių viktorina ir neoninė fizika!
+              </p>
+            </div>
+            <div class="tile-footer">
+              <a href="./games/pinbolas/index.html" class="play-btn btn-pinball">
+                <span>Žaisti dabar</span>
+                <span class="btn-arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+          </div>
+        </article>
       </div>
     </main>
 
@@ -666,6 +759,20 @@
           if (totalStars > 0 || totalWaves > 0) {
             defenseBadge.textContent = `⭐ ${totalStars} • 🛡️ Banga ${Math.max(Number(defenseData?.linas?.bestWave) || 0, Number(defenseData?.lukas?.bestWave) || 0)}`;
             defenseBadge.hidden = false;
+          }
+        }
+
+        const pinballData = readJson('pinbolas_save_v1');
+        const pinballBadge = document.getElementById('badge-progress-pinball');
+        if (pinballBadge && pinballData) {
+          const allBest = [
+            ...Object.values(pinballData?.linas?.bestScores || {}),
+            ...Object.values(pinballData?.lukas?.bestScores || {})
+          ].map((v) => Number(v) || 0);
+          const bestPinball = allBest.length ? Math.max(...allBest) : 0;
+          if (bestPinball > 0) {
+            pinballBadge.textContent = `🏆 ${bestPinball.toLocaleString('lt-LT')} tšk.`;
+            pinballBadge.hidden = false;
           }
         }
       } catch (e) {}

@@ -25,6 +25,7 @@ body {
   color: var(--text-main);
   font-family: 'Outfit', system-ui, -apple-system, sans-serif;
   overflow-x: hidden;
+  overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -1074,5 +1075,226 @@ body {
   .pq-powers-grid,
   .pq-options-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==================== KOLEKCIJA, TOP 5 REKORDAI IR TELEFONO EKRANAS ==================== */
+.skins-panel {
+  padding: 16px 20px;
+  margin-bottom: 18px;
+}
+
+.skins-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.skins-header h3 {
+  font-family: 'Fredoka', 'Outfit', sans-serif;
+  font-size: 1.15rem;
+}
+
+.skins-sub {
+  font-size: 0.85rem;
+  color: #cbd5e1;
+}
+
+.skins-points-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+  font-weight: 800;
+  font-size: 0.86rem;
+}
+
+.skins-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.skin-card {
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(148, 163, 184, 0.3);
+  background: rgba(15, 23, 42, 0.82);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: center;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.skin-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #38bdf8;
+}
+
+.skin-card.is-selected {
+  border-color: #34d399;
+  background: rgba(6, 78, 59, 0.38);
+  box-shadow: 0 0 14px rgba(52, 211, 153, 0.3);
+}
+
+.skin-card:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.skin-icon {
+  font-size: 1.45rem;
+  line-height: 1;
+}
+
+.skin-card strong {
+  font-size: 0.88rem;
+}
+
+.skin-card small {
+  font-size: 0.74rem;
+  color: #94a3b8;
+}
+
+.table-collection-pill {
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #a7f3d0;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.table-top5-box {
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(9, 15, 34, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.table-top5-title {
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #fde68a;
+  margin-bottom: 5px;
+  text-transform: uppercase;
+}
+
+.table-top5-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.table-top5-list li {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: #cbd5e1;
+}
+
+.table-top5-list li strong {
+  color: #ffffff;
+}
+
+.table-top5-empty {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+/* Mobilus / planšetės pilno ekrano žaidimo režimas be slinkimo */
+body.is-playing {
+  overscroll-behavior: none;
+}
+
+@media (max-width: 760px) {
+  body.is-playing {
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.is-playing .top-bar {
+    padding: 6px 10px;
+    flex-shrink: 0;
+  }
+
+  body.is-playing .pin-container {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    padding: 6px 8px 8px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.is-playing .game-screen {
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 5px;
+  }
+
+  body.is-playing .game-hud {
+    padding: 6px 10px;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  body.is-playing .hud-metric {
+    min-width: 50px;
+  }
+
+  body.is-playing .hud-value {
+    font-size: 0.96rem;
+  }
+
+  body.is-playing .end-table-btn {
+    padding: 6px 10px;
+    font-size: 0.76rem;
+  }
+
+  body.is-playing .dmd-bezel {
+    padding: 3px;
+    flex-shrink: 0;
+  }
+
+  body.is-playing #dmd-canvas {
+    height: 52px;
+  }
+
+  body.is-playing .power-status-bar {
+    padding: 4px 10px;
+    font-size: 0.8rem;
+    flex-shrink: 0;
+  }
+
+  body.is-playing .playfield-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 6px;
+  }
+
+  body.is-playing .canvas-wrap {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    border-radius: 14px;
+  }
+
+  body.is-playing .touch-controls-bar {
+    flex-shrink: 0;
   }
 }

@@ -1,5 +1,58 @@
 // ==================== PENKIOS KAMUOLIUKO GALIOS IR JŲ EFEKTAI ====================
 
+export const BALL_SKINS = Object.freeze({
+  chrome: Object.freeze({
+    id: 'chrome',
+    name: 'Chromas',
+    icon: '⚪',
+    unlockPoints: 0,
+    core: '#f1f5f9',
+    mid: '#94a3b8',
+    edge: '#1e293b',
+    glow: '#cbd5e1',
+    trailRgb: '148, 163, 184'
+  }),
+  gold: Object.freeze({
+    id: 'gold',
+    name: 'Auksas',
+    icon: '🟡',
+    unlockPoints: 2500,
+    core: '#fef9c3',
+    mid: '#facc15',
+    edge: '#854d0e',
+    glow: '#fbbf24',
+    trailRgb: '250, 204, 21'
+  }),
+  crystal: Object.freeze({
+    id: 'crystal',
+    name: 'Kosminis Krištolas',
+    icon: '💎',
+    unlockPoints: 6000,
+    core: '#e0f2fe',
+    mid: '#38bdf8',
+    edge: '#1e3a8a',
+    glow: '#22d3ee',
+    trailRgb: '56, 189, 248'
+  }),
+  neon_steel: Object.freeze({
+    id: 'neon_steel',
+    name: 'Neoninis Plienas',
+    icon: '🟣',
+    unlockPoints: 12000,
+    core: '#f5d0fe',
+    mid: '#c084fc',
+    edge: '#3b0764',
+    glow: '#e879f9',
+    trailRgb: '232, 121, 249'
+  })
+});
+
+export const BALL_SKIN_LIST = Object.freeze(Object.values(BALL_SKINS));
+
+export function getBallSkin(id) {
+  return BALL_SKINS[id] || BALL_SKINS.chrome;
+}
+
 export const BALL_POWERS = Object.freeze({
   fire: Object.freeze({
     id: 'fire',
