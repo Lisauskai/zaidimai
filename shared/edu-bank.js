@@ -1,69 +1,104 @@
-// ==================== BENDRAS UŽDAVINIŲ BANKAS (BOSAS.EU) ====================
-// 1 klasė (Linas) ir 3 klasė (Lukas): ~80 % matematika, ~20 % bendraloginiai / pasaulio pažinimas.
-// Suderinamas su ES moduliais (`export`) ir pasiekiamas per `window.BosasEduBank`.
+// ==================== BENDRAS UŽDAVINIŲ BANKAS (BOSAS.EU, 1–4 KLASĖS) ====================
+// 1–4 klasės: 5 įvesties formatai ('choice' | 'number' | 'compare' | 'truefalse' | 'letter')
+// Dalykai (~70 % matematika/logika, ~30 % ekonomika, lietuvių k., gamta).
+// Automatiškai skaito vaiko klasę per /shared/profile-config.js, išlaikant 100 % atgalinį suderinamumą.
+
+import {
+  getGrade,
+  normalizeProfileId,
+  DEFAULT_PROFILE_GRADES
+} from './profile-config.js?v=20261122b';
+
+export const SUBJECTS = Object.freeze({
+  math: { id: 'math', label: 'Matematika', domain: 'math' },
+  logic: { id: 'logic', label: 'Logika', domain: 'math' },
+  economics: { id: 'economics', label: 'Ekonomika', domain: 'general' },
+  lithuanian: { id: 'lithuanian', label: 'Lietuvių k.', domain: 'general' },
+  science: { id: 'science', label: 'Gamta ir pasaulis', domain: 'general' }
+});
+
+export const INPUT_TYPES = Object.freeze(['choice', 'number', 'compare', 'truefalse', 'letter']);
+export const GRADES = Object.freeze([1, 2, 3, 4]);
 
 export const PROFILES = Object.freeze({
   linas: Object.freeze({
     id: 'linas',
-    grade: 1,
+    grade: DEFAULT_PROFILE_GRADES.linas,
     label: '1 klasė (Linas)',
-    mathRatio: 0.8
+    mathRatio: 0.7
   }),
   lukas: Object.freeze({
     id: 'lukas',
-    grade: 3,
+    grade: DEFAULT_PROFILE_GRADES.lukas,
     label: '3 klasė (Lukas)',
-    mathRatio: 0.8
+    mathRatio: 0.7
   })
 });
 
 export const CATEGORIES = Object.freeze({
   linas: Object.freeze([
-    { id: 'clock', domain: 'math', topicLabel: 'Laikrodis' },
-    { id: 'money', domain: 'math', topicLabel: 'Eurai ir grąža' },
-    { id: 'inequality', domain: 'math', topicLabel: 'Nelygybės' },
-    { id: 'missing', domain: 'math', topicLabel: 'Trūkstamas skaičius' },
-    { id: 'sequence', domain: 'math', topicLabel: 'Skaičių sekos' },
-    { id: 'geometry', domain: 'math', topicLabel: 'Geometrija' },
-    { id: 'double_half_scale', domain: 'math', topicLabel: 'Dvigubai, pusė ir svarstyklės' },
-    { id: 'word_problem', domain: 'math', topicLabel: 'Tekstinis uždavinys' },
-    { id: 'calendar', domain: 'math', topicLabel: 'Kalendorius ir laikas' },
-    { id: 'verbal_logic', domain: 'general', topicLabel: 'Žodinė logika' },
-    { id: 'nature', domain: 'general', topicLabel: 'Gamta ir aplinka' },
-    { id: 'safety', domain: 'general', topicLabel: 'Saugumas ir kasdienybė' },
-    { id: 'music_english', domain: 'general', topicLabel: 'Muzika ir anglų k.' }
+    { id: 'clock', domain: 'math', subject: 'math', topicLabel: 'Laikrodis' },
+    { id: 'money', domain: 'general', subject: 'economics', topicLabel: 'Mini ekonomika ir pinigai' },
+    { id: 'inequality', domain: 'math', subject: 'math', topicLabel: 'Nelygybės' },
+    { id: 'missing', domain: 'math', subject: 'math', topicLabel: 'Sudėtis, atimtis ir lygtys' },
+    { id: 'sequence', domain: 'math', subject: 'logic', topicLabel: 'Skaičių sekos ir logika' },
+    { id: 'geometry', domain: 'math', subject: 'math', topicLabel: 'Geometrija' },
+    { id: 'double_half_scale', domain: 'math', subject: 'math', topicLabel: 'Dešimtys, pusės ir svarstyklės' },
+    { id: 'word_problem', domain: 'math', subject: 'math', topicLabel: 'Tekstinis uždavinys' },
+    { id: 'calendar', domain: 'math', subject: 'math', topicLabel: 'Skaičių tiesė ir laikas' },
+    { id: 'verbal_logic', domain: 'general', subject: 'lithuanian', topicLabel: 'Lietuvių kalba ir rašyba' },
+    { id: 'nature', domain: 'general', subject: 'science', topicLabel: 'Gamta ir eksperimentai' },
+    { id: 'safety', domain: 'general', subject: 'science', topicLabel: 'Saugumas ir kasdienybė' },
+    { id: 'music_english', domain: 'general', subject: 'lithuanian', topicLabel: 'Žodžiai, antonimai ir ženklai' }
   ]),
   lukas: Object.freeze([
-    { id: 'clock_time', domain: 'math', topicLabel: 'Laikrodis ir laikas' },
-    { id: 'units', domain: 'math', topicLabel: 'Matavimo vienetai' },
-    { id: 'perimeter_area', domain: 'math', topicLabel: 'Perimetras ir plotas' },
-    { id: 'fractions', domain: 'math', topicLabel: 'Trupmenos' },
-    { id: 'order_of_ops', domain: 'math', topicLabel: 'Veiksmų tvarka' },
-    { id: 'division_remainder', domain: 'math', topicLabel: 'Dalyba su liekana' },
-    { id: 'sequences_equations', domain: 'math', topicLabel: 'Sekos ir lygtys' },
-    { id: 'word_problem_2step', domain: 'math', topicLabel: 'Dviejų veiksmų uždavinys' },
-    { id: 'compass', domain: 'math', topicLabel: 'Kompasas ir kryptys' },
-    { id: 'deduction_analogies', domain: 'general', topicLabel: 'Logika ir analogijos' },
-    { id: 'geography_nature', domain: 'general', topicLabel: 'Lietuva, geografija ir gamta' },
-    { id: 'music_english_3', domain: 'general', topicLabel: 'Muzika ir anglų k.' },
-    { id: 'digital_safety', domain: 'general', topicLabel: 'Skaitmeninis saugumas ir sveikata' }
+    { id: 'clock_time', domain: 'math', subject: 'math', topicLabel: 'Laikrodis ir trukmė' },
+    { id: 'units', domain: 'math', subject: 'math', topicLabel: 'Matavimo vienetai' },
+    { id: 'perimeter_area', domain: 'math', subject: 'math', topicLabel: 'Perimetras ir plotas' },
+    { id: 'fractions', domain: 'math', subject: 'math', topicLabel: 'Trupmenos ir diagramos' },
+    { id: 'order_of_ops', domain: 'math', subject: 'math', topicLabel: 'Veiksmų tvarka ir skliaustai' },
+    { id: 'division_remainder', domain: 'math', subject: 'math', topicLabel: 'Daugyba ir dalyba su liekana' },
+    { id: 'sequences_equations', domain: 'math', subject: 'logic', topicLabel: 'Sekos ir lygtys' },
+    { id: 'word_problem_2step', domain: 'general', subject: 'economics', topicLabel: 'Ekonomika, nuolaidos ir taupymas' },
+    { id: 'compass', domain: 'math', subject: 'logic', topicLabel: 'Kompasas ir kryptys' },
+    { id: 'deduction_analogies', domain: 'general', subject: 'lithuanian', topicLabel: 'Lietuvių k. rašyba (nosinės/ilgosios)' },
+    { id: 'geography_nature', domain: 'general', subject: 'science', topicLabel: 'Gamta, fizika ir Lietuva' },
+    { id: 'music_english_3', domain: 'general', subject: 'lithuanian', topicLabel: 'Kalbos dalys ir žodynas' },
+    { id: 'digital_safety', domain: 'general', subject: 'science', topicLabel: 'Skaitmeninis saugumas ir mokslas' }
   ])
 });
 
 // ==================== PAGALBINĖS FUNKCIJOS ====================
 
+const LT_CHAR_MAP = {
+  ą: 'a',
+  č: 'c',
+  ę: 'e',
+  ė: 'e',
+  į: 'i',
+  š: 's',
+  ų: 'u',
+  ū: 'u',
+  ž: 'z'
+};
+
 export function normalizeProfile(profileOrGrade) {
-  if (profileOrGrade === 3 || profileOrGrade === '3' || profileOrGrade === 'lukas') {
-    return 'lukas';
+  return normalizeProfileId(profileOrGrade);
+}
+
+export function resolveGrade(profileOrGrade = 'linas') {
+  if (typeof profileOrGrade === 'number' && Number.isFinite(profileOrGrade)) {
+    return Math.min(4, Math.max(1, Math.round(profileOrGrade)));
   }
-  if (typeof profileOrGrade === 'string' && profileOrGrade.toLowerCase().includes('luk')) {
-    return 'lukas';
+  if (typeof profileOrGrade === 'string' && /^[1-4]$/.test(profileOrGrade.trim())) {
+    return Number(profileOrGrade.trim());
   }
-  return 'linas';
+  return getGrade(normalizeProfileId(profileOrGrade));
 }
 
 export function getCategories(profileOrGrade) {
-  return CATEGORIES[normalizeProfile(profileOrGrade)];
+  const grade = resolveGrade(profileOrGrade);
+  return grade >= 3 ? CATEGORIES.lukas : CATEGORIES.linas;
 }
 
 function randInt(min, max, rng = Math.random) {
@@ -83,1936 +118,1926 @@ function shuffle(arr, rng = Math.random) {
   return copy;
 }
 
-function pad2(n) {
-  return String(n).padStart(2, '0');
+function foldLt(str) {
+  return String(str || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[ąčęėįšųūž]/g, (ch) => LT_CHAR_MAP[ch] || ch);
 }
 
-function formatTime(h, m) {
-  return `${h}:${pad2(m)}`;
+function buildAcceptedValues(correctStr, extraAccepted = []) {
+  const vals = new Set();
+  const add = (v) => {
+    if (v === undefined || v === null) return;
+    const s = String(v).trim();
+    if (!s) return;
+    vals.add(s);
+    vals.add(s.toLowerCase());
+    const folded = foldLt(s);
+    if (folded) vals.add(folded);
+  };
+  add(correctStr);
+  for (const x of extraAccepted) add(x);
+  return [...vals];
 }
 
-function isCleanOption(val) {
-  if (val === null || val === undefined) return false;
-  const s = String(val).trim();
-  if (!s) return false;
-  if (s === 'NaN' || s === 'undefined' || s === 'null') return false;
-  if (/\bNaN\b|\bundefined\b/.test(s)) return false;
+function buildNumericOptions(correctNum, offsets = [-3, -2, -1, 1, 2, 3, 5, 10], minVal = 0, formatFn = (n) => String(n), rng = Math.random) {
+  const correctStr = formatFn(correctNum);
+  const chosen = [correctStr];
+  const seen = new Set([correctStr]);
+  for (const off of shuffle(offsets, rng)) {
+    const val = correctNum + off;
+    if (val >= minVal) {
+      const s = formatFn(val);
+      if (!seen.has(s)) {
+        seen.add(s);
+        chosen.push(s);
+      }
+    }
+    if (chosen.length >= 4) break;
+  }
+  let step = 1;
+  while (chosen.length < 4) {
+    const cand = correctNum + step;
+    if (cand >= minVal) {
+      const s = formatFn(cand);
+      if (!seen.has(s)) {
+        seen.add(s);
+        chosen.push(s);
+      }
+    }
+    step += 1;
+  }
+  const options = shuffle(chosen, rng);
+  return { options, correctIndex: options.indexOf(correctStr), correctStr };
+}
+
+function buildCompareTask({ id, templateId, grade, profile, subject = 'math', topicLabel, leftExpr, leftVal, rightExpr, rightVal, explanation, visualSpec = null }) {
+  const options = ['<', '=', '>'];
+  const correctIndex = leftVal < rightVal ? 0 : leftVal === rightVal ? 1 : 2;
+  const sym = options[correctIndex];
+  return {
+    id,
+    templateId,
+    profile,
+    grade,
+    domain: SUBJECTS[subject]?.domain || 'math',
+    subject,
+    category: 'inequality',
+    topicLabel,
+    inputType: 'compare',
+    prompt: `Palygink ir pasirink tinkamą ženklą:\n${leftExpr}  [ ? ]  ${rightExpr}`,
+    visualSpec,
+    options,
+    correctIndex,
+    correctValue: sym,
+    acceptedValues: [sym],
+    explanation
+  };
+}
+
+function buildTrueFalseTask({ id, templateId, grade, profile, subject, category, topicLabel, statement, isTrue, explanation, visualSpec = null }) {
+  const options = ['Teisinga', 'Neteisinga'];
+  const correctIndex = isTrue ? 0 : 1;
+  const correctValue = options[correctIndex];
+  return {
+    id,
+    templateId,
+    profile,
+    grade,
+    domain: SUBJECTS[subject]?.domain || 'general',
+    subject,
+    category,
+    topicLabel,
+    inputType: 'truefalse',
+    prompt: `Ar šis teiginys teisingas?\n„${statement}“`,
+    visualSpec,
+    options,
+    correctIndex,
+    correctValue,
+    acceptedValues: buildAcceptedValues(correctValue, isTrue ? ['tiesa', 'taip', '1'] : ['melas', 'ne', '0']),
+    explanation
+  };
+}
+
+function buildLetterTask({ id, templateId, grade, profile, maskedWord, missingLetter, distractors, fullWord, explanation }) {
+  const uniqueOpts = [missingLetter];
+  for (const d of distractors) {
+    if (d && !uniqueOpts.includes(d)) uniqueOpts.push(d);
+    if (uniqueOpts.length >= 4) break;
+  }
+  const fallbackPool = ['a', 'ą', 'e', 'ę', 'ė', 'i', 'į', 'y', 'o', 'u', 'ų', 'ū'];
+  for (const f of fallbackPool) {
+    if (uniqueOpts.length >= 4) break;
+    if (!uniqueOpts.includes(f)) uniqueOpts.push(f);
+  }
+  const options = shuffle(uniqueOpts.slice(0, 4));
+  return {
+    id,
+    templateId,
+    profile,
+    grade,
+    domain: 'general',
+    subject: 'lithuanian',
+    category: 'verbal_logic',
+    topicLabel: 'Trūkstama raidė',
+    inputType: 'letter',
+    prompt: `Įrašyk arba pasirink trūkstamą raidę žodyje:\n${maskedWord}`,
+    visualSpec: null,
+    options,
+    correctIndex: options.indexOf(missingLetter),
+    correctValue: missingLetter,
+    acceptedValues: buildAcceptedValues(missingLetter, [fullWord]),
+    explanation
+  };
+}
+
+function makeChoiceTask({ id, templateId, grade, profile, subject, category, topicLabel, inputType = 'choice', prompt, visualSpec = null, correctStr, wrongList, explanation, extraAccepted = [] }) {
+  const opts = [String(correctStr)];
+  const seen = new Set(opts);
+  for (const w of wrongList) {
+    const s = String(w);
+    if (!seen.has(s)) {
+      seen.add(s);
+      opts.push(s);
+    }
+    if (opts.length >= 4) break;
+  }
+  const shuffled = shuffle(opts);
+  return {
+    id,
+    templateId,
+    profile,
+    grade,
+    domain: SUBJECTS[subject]?.domain || 'math',
+    subject,
+    category,
+    topicLabel,
+    inputType,
+    prompt,
+    visualSpec,
+    options: shuffled,
+    correctIndex: shuffled.indexOf(String(correctStr)),
+    correctValue: String(correctStr),
+    acceptedValues: buildAcceptedValues(correctStr, extraAccepted),
+    explanation
+  };
+}
+
+// ==================== STATINIAI KOKYBIŠKI ŽODŽIŲ IR ŽINIŲ BANKAI ====================
+
+const G1_WORDS_LETTER = [
+  { masked: 'k_šė', miss: 'o', dist: ['a', 'u', 'ė'], full: 'košė', exp: 'Rašoma „košė“ su raide o.' },
+  { masked: 's_ulė', miss: 'a', dist: ['o', 'e', 'u'], full: 'saulė', exp: 'Dvibalsis au: žodyje „saulė“ trūksta a.' },
+  { masked: 'ž_lė', miss: 'o', dist: ['a', 'u', 'ė'], full: 'žolė', exp: 'Rašoma „žolė“ su raide o.' },
+  { masked: 'm_škas', miss: 'i', dist: ['y', 'a', 'e'], full: 'miškas', exp: 'Trumpas i: rašoma „miškas“.' },
+  { masked: 'l_pas', miss: 'a', dist: ['o', 'e', 'i'], full: 'lapas', exp: 'Medžio „lapas“ rašomas su a.' },
+  { masked: 'v_nduo', miss: 'a', dist: ['e', 'o', 'u'], full: 'vanduo', exp: 'Rašoma „vanduo“ su raide a.' },
+  { masked: 'g_lė', miss: 'ė', dist: ['e', 'i', 'a'], full: 'gėlė', exp: 'Pirmas balsis ilgas – „gėlė“ su ė.' },
+  { masked: 'r_tas', miss: 'y', dist: ['i', 'a', 'o'], full: 'rytas', exp: 'Ilgas balsis y: rašoma „rytas“.' },
+  { masked: 'd_ngus', miss: 'a', dist: ['e', 'o', 'u'], full: 'dangus', exp: 'Rašoma „dangus“ su raide a.' },
+  { masked: 'l_ngas', miss: 'a', dist: ['e', 'i', 'o'], full: 'langas', exp: 'Rašoma „langas“ su raide a.' },
+  { masked: 'š_o', miss: 'u', dist: ['ū', 'o', 'a'], full: 'šuo', exp: 'Dvibalsis uo: rašoma „šuo“ su u.' },
+  { masked: 'k_tė', miss: 'a', dist: ['o', 'e', 'i'], full: 'katė', exp: 'Rašoma „katė“ su a.' },
+  { masked: 'v_ras', miss: 'o', dist: ['a', 'u', 'e'], full: 'voras', exp: 'Rašoma „voras“ su o.' },
+  { masked: 'p_nas', miss: 'i', dist: ['y', 'a', 'u'], full: 'pietas / pienas → p_nas? ne!', exp: '' } // filtered out below
+].filter((w) => w.exp);
+
+const G1_WORDS_SYLLABLES = [
+  { word: 'ma-ma', display: 'mama', syl: 2 },
+  { word: 'sa-u-lė / sau-lė', display: 'saulė', syl: 2 },
+  { word: 'e-že-ras', display: 'ežeras', syl: 3 },
+  { word: 'na-mas', display: 'namas', syl: 2 },
+  { word: 'gi-rė', display: 'girė', syl: 2 },
+  { word: 'ke-pu-rė', display: 'kepurė', syl: 3 },
+  { word: 'ka-muo-lys', display: 'kamuolys', syl: 3 },
+  { word: 'me-dis', display: 'medis', syl: 2 },
+  { word: 'šuo', display: 'šuo', syl: 1 },
+  { word: 'ry-tas', display: 'rytas', syl: 2 },
+  { word: 'va-sa-ra', display: 'vasara', syl: 3 },
+  { word: 'lapas -> la-pas', display: 'lapas', syl: 2 }
+];
+
+const G1_ANTONYMS = [
+  { w: 'didelis', ans: 'mažas', wrong: ['ilgas', 'žalias', 'storas'] },
+  { w: 'karštas', ans: 'šaltas', wrong: ['šiltas', 'sunkus', 'greitas'] },
+  { w: 'diena', ans: 'naktis', wrong: ['rytas', 'vasara', 'saulelė'] },
+  { w: 'greitas', ans: 'lėtas', wrong: ['mažas', 'linksmas', 'kietas'] },
+  { w: 'linksmas', ans: 'liūdnas', wrong: ['geras', 'šviesus', 'aukštas'] },
+  { w: 'sunkus', ans: 'lengvas', wrong: ['didelis', 'pilkas', 'lėtas'] },
+  { w: 'švarus', ans: 'purvinas', wrong: ['baltas', 'gražus', 'naujas'] },
+  { w: 'aukštas', ans: 'žemas', wrong: ['plonas', 'tamsus', 'senas'] }
+];
+
+const G1_TRUEFALSE = [
+  { s: 'Medinė šakelė vandenyje plūduriuoja, o geležinis akmuo ar raktas skęsta.', t: true, sub: 'science', e: 'Tiesa! Mediena lengvesnė už vandenį ir plūduriuoja.' },
+  { s: 'Magnetas pritraukia popierinę servetėlę ir medinį pagaliuką.', t: false, sub: 'science', e: 'Netiesa! Magnetas traukia tik geležinius/plieninius daiktus.' },
+  { s: 'Skubios pagalbos telefono numeris Lietuvoje yra 112.', t: true, sub: 'science', e: 'Tiesa! 112 – bendrasis pagalbos numeris.' },
+  { s: 'Žiemos mėnesiai yra gruodis, sausis ir vasaris.', t: true, sub: 'science', e: 'Tiesa! Tai 3 kalendoriniai žiemos mėnesiai.' },
+  { s: 'Ledai ir naujas žaislas yra būtinas pirmo būtinumo poreikis kaip vanduo ir maistas.', t: false, sub: 'economics', e: 'Netiesa! Ledai ir žaislas yra noras, o vanduo ir duona – poreikis.' },
+  { s: 'Norint sutaupyti dviratukui, verta dalį dovanotų pinigų pasidėti į taupyklę.', t: true, sub: 'economics', e: 'Tiesa! Taupant po truputį galima nusipirkti didesnį daiktą.' },
+  { s: 'Ežys yra vabzdys, turintis šešias kojas.', t: false, sub: 'science', e: 'Netiesa! Ežys yra žinduolis, turintis 4 kojas.' },
+  { s: 'Visi skaičiai, kurie baigiasi 0, 2, 4, 6 arba 8, yra lyginiai.', t: true, sub: 'math', e: 'Tiesa! Lyginiai skaičiai dalijasi į dvi lygias dalis.' }
+];
+
+const G2_WORDS_LETTER = [
+  { masked: 'v_jas', miss: 'ė', dist: ['e', 'i', 'a'], full: 'vėjas', exp: 'Rašoma „vėjas“ su ilgąja ė.' },
+  { masked: 'l_tus', miss: 'ie', dist: ['e', 'ė', 'i'], full: 'lietus', exp: 'Dvibalsis ie: rašoma „lietus“.' },
+  { masked: 'sk_tis', miss: 'ė', dist: ['e', 'y', 'i'], full: 'skėtis', exp: 'Rašoma „skėtis“ su ė.' },
+  { masked: 'p_štukas', miss: 'ie', dist: ['e', 'ė', 'i'], full: 'pieštukas', exp: 'Rašoma „pieštukas“ (dvibalsis ie).' },
+  { masked: 'ž_ma', miss: 'ie', dist: ['e', 'i', 'y'], full: 'žiema', exp: 'Rašoma „žiema“ su dvibalsiu ie.' },
+  { masked: 'k_mas', miss: 'ie', dist: ['e', 'ė', 'a'], full: 'kiemas', exp: 'Rašoma „kiemas“ su dvibalsiu ie.' },
+  { masked: 's_na', miss: 'ie', dist: ['e', 'ė', 'y'], full: 'siena', exp: 'Rašoma „siena“ su dvibalsiu ie.' },
+  { masked: 'p_nas', miss: 'ie', dist: ['e', 'ė', 'i'], full: 'pienas', exp: 'Rašoma „pienas“ su dvibalsiu ie.' },
+  { masked: 'm_lynas', miss: 'ė', dist: ['e', 'i', 'a'], full: 'mėlynas', exp: 'Rašoma „mėlynas“ su ė.' },
+  { masked: 'r_das', miss: 'u', dist: ['ū', 'o', 'a'], full: 'rudas', exp: 'Trumpas u: rašoma „rudas“.' },
+  { masked: 'š_ltas', miss: 'a', dist: ['o', 'e', 'i'], full: 'šaltas', exp: 'Rašoma „šaltas“ su a.' },
+  { masked: 'knyg_nas', miss: 'y', dist: ['i', 'į', 'ė'], full: 'knygynas', exp: 'Priesaga -ynas rašoma su y: „knygynas“.' }
+];
+
+const G3_WORDS_LETTER = [
+  { masked: 'ž_sis', miss: 'ą', dist: ['a', 'u', 'ų'], full: 'žąsis', exp: 'Žodyje „žąsis“ rašoma nosinė ą (įsimintina šaknies nosinė).' },
+  { masked: 'k_sti (dantimis)', miss: 'ą', dist: ['a', 'ę', 'ų'], full: 'kąsti', exp: 'kanda → kąsti! Kaitaliojantis an su ą rašoma nosinė ą.' },
+  { masked: 'gr_žti (namo)', miss: 'į', dist: ['i', 'y', 'ė'], full: 'grįžti', exp: 'grįžta / grįžo → rašoma nosinė į.' },
+  { masked: 'p_sti (vėjui)', miss: 'ū', dist: ['u', 'ų', 'o'], full: 'pūsti', exp: 'pučia → pūsti, šaknyje ilgoji ū.' },
+  { masked: 'dr_sus', miss: 'ą', dist: ['a', 'ę', 'ų'], full: 'drąsus', exp: 'drąsa / drįsta → rašoma nosinė ą.' },
+  { masked: 'si_sti (laišką)', miss: 'ų', dist: ['u', 'ū', 'į'], full: 'siųsti', exp: 'siunčia → siųsti (un kinta į ų).' },
+  { masked: 'l_žti (šakai)', miss: 'ū', dist: ['u', 'ų', 'o'], full: 'lūžti', exp: 'lūžta / lūžo → ilgoji ū.' },
+  { masked: 'm_styti', miss: 'ą', dist: ['a', 'e', 'ų'], full: 'mąstyti', exp: 'mano / mąsto → įsimintina šaknies nosinė ą.' },
+  { masked: 'd_žė', miss: 'ė', dist: ['e', 'ę', 'i'], full: 'dėžė', exp: 'Rašoma ilgoji „ė“ – „dėžė“.' },
+  { masked: 'gr_das', miss: 'ū', dist: ['u', 'ų', 'a'], full: 'grūdas', exp: 'Rašoma ilgoji ū – „grūdas“.' },
+  { masked: 'sk_sti (vandenyje)', miss: 'ę', dist: ['e', 'ė', 'į'], full: 'skęsti', exp: 'skęsta / skendo → en kinta į ę.' },
+  { masked: 't_sti (darbą)', miss: 'ę', dist: ['e', 'ė', 'ą'], full: 'tęsti', exp: 'tęsia → šaknyje nosinė ę.' },
+  { masked: 'r_gti (pienui)', miss: 'ū', dist: ['u', 'ų', 'o'], full: 'rūgti', exp: 'rūgsta → ilgoji ū.' },
+  { masked: 'g_žtis (nuo šalčio)', miss: 'ū', dist: ['u', 'ų', 'i'], full: 'gūžtis', exp: 'gūžiasi → ilgoji ū.' },
+  { masked: 'sp_sti (spąstus)', miss: 'ę', dist: ['e', 'ė', 'ą'], full: 'spęsti', exp: 'spendžia → spęsti (en kinta į ę).' },
+  { masked: 's_lyga', miss: 'ą', dist: ['a', 'o', 'ų'], full: 'sąlyga', exp: 'Priešdėlis są- visada rašomas su nosine ą!' },
+  { masked: 'r_šys', miss: 'ū', dist: ['u', 'ų', 'y'], full: 'rūšys', exp: 'Žodis „rūšys“ rašomas su ilgąja ū ir y.' },
+  { masked: 'v_šnia', miss: 'y', dist: ['i', 'į', 'ė'], full: 'vyšnia', exp: 'Uoga „vyšnia“ rašoma su y.' },
+  { masked: 'b_gti', miss: 'ė', dist: ['e', 'ę', 'i'], full: 'bėgti', exp: 'bėga → ilgoji ė.' },
+  { masked: 'š_lti', miss: 'a', dist: ['ą', 'o', 'e'], full: 'šalti', exp: 'šąla, bet bendratis „šalti“ rašoma su trumpa a (nes po a eina l!).' },
+  { masked: 'm_gti', miss: 'ė', dist: ['e', 'ę', 'i'], full: 'mėgti', exp: 'mėgsta → ilgoji ė.' },
+  { masked: 'š_kis', miss: 'ū', dist: ['u', 'ų', 'o'], full: 'šūkis', exp: 'šaukia → šūkis su ilgąja ū.' },
+  { masked: 'p_kis', miss: 'ū', dist: ['u', 'ų', 'a'], full: 'pūkis', exp: 'pūkas → pūkis su ilgąja ū.' },
+  { masked: 'įsp_dis', miss: 'ū', dist: ['u', 'ų', 'i'], full: 'įspūdis', exp: 'spaudžia → įspūdis su ilgąja ū.' },
+  { masked: 'įg_dis', miss: 'ū', dist: ['u', 'ų', 'o'], full: 'įgūdis', exp: 'įgunda → įgūdis su ilgąja ū.' },
+  { masked: 'sk_stis (draugui)', miss: 'ų', dist: ['u', 'ū', 'ą'], full: 'skųstis', exp: 'skundžiasi → skųstis (un kinta į ų).' }
+];
+
+const G3_PARTS_OF_SPEECH = [
+  { word: 'saulėtas', pos: 'Būdvardis (koks?)', exp: '„Saulėtas“ atsako į klausimą koks?, todėl tai būdvardis.' },
+  { word: 'kompiuteris', pos: 'Daiktavardis (kas?)', exp: '„Kompiuteris“ atsako į klausimą kas?, todėl tai daiktavardis.' },
+  { word: 'skrieja', pos: 'Veiksmažodis (ką veikia?)', exp: '„Skrieja“ atsako į klausimą ką veikia?, todėl tai veiksmažodis.' },
+  { word: 'greitas', pos: 'Būdvardis (koks?)', exp: '„Greitas“ nusako ypatybę (koks?), todėl tai būdvardis.' },
+  { word: 'knygynas', pos: 'Daiktavardis (kas?)', exp: '„Knygynas“ įvardija daiktą/vietą (kas?) – daiktavardis.' },
+  { word: 'konstruoja', pos: 'Veiksmažodis (ką veikia?)', exp: '„Konstruoja“ rodo veiksmą (ką veikia?) – veiksmažodis.' },
+  { word: 'žalias', pos: 'Būdvardis (koks?)', exp: 'Spalvos žodis „žalias“ atsako į klausimą koks? – būdvardis.' },
+  { word: 'ąžuolas', pos: 'Daiktavardis (kas?)', exp: 'Medis „ąžuolas“ atsako į klausimą kas? – daiktavardis.' }
+];
+
+const G3_SCIENCE_CHOICE = [
+  { topic: 'Saulės sistema', q: 'Kuri planeta yra arčiausiai Saulės?', ans: 'Merkurijus', wrong: ['Marsas', 'Venera', 'Jupiteris'], e: 'Merkurijus yra pati pirmoji ir arčiausia Saulei planeta.' },
+  { topic: 'Saulės sistema', q: 'Kuri planeta yra didžiausia Saulės sistemoje?', ans: 'Jupiteris', wrong: ['Saturnas', 'Žemė', 'Uranas'], e: 'Jupiteris – didžiausia dujinė milžinė Saulės sistemoje.' },
+  { topic: 'Gamta ir biologija', q: 'Kaip vadinamas procesas, kurio metu žalieji augalai šviesoje gamina maistą ir deguonį?', ans: 'Fotosintezė', wrong: ['Garavimas', 'Kondensacija', 'Trauka'], e: 'Augalai sugeria saulės šviesą, vandenį bei CO₂ ir vykdo fotosintezę.' },
+  { topic: 'Lietuvos geografija', q: 'Kuri upė yra ilgiausia Lietuvoje?', ans: 'Nemunas', wrong: ['Neris', 'Venta', 'Šešupė'], e: 'Nemunas – ilgiausia ir vandeningiausia Lietuvos upė.' },
+  { topic: 'Lietuvos geografija', q: 'Prie kurios jūros yra įsikūrę Palanga ir Klaipėda?', ans: 'Baltijos jūros', wrong: ['Šiaurės jūros', 'Juodosios jūros', 'Viduržemio jūros'], e: 'Lietuva ribojasi su Baltijos jūra.' },
+  { topic: 'Vandens apytaka', q: 'Kaip vadinamas vandens virsmas garais nuo šilumos?', ans: 'Garavimas', wrong: ['Šalimas', 'Lydymasis', 'Krituliai'], e: 'Sušilęs vanduo virsta nematomais garais – vyksta garavimas.' }
+];
+
+const G3_TRUEFALSE = [
+  { s: 'Varis, aliuminis ir geležis yra geri elektros laidininkai, o plastikas ir guma – izoliatoriai.', t: true, sub: 'science', e: 'Teisinga! Metalai praleidžia elektrą, todėl laidai aptraukiami plastiko izoliacija.' },
+  { s: 'Medinė liniuotė puikiai praleidžia elektros srovę.', t: false, sub: 'science', e: 'Neteisinga! Sausa mediena yra elektros izoliatorius.' },
+  { s: 'Slaptažodis turi būti ilgas, turėti raidžių bei skaičių, ir jo negalima sakyti nepažįstamiems internete.', t: true, sub: 'science', e: 'Teisinga! Tai pagrindinė skaitmeninio saugumo taisyklė.' },
+  { s: 'Mėnulis pats šviečia kaip karšta žvaigždė lygiai taip pat kaip Saulė.', t: false, sub: 'science', e: 'Neteisinga! Mėnulis tik atspindi Saulės šviesą.' },
+  { s: 'Jeigu parduotuvėje taupai lygindamas kainą už vieną vienetą, dažnai didesnė pakuotė kainuoja pigiau už 1 vnt.', t: true, sub: 'economics', e: 'Teisinga! Palyginus vieneto kainą lengviau priimti protingą finansinį sprendimą.' },
+  { s: 'Stačiakampio plotas visada randamas sudedant visas keturias kraštines.', t: false, sub: 'math', e: 'Neteisinga! Sudedant kraštines randamas perimetras P, o plotas S = ilgis × plotis.' }
+];
+
+const G4_WORDS_LETTER = [
+  { masked: 'už_uolas (ą/a)', miss: 'ą', dist: ['a', 'u', 'ų'], full: 'ąžuolas', exp: 'Priešdėlis už- + šaknis ąžuolas rašoma su nosine ą.' },
+  { masked: 'išdr_sti', miss: 'į', dist: ['i', 'y', 'ą'], full: 'išdrįsti', exp: 'drįsta → išdrįsti, šaknyje nosinė į.' },
+  { masked: 'už_imti', miss: 's', dist: ['š', 'z', 'ž'], full: 'užsiimti', exp: 'už + si + imti → priebalsiai šalia nepasikeičia (užs-).' },
+  { masked: 'ap_saugoti', miss: 'p', dist: ['b', 's', 'z'], full: 'apsaugoti? Ne, ap_augoti -> apsaugoti', exp: '' } // clean out
+].filter((w) => w.exp);
+
+const G4_SPELLING = [
+  { masked: 'ąžuol_s (vns. galininkas: ką?)', miss: 'ą', dist: ['a', 'u', 'ų'], full: 'ąžuolą', exp: 'Vienaskaitos galininkas (ką?): matau ąžuolą – galūnė -ą.' },
+  { masked: 'išgr_žti', miss: 'ę', dist: ['e', 'ė', 'ą'], full: 'išgręžti', exp: 'gręžia / grendė → šaknyje nosinė ę.' },
+  { masked: 's_monė', miss: 'ą', dist: ['a', 'o', 'u'], full: 'sąmonė', exp: 'Priešdėlis są- rašomas su nosine ą.' },
+  { masked: 'užg_sti', miss: 'ę', dist: ['e', 'ė', 'i'], full: 'užgęsti', exp: 'gęsta / geso → užgęsti su nosine ę.' },
+  { masked: 'įž_ngti', miss: 'e', dist: ['ę', 'ė', 'a'], full: 'įžengti', exp: 'Po eina n: įžengti (žengia), todėl rašoma paprasta e.' },
+  { masked: 'b_dvardis', miss: 'ū', dist: ['u', 'ų', 'o'], full: 'būdvardis', exp: 'Žodis „būti“ → būdvardis su ilgąja ū.' },
+  { masked: 'pasidž_ugti', miss: 'a', dist: ['ą', 'e', 'o'], full: 'pasidžiaugti', exp: 'Dvibalsis iau: rašoma „pasidžiaugti“.' },
+  { masked: 'nuk_sti (ką nors)', miss: 'ą', dist: ['a', 'e', 'ę'], full: 'nukąsti', exp: 'kanda → nukąsti, rašoma nosinė ą.' }
+];
+
+const G4_SCIENCE_GEO = [
+  { topic: 'Atsinaujinanti energija', q: 'Kuris iš šių energijos šaltinių yra atsinaujinantis ir neteršia oro?', ans: 'Saulės ir vėjo energija', wrong: ['Akmens anglis', 'Benzinas', 'Gamtinės dujos'], e: 'Saulė ir vėjas yra atsinaujinantys švarūs energijos šaltiniai.' },
+  { topic: 'Žmogaus organizmas', q: 'Kuris organas pumpuoja kraują po visą žmogaus kūną?', ans: 'Širdis', wrong: ['Plaučiai', 'Skrandis', 'Smegenys'], e: 'Širdis veikia kaip raumeninis siurblys, varinėjantis kraują.' },
+  { topic: 'Fizika: garsas ir šviesa', q: 'Kas sklinda greičiau: šviesa ar garsas?', ans: 'Šviesa sklinda daug greičiau', wrong: ['Garsas greičiau', 'Abiejų greitis lygus', 'Šviesa negali sklisti oru'], e: 'Todėl per perkūniją pirmiausia pamatome žaibą, o griaustinį išgirstame vėliau.' },
+  { topic: 'Europos geografija', q: 'Kuris vandenynas plyti į vakarus nuo Europos?', ans: 'Atlanto vandenynas', wrong: ['Ramusis vandenynas', 'Indijos vandenynas', 'Arkties vandenynas'], e: 'Į vakarus nuo Europos žemyno yra Atlanto vandenynas.' }
+];
+
+// ==================== 1 KLASĖS GENERATORIAI ====================
+
+function genG1AddSubNumber(rng) {
+  const isAdd = rng() < 0.55;
+  if (isAdd) {
+    const a = randInt(5, 9, rng);
+    const b = randInt(11 - a, 9, rng);
+    const ans = a + b;
+    const { options, correctIndex } = buildNumericOptions(ans, [-3, -2, -1, 1, 2, 3], 2, String, rng);
+    return {
+      id: `g1:add20:${a}+${b}`,
+      templateId: 'g1_add_bridge',
+      profile: 'linas',
+      grade: 1,
+      domain: 'math',
+      subject: 'math',
+      category: 'missing',
+      topicLabel: 'Sudėtis per dešimtį',
+      inputType: 'number',
+      prompt: `Apskaičiuok ir įrašyk atsakymą:\n${a} + ${b} = ?`,
+      visualSpec: { type: 'number_line', min: 0, max: 20, start: a, jump: b, op: '+' },
+      options,
+      correctIndex,
+      correctValue: String(ans),
+      acceptedValues: [String(ans)],
+      explanation: `Iki dešimties trūksta ${10 - a}: ${a} + ${10 - a} = 10, ir dar + ${b - (10 - a)} = ${ans}.`
+    };
+  }
+  const b = randInt(4, 9, rng);
+  const ans = randInt(4, 9, rng);
+  const a = Math.max(11, Math.min(19, b + ans));
+  const realAns = a - b;
+  const { options, correctIndex } = buildNumericOptions(realAns, [-3, -2, -1, 1, 2, 3], 1, String, rng);
+  return {
+    id: `g1:sub20:${a}-${b}`,
+    templateId: 'g1_sub_bridge',
+    profile: 'linas',
+    grade: 1,
+    domain: 'math',
+    subject: 'math',
+    category: 'missing',
+    topicLabel: 'Atimtis per dešimtį',
+    inputType: 'number',
+    prompt: `Apskaičiuok ir įrašyk atsakymą:\n${a} − ${b} = ?`,
+    visualSpec: { type: 'number_line', min: 0, max: 20, start: a, jump: -b, op: '-' },
+    options,
+    correctIndex,
+    correctValue: String(realAns),
+    acceptedValues: [String(realAns)],
+    explanation: `Pirmiausia atimame iki 10: ${a} − ${a - 10} = 10, tada 10 − ${b - (a - 10)} = ${realAns}.`
+  };
+}
+
+function genG1TensOnes(rng) {
+  const tens = randInt(1, 3, rng);
+  const ones = randInt(1, 9, rng);
+  const val = tens * 10 + ones;
+  const { options, correctIndex } = buildNumericOptions(val, [-10, -2, -1, 1, 2, 10], 10, String, rng);
+  return {
+    id: `g1:tens:${tens}:${ones}`,
+    templateId: 'g1_tens_ones',
+    profile: 'linas',
+    grade: 1,
+    domain: 'math',
+    subject: 'math',
+    category: 'double_half_scale',
+    topicLabel: 'Dešimtys ir vienetai',
+    inputType: 'choice',
+    prompt: `Koks tai skaičius, jei jame yra ${tens} dešimt${tens === 1 ? 'is' : 'ys'} ir ${ones} vienet${ones === 1 ? 'as' : 'ai'}?`,
+    visualSpec: null,
+    options,
+    correctIndex,
+    correctValue: String(val),
+    acceptedValues: [String(val)],
+    explanation: `${tens} × 10 + ${ones} = ${val}.`
+  };
+}
+
+function genG1Compare(rng) {
+  const a = randInt(4, 11, rng);
+  const b = randInt(3, 9, rng);
+  const leftVal = a + b;
+  const delta = pick([-2, -1, 0, 1, 2], rng);
+  const rightVal = leftVal + delta;
+  const sym = leftVal < rightVal ? '<' : leftVal === rightVal ? '=' : '>';
+  return buildCompareTask({
+    id: `g1:cmp:${a}+${b}:${rightVal}`,
+    templateId: 'g1_compare',
+    grade: 1,
+    profile: 'linas',
+    subject: 'math',
+    topicLabel: 'Nelygybės',
+    leftExpr: `${a} + ${b}`,
+    leftVal,
+    rightExpr: String(rightVal),
+    rightVal,
+    explanation: `${a} + ${b} = ${leftVal}, todėl ${leftVal} ${sym} ${rightVal}.`
+  });
+}
+
+function genG1Clock(rng) {
+  const h = randInt(1, 12, rng);
+  const isHalf = rng() < 0.45;
+  const m = isHalf ? 30 : 0;
+  const label = isHalf ? `${h}:30` : `${h}:00`;
+  const wrongPool = [
+    `${(h % 12) + 1}:${isHalf ? '30' : '00'}`,
+    `${h}:${isHalf ? '00' : '30'}`,
+    `${h === 1 ? 12 : h - 1}:${isHalf ? '30' : '00'}`
+  ];
+  return makeChoiceTask({
+    id: `g1:clk:${h}:${m}`,
+    templateId: 'g1_clock',
+    grade: 1,
+    profile: 'linas',
+    subject: 'math',
+    category: 'clock',
+    topicLabel: 'Laikrodis',
+    inputType: 'choice',
+    prompt: 'Kiek laiko rodo laikrodis?',
+    visualSpec: { type: 'clock', hours: h, minutes: m },
+    correctStr: label,
+    wrongList: wrongPool,
+    explanation: `Trumpa valandinė rodyklė ties ${h}, ilgoji minutinė ties ${isHalf ? '6 (30 min.)' : '12 (00 min.)'} → ${label}.`
+  });
+}
+
+function genG1Scale(rng) {
+  const a = randInt(2, 8, rng);
+  const x = randInt(2, 9, rng);
+  const total = a + x;
+  const { options, correctIndex } = buildNumericOptions(x, [-3, -2, -1, 1, 2, 3], 1, (n) => `${n}`, rng);
+  return {
+    id: `g1:scale:${a}:${total}`,
+    templateId: 'g1_scale',
+    profile: 'linas',
+    grade: 1,
+    domain: 'math',
+    subject: 'math',
+    category: 'double_half_scale',
+    topicLabel: 'Svarstyklių pusiausvyra',
+    inputType: 'number',
+    prompt: 'Svarstyklės yra pusiausvyroje. Koks skaičius (kg) slepiasi po „?“?',
+    visualSpec: { type: 'scale', left: [total], right: [a, '?'], unit: 'kg' },
+    options,
+    correctIndex,
+    correctValue: String(x),
+    acceptedValues: [String(x), `${x} kg`],
+    explanation: `Kad abi pusės svertų po ${total} kg: ${total} − ${a} = ${x} kg.`
+  };
+}
+
+function genG1Geometry(rng) {
+  const shapes = [
+    { key: 'triangle', name: 'Trikampis', corners: 3 },
+    { key: 'square', name: 'Kvadratas', corners: 4 },
+    { key: 'rectangle', name: 'Stačiakampis', corners: 4 },
+    { key: 'circle', name: 'Skritulys', corners: 0 }
+  ];
+  const chosen = pick(shapes, rng);
+  if (rng() < 0.5) {
+    return makeChoiceTask({
+      id: `g1:geo:name:${chosen.key}`,
+      templateId: 'g1_geo_name',
+      grade: 1,
+      profile: 'linas',
+      subject: 'math',
+      category: 'geometry',
+      topicLabel: 'Geometrinės figūros',
+      inputType: 'choice',
+      prompt: 'Kaip vadinasi pavaizduota geometrinė figūra?',
+      visualSpec: { type: 'shape_single', shape: chosen.key },
+      correctStr: chosen.name,
+      wrongList: shapes.filter((s) => s.key !== chosen.key).map((s) => s.name),
+      explanation: `Ši figūra yra ${chosen.name.toLowerCase()} (turi ${chosen.corners} kampų).`
+    });
+  }
+  const count = randInt(4, 8, rng);
+  const arr = Array.from({ length: count }, () => chosen.key);
+  const { options, correctIndex } = buildNumericOptions(count, [-2, -1, 1, 2, 3], 1, String, rng);
+  return {
+    id: `g1:geo:cnt:${chosen.key}:${count}`,
+    templateId: 'g1_geo_count',
+    profile: 'linas',
+    grade: 1,
+    domain: 'math',
+    subject: 'math',
+    category: 'geometry',
+    topicLabel: 'Figūrų skaičiavimas',
+    inputType: 'number',
+    prompt: 'Suskaičiuok, kiek iš viso figūrų pavaizduota paveikslėlyje:',
+    visualSpec: { type: 'shapes_count', shapes: arr },
+    options,
+    correctIndex,
+    correctValue: String(count),
+    acceptedValues: [String(count)],
+    explanation: `Paveikslėlyje iš viso yra ${count} figūros.`
+  };
+}
+
+function genG1Sequence(rng) {
+  const step = pick([2, 3, -2], rng);
+  const start = step > 0 ? randInt(1, 8, rng) : randInt(12, 18, rng);
+  const seq = [start, start + step, start + step * 2, start + step * 3];
+  const ans = start + step * 4;
+  const { options, correctIndex } = buildNumericOptions(ans, [-3, -2, -1, 1, 2, 3], 0, String, rng);
+  return {
+    id: `g1:seq:${start}:${step}`,
+    templateId: 'g1_sequence',
+    profile: 'linas',
+    grade: 1,
+    domain: 'math',
+    subject: 'logic',
+    category: 'sequence',
+    topicLabel: 'Skaičių seka',
+    inputType: 'number',
+    prompt: `Pratęsk skaičių seką:\n${seq.join(', ')}, ?`,
+    visualSpec: null,
+    options,
+    correctIndex,
+    correctValue: String(ans),
+    acceptedValues: [String(ans)],
+    explanation: `Kiekvienas žingsnis keičiasi po ${step > 0 ? `+${step}` : step}: ${seq[3]} ${step > 0 ? '+' : '−'} ${Math.abs(step)} = ${ans}.`
+  };
+}
+
+function genG1OddOneOut(rng) {
+  const bank = [
+    { q: 'Kuris žodis NETINKA šioje eilėje?', ans: 'Dviratis', wrong: ['Obuolys', 'Kriaušė', 'Bananas'], e: 'Obuolys, kriaušė ir bananas yra vaisiai, o dviratis – transporto priemonė.' },
+    { q: 'Kuris gyvūnas NEGYVENA Lietuvos miškuose laisvėje?', ans: 'Pingvinas', wrong: ['Lapė', 'Vilkas', 'Stirna'], e: 'Pingvinai gyvena šaltuose pietų kraštuose, o ne Lietuvos miškuose.' },
+    { q: 'Kuri spalva NĖRA šviesofore?', ans: 'Mėlyna', wrong: ['Raudona', 'Geltona', 'Žalia'], e: 'Šviesoforo spalvos yra raudona, geltona ir žalia.' },
+    { q: 'Kuris daiktas skirtas MATUOTI ilgį?', ans: 'Liniuotė', wrong: ['Šaukštas', 'Pagalvė', 'Sąsiuvinis'], e: 'Ilgį matuojame liniuote centimetrais.' }
+  ];
+  const item = pick(bank, rng);
+  return makeChoiceTask({
+    id: `g1:odd:${item.ans}`,
+    templateId: 'g1_odd_out',
+    grade: 1,
+    profile: 'linas',
+    subject: 'logic',
+    category: 'sequence',
+    topicLabel: 'Logika: kas netinka?',
+    inputType: 'choice',
+    prompt: item.q,
+    correctStr: item.ans,
+    wrongList: item.wrong,
+    explanation: item.e
+  });
+}
+
+function genG1Economics(rng) {
+  const mode = rng();
+  if (mode < 0.38) {
+    const items = [
+      { label: 'Sultys', price: randInt(2, 5, rng) },
+      { label: 'Bandelė', price: randInt(1, 4, rng) }
+    ];
+    const total = items[0].price + items[1].price;
+    const { options, correctIndex } = buildNumericOptions(total, [-2, -1, 1, 2, 3], 1, String, rng);
+    return {
+      id: `g1:eco:sum:${items[0].price}:${items[1].price}`,
+      templateId: 'g1_eco_sum',
+      profile: 'linas',
+      grade: 1,
+      domain: 'general',
+      subject: 'economics',
+      category: 'money',
+      topicLabel: 'Mini ekonomika: kainos',
+      inputType: 'number',
+      prompt: 'Kiek eurų iš viso kainuoja abi prekės kartu?',
+      visualSpec: { type: 'money', mode: 'sum', items },
+      options,
+      correctIndex,
+      correctValue: String(total),
+      acceptedValues: [String(total), `${total} €`],
+      explanation: `${items[0].price} € + ${items[1].price} € = ${total} €.`
+    };
+  }
+  if (mode < 0.72) {
+    const paid = pick([10, 20], rng);
+    const price = paid === 10 ? randInt(3, 8, rng) : randInt(6, 15, rng);
+    const label = pick(['Knyga', 'Žaislas', 'Pieštukai', 'Kamuolys'], rng);
+    const change = paid - price;
+    const { options, correctIndex } = buildNumericOptions(change, [-3, -2, -1, 1, 2, 3], 1, (n) => `${n} €`, rng);
+    return {
+      id: `g1:eco:chg:${paid}:${price}`,
+      templateId: 'g1_eco_change',
+      profile: 'linas',
+      grade: 1,
+      domain: 'general',
+      subject: 'economics',
+      category: 'money',
+      topicLabel: 'Mini ekonomika: grąža',
+      inputType: 'choice',
+      prompt: `Prekė („${label}“) kainuoja ${price} €. Sumokėjai ${paid} € banknotu. Kiek liks grąžos?`,
+      visualSpec: { type: 'money', mode: 'change', paid, price, label },
+      options,
+      correctIndex,
+      correctValue: `${change} €`,
+      acceptedValues: [String(change), `${change} €`],
+      explanation: `${paid} € − ${price} € = ${change} € grąžos.`
+    };
+  }
+  const pA = randInt(3, 8, rng);
+  const pB = pA + randInt(2, 6, rng);
+  const swap = rng() < 0.5;
+  const itemA = { title: 'Žaislas A', sub: '1 vnt.', priceText: `${swap ? pB : pA} €` };
+  const itemB = { title: 'Žaislas B', sub: '1 vnt.', priceText: `${swap ? pA : pB} €` };
+  const cheaper = swap ? 'Žaislas B' : 'Žaislas A';
+  return makeChoiceTask({
+    id: `g1:eco:cmp:${pA}:${pB}:${swap ? 1 : 0}`,
+    templateId: 'g1_eco_cheaper',
+    grade: 1,
+    profile: 'linas',
+    subject: 'economics',
+    category: 'money',
+    topicLabel: 'Mini ekonomika: kas pigiau?',
+    inputType: 'choice',
+    prompt: 'Kuris žaislas yra PIGESNIS?',
+    visualSpec: { type: 'price_compare', left: itemA, right: itemB },
+    correctStr: cheaper,
+    wrongList: [cheaper === 'Žaislas A' ? 'Žaislas B' : 'Žaislas A', 'Kainos vienodos', 'Neįmanoma pasakyti'],
+    explanation: `${cheaper} kainuoja ${pA} €, o kitas – ${pB} €.`
+  });
+}
+
+function genG1Lithuanian(rng, forcedType = null) {
+  const mode = forcedType || pick(['letter', 'letter', 'syllables', 'antonym', 'punctuation'], rng);
+  if (mode === 'letter') {
+    const w = pick(G1_WORDS_LETTER, rng);
+    return buildLetterTask({
+      id: `g1:lt:let:${w.full}`,
+      templateId: 'g1_lt_letter',
+      grade: 1,
+      profile: 'linas',
+      maskedWord: w.masked,
+      missingLetter: w.miss,
+      distractors: w.dist,
+      fullWord: w.full,
+      explanation: w.exp
+    });
+  }
+  if (mode === 'syllables') {
+    const w = pick(G1_WORDS_SYLLABLES, rng);
+    const { options, correctIndex } = buildNumericOptions(w.syl, [-1, 1, 2], 1, String, rng);
+    return {
+      id: `g1:lt:syl:${w.display}`,
+      templateId: 'g1_lt_syllables',
+      profile: 'linas',
+      grade: 1,
+      domain: 'general',
+      subject: 'lithuanian',
+      category: 'verbal_logic',
+      topicLabel: 'Skiemenų skaičius',
+      inputType: 'number',
+      prompt: `Kiek skiemenų yra žodyje „${w.display}“? (Įrašyk skaičių)`,
+      visualSpec: null,
+      options,
+      correctIndex,
+      correctValue: String(w.syl),
+      acceptedValues: [String(w.syl)],
+      explanation: `Žodis skiemenuojamas „${w.word}“ – iš viso ${w.syl} skiemenys.`
+    };
+  }
+  if (mode === 'antonym') {
+    const item = pick(G1_ANTONYMS, rng);
+    return makeChoiceTask({
+      id: `g1:lt:ant:${item.w}`,
+      templateId: 'g1_lt_antonym',
+      grade: 1,
+      profile: 'linas',
+      subject: 'lithuanian',
+      category: 'music_english',
+      topicLabel: 'Priešingi žodžiai',
+      inputType: 'choice',
+      prompt: `Parink priešingą žodį žodžiui „${item.w}“:`,
+      correctStr: item.ans,
+      wrongList: item.wrong,
+      explanation: `Priešingas žodis: ${item.w} ↔ ${item.ans}.`
+    });
+  }
+  const sents = [
+    { s: 'Kelinta dabar valanda_', ans: '?', exp: 'Tai klausimas, todėl sakinio gale rašomas klaustukas „?“.' },
+    { s: 'Lauke šviečia šilta saulė_', ans: '.', exp: 'Tai tiesioginis sakinys (pasakojimas), todėl gale rašomas taškas „.“.' },
+    { s: 'Valio, mes laimėjome_', ans: '!', exp: 'Tai džiaugsmingas šūksnis, todėl rašomas šauktukas „!“.' }
+  ];
+  const st = pick(sents, rng);
+  return makeChoiceTask({
+    id: `g1:lt:pct:${st.ans}`,
+    templateId: 'g1_lt_punct',
+    grade: 1,
+    profile: 'linas',
+    subject: 'lithuanian',
+    category: 'music_english',
+    topicLabel: 'Sakinio ženklas',
+    inputType: 'choice',
+    prompt: `Kokį ženklą reikia parašyti sakinio gale?\n„${st.s}“`,
+    correctStr: st.ans,
+    wrongList: ['.', '?', '!', ','].filter((x) => x !== st.ans),
+    explanation: st.exp
+  });
+}
+
+function genG1TrueFalse(rng) {
+  const item = pick(G1_TRUEFALSE, rng);
+  return buildTrueFalseTask({
+    id: `g1:tf:${item.s.slice(0, 18)}`,
+    templateId: 'g1_truefalse',
+    grade: 1,
+    profile: 'linas',
+    subject: item.sub,
+    category: 'nature',
+    topicLabel: item.sub === 'economics' ? 'Mini ekonomika' : 'Gamta ir žinios',
+    statement: item.s,
+    isTrue: item.t,
+    explanation: item.e
+  });
+}
+
+// ==================== 2 KLASĖS GENERATORIAI ====================
+
+function genG2AddSub100(rng) {
+  const isAdd = rng() < 0.55;
+  if (isAdd) {
+    const a = randInt(24, 67, rng);
+    const b = randInt(14, 98 - a, rng);
+    const ans = a + b;
+    const { options, correctIndex } = buildNumericOptions(ans, [-10, -2, -1, 1, 2, 10], 10, String, rng);
+    return {
+      id: `g2:add100:${a}+${b}`,
+      templateId: 'g2_add100',
+      profile: 'linas',
+      grade: 2,
+      domain: 'math',
+      subject: 'math',
+      category: 'missing',
+      topicLabel: 'Sudėtis iki 100',
+      inputType: 'number',
+      prompt: `Apskaičiuok:\n${a} + ${b} = ?`,
+      visualSpec: null,
+      options,
+      correctIndex,
+      correctValue: String(ans),
+      acceptedValues: [String(ans)],
+      explanation: `${a} + ${b} = ${ans}.`
+    };
+  }
+  const b = randInt(13, 46, rng);
+  const ans = randInt(14, 52, rng);
+  const a = b + ans;
+  const { options, correctIndex } = buildNumericOptions(ans, [-10, -2, -1, 1, 2, 10], 5, String, rng);
+  return {
+    id: `g2:sub100:${a}-${b}`,
+    templateId: 'g2_sub100',
+    profile: 'linas',
+    grade: 2,
+    domain: 'math',
+    subject: 'math',
+    category: 'missing',
+    topicLabel: 'Atimtis iki 100',
+    inputType: 'number',
+    prompt: `Apskaičiuok:\n${a} − ${b} = ?`,
+    visualSpec: null,
+    options,
+    correctIndex,
+    correctValue: String(ans),
+    acceptedValues: [String(ans)],
+    explanation: `${a} − ${b} = ${ans}.`
+  };
+}
+
+function genG2MulSmall(rng) {
+  const a = randInt(2, 5, rng);
+  const b = randInt(2, 9, rng);
+  const ans = a * b;
+  const { options, correctIndex } = buildNumericOptions(ans, [-a, -2, -1, 1, 2, a], 2, String, rng);
+  return {
+    id: `g2:mul:${a}x${b}`,
+    templateId: 'g2_mul_small',
+    profile: 'linas',
+    grade: 2,
+    domain: 'math',
+    subject: 'math',
+    category: 'missing',
+    topicLabel: 'Pradinė daugyba (2–5)',
+    inputType: 'number',
+    prompt: `Sudaugink:\n${a} × ${b} = ?`,
+    visualSpec: null,
+    options,
+    correctIndex,
+    correctValue: String(ans),
+    acceptedValues: [String(ans)],
+    explanation: `${a} kartus po ${b} yra ${ans}.`
+  };
+}
+
+function genG2Compare(rng) {
+  const a = randInt(22, 54, rng);
+  const b = randInt(12, 35, rng);
+  const leftVal = a + b;
+  const rightVal = leftVal + pick([-4, -2, 0, 2, 4], rng);
+  const sym = leftVal < rightVal ? '<' : leftVal === rightVal ? '=' : '>';
+  return buildCompareTask({
+    id: `g2:cmp:${a}+${b}:${rightVal}`,
+    templateId: 'g2_compare',
+    grade: 2,
+    profile: 'linas',
+    subject: 'math',
+    topicLabel: 'Palyginimai iki 100',
+    leftExpr: `${a} + ${b}`,
+    leftVal,
+    rightExpr: String(rightVal),
+    rightVal,
+    explanation: `${a} + ${b} = ${leftVal}, todėl ${leftVal} ${sym} ${rightVal}.`
+  });
+}
+
+function genG2Clock(rng) {
+  const h = randInt(1, 12, rng);
+  const m = pick([15, 30, 45, 0], rng);
+  const ans = `${h}:${String(m).padStart(2, '0')}`;
+  const wrongs = [15, 30, 45, 0]
+    .filter((mm) => mm !== m)
+    .map((mm) => `${h}:${String(mm).padStart(2, '0')}`);
+  return makeChoiceTask({
+    id: `g2:clk:${h}:${m}`,
+    templateId: 'g2_clock',
+    grade: 2,
+    profile: 'linas',
+    subject: 'math',
+    category: 'clock',
+    topicLabel: 'Laikrodis (ketvirčiai)',
+    inputType: 'choice',
+    prompt: 'Kiek tiksliai rodo analoginis laikrodis?',
+    visualSpec: { type: 'clock', hours: h, minutes: m },
+    correctStr: ans,
+    wrongList: wrongs,
+    explanation: `Minutinė rodyklė ties ${m === 0 ? 12 : m / 5} (${m} min.) → ${ans}.`
+  });
+}
+
+function genG2Economics(rng) {
+  const paid = pick([20, 50], rng);
+  const price = paid === 20 ? randInt(7, 16, rng) : randInt(15, 38, rng);
+  const chg = paid - price;
+  const { options, correctIndex } = buildNumericOptions(chg, [-5, -2, -1, 1, 2, 5], 1, (n) => `${n} €`, rng);
+  return {
+    id: `g2:eco:chg:${paid}:${price}`,
+    templateId: 'g2_eco_change',
+    profile: 'linas',
+    grade: 2,
+    domain: 'general',
+    subject: 'economics',
+    category: 'money',
+    topicLabel: 'Ekonomika ir grąža',
+    inputType: 'choice',
+    prompt: `Pirkai stalo žaidimą už ${price} € ir sumokėjai ${paid} € banknotu. Kiek gausi grąžos?`,
+    visualSpec: { type: 'money', mode: 'change', paid, price, label: 'Žaidimas' },
+    options,
+    correctIndex,
+    correctValue: `${chg} €`,
+    acceptedValues: [String(chg), `${chg} €`],
+    explanation: `${paid} € − ${price} € = ${chg} €.`
+  };
+}
+
+function genG2Lithuanian(rng) {
+  const w = pick(G2_WORDS_LETTER, rng);
+  return buildLetterTask({
+    id: `g2:lt:${w.full}`,
+    templateId: 'g2_lt_letter',
+    grade: 2,
+    profile: 'linas',
+    maskedWord: w.masked,
+    missingLetter: w.miss,
+    distractors: w.dist,
+    fullWord: w.full,
+    explanation: w.exp
+  });
+}
+
+function genG2Logic(rng) {
+  const step = pick([3, 4, 5], rng);
+  const start = randInt(5, 20, rng);
+  const seq = [start, start + step, start + step * 2, start + step * 3];
+  const ans = start + step * 4;
+  const { options, correctIndex } = buildNumericOptions(ans, [-4, -2, -1, 1, 2, 4], 1, String, rng);
+  return {
+    id: `g2:seq:${start}:${step}`,
+    templateId: 'g2_seq',
+    profile: 'linas',
+    grade: 2,
+    domain: 'math',
+    subject: 'logic',
+    category: 'sequence',
+    topicLabel: 'Sekos ir dėsniai',
+    inputType: 'number',
+    prompt: `Koks kitas skaičius sekoje?\n${seq.join(', ')}, ?`,
+    visualSpec: null,
+    options,
+    correctIndex,
+    correctValue: String(ans),
+    acceptedValues: [String(ans)],
+    explanation: `Pridedame po +${step}: ${seq[3]} + ${step} = ${ans}.`
+  };
+}
+
+function genG2ScienceTF(rng) {
+  const bank = [
+    { s: 'Sušalęs vanduo virsta kietu ledu, o užviręs – garais.', t: true, sub: 'science', e: 'Teisinga! Tai 3 vandens būsenos: skysta, kieta ir dujinė.' },
+    { s: 'Augalai vandenį iš žemės siurbia savo šaknimis.', t: true, sub: 'science', e: 'Teisinga! Šaknys tiekia augalui vandenį ir mineralines medžiagas.' },
+    { s: '1 metras turi 10 centimetrų.', t: false, sub: 'math', e: 'Neteisinga! 1 metras turi 100 centimetrų (1 m = 10 dm = 100 cm).' },
+    { s: 'Taupant dalį kišenpinigių kiekvieną savaitę, galima sukaupti didesniam tikslui.', t: true, sub: 'economics', e: 'Teisinga! Reguliarus taupymas padeda pasiekti tikslą.' }
+  ];
+  const item = pick(bank, rng);
+  return buildTrueFalseTask({
+    id: `g2:tf:${item.s.slice(0, 16)}`,
+    templateId: 'g2_tf',
+    grade: 2,
+    profile: 'linas',
+    subject: item.sub,
+    category: 'nature',
+    topicLabel: 'Gamta ir žinios',
+    statement: item.s,
+    isTrue: item.t,
+    explanation: item.e
+  });
+}
+
+// ==================== 3 KLASĖS GENERATORIAI ====================
+
+function genG3MulDivRem(rng) {
+  const mode = rng();
+  if (mode < 0.45) {
+    const a = randInt(4, 9, rng);
+    const b = randInt(4, 9, rng);
+    const isDiv = rng() < 0.45;
+    if (isDiv) {
+      const prod = a * b;
+      const { options, correctIndex } = buildNumericOptions(a, [-3, -2, -1, 1, 2, 3], 2, String, rng);
+      return {
+        id: `g3:div:${prod}:${b}`,
+        templateId: 'g3_div',
+        profile: 'lukas',
+        grade: 3,
+        domain: 'math',
+        subject: 'math',
+        category: 'division_remainder',
+        topicLabel: 'Dalyba iki 100',
+        inputType: 'number',
+        prompt: `Įrašyk dalmenį:\n${prod} : ${b} = ?`,
+        visualSpec: null,
+        options,
+        correctIndex,
+        correctValue: String(a),
+        acceptedValues: [String(a)],
+        explanation: `${prod} : ${b} = ${a}, nes ${a} × ${b} = ${prod}.`
+      };
+    }
+    const ans = a * b;
+    const { options, correctIndex } = buildNumericOptions(ans, [-a, -2, -1, 1, 2, a], 4, String, rng);
+    return {
+      id: `g3:mul:${a}x${b}`,
+      templateId: 'g3_mul',
+      profile: 'lukas',
+      grade: 3,
+      domain: 'math',
+      subject: 'math',
+      category: 'division_remainder',
+      topicLabel: 'Daugyba',
+      inputType: 'number',
+      prompt: `Įrašyk sandaugą:\n${a} × ${b} = ?`,
+      visualSpec: null,
+      options,
+      correctIndex,
+      correctValue: String(ans),
+      acceptedValues: [String(ans)],
+      explanation: `${a} × ${b} = ${ans}.`
+    };
+  }
+  if (mode < 0.72) {
+    const d = randInt(4, 9, rng);
+    const q = randInt(3, 9, rng);
+    const rem = randInt(1, d - 1, rng);
+    const dividend = d * q + rem;
+    const { options, correctIndex } = buildNumericOptions(rem, [-2, -1, 1, 2, 3], 0, String, rng);
+    return {
+      id: `g3:rem:${dividend}:${d}`,
+      templateId: 'g3_remainder',
+      profile: 'lukas',
+      grade: 3,
+      domain: 'math',
+      subject: 'math',
+      category: 'division_remainder',
+      topicLabel: 'Dalyba su liekana',
+      inputType: 'number',
+      prompt: `Kokia LIEKANA gaunama dalijant:\n${dividend} : ${d} = ${q} (liekana ?)`,
+      visualSpec: null,
+      options,
+      correctIndex,
+      correctValue: String(rem),
+      acceptedValues: [String(rem)],
+      explanation: `${d} × ${q} = ${d * q}, todėl ${dividend} − ${d * q} = ${rem} (liekana).`
+    };
+  }
+  // Veiksmai su skliaustais
+  const d = randInt(3, 8, rng);
+  const q = randInt(4, 9, rng);
+  const sum = d * q;
+  const x = randInt(8, sum - 6, rng);
+  const y = sum - x;
+  const { options, correctIndex } = buildNumericOptions(q, [-3, -2, -1, 1, 2, 3], 1, String, rng);
+  return {
+    id: `g3:par:${x}+${y}:${d}`,
+    templateId: 'g3_parens',
+    profile: 'lukas',
+    grade: 3,
+    domain: 'math',
+    subject: 'math',
+    category: 'order_of_ops',
+    topicLabel: 'Veiksmai su skliaustais',
+    inputType: 'number',
+    prompt: `Apskaičiuok reiškinį:\n(${x} + ${y}) : ${d} = ?`,
+    visualSpec: null,
+    options,
+    correctIndex,
+    correctValue: String(q),
+    acceptedValues: [String(q)],
+    explanation: `Pirmiausia skliaustuose: ${x} + ${y} = ${sum}. Tada ${sum} : ${d} = ${q}.`
+  };
+}
+
+function genG3AddSub1000(rng) {
+  const isAdd = rng() < 0.5;
+  if (isAdd) {
+    const a = randInt(145, 520, rng);
+    const b = randInt(125, 980 - a, rng);
+    const ans = a + b;
+    const { options, correctIndex } = buildNumericOptions(ans, [-100, -10, -2, 2, 10, 100], 50, String, rng);
+    return {
+      id: `g3:add1000:${a}+${b}`,
+      templateId: 'g3_add1000',
+      profile: 'lukas',
+      grade: 3,
+      domain: 'math',
+      subject: 'math',
+      category: 'order_of_ops',
+      topicLabel: 'Triženkliai skaičiai iki 1000',
+      inputType: 'choice',
+      prompt: `Apskaičiuok sumą:\n${a} + ${b} = ?`,
+      visualSpec: null,
+      options,
+      correctIndex,
+      correctValue: String(ans),
+      acceptedValues: [String(ans)],
+      explanation: `${a} + ${b} = ${ans}.`
+    };
+  }
+  const b = randInt(115, 380, rng);
+  const ans = randInt(120, 560, rng);
+  const a = b + ans;
+  const { options, correctIndex } = buildNumericOptions(ans, [-100, -10, -1, 1, 10, 100], 20, String, rng);
+  return {
+    id: `g3:sub1000:${a}-${b}`,
+    templateId: 'g3_sub1000',
+    profile: 'lukas',
+    grade: 3,
+    domain: 'math',
+    subject: 'math',
+    category: 'order_of_ops',
+    topicLabel: 'Triženkliai skaičiai iki 1000',
+    inputType: 'number',
+    prompt: `Apskaičiuok skirtumą:\n${a} − ${b} = ?`,
+    visualSpec: null,
+    options,
+    correctIndex,
+    correctValue: String(ans),
+    acceptedValues: [String(ans)],
+    explanation: `${a} − ${b} = ${ans}.`
+  };
+}
+
+function genG3PerimAreaBar(rng) {
+  const r = rng();
+  if (r < 0.36) {
+    // Stulpelinė diagrama (SVG)
+    const d1 = randInt(12, 24, rng);
+    const diff = randInt(5, 16, rng);
+    const d2 = d1 + diff;
+    const d3 = randInt(10, 30, rng);
+    const d4 = randInt(14, 34, rng);
+    const bars = [
+      { label: 'Pr', value: d1, color: '#38bdf8' },
+      { label: 'An', value: d2, color: '#34d399' },
+      { label: 'Tr', value: d3, color: '#fbbf24' },
+      { label: 'Kt', value: d4, color: '#a78bfa' }
+    ];
+    const { options, correctIndex } = buildNumericOptions(diff, [-4, -2, -1, 1, 2, 4], 1, String, rng);
+    return {
+      id: `g3:bar:${d1}:${d2}:${d3}`,
+      templateId: 'g3_bar_chart',
+      profile: 'lukas',
+      grade: 3,
+      domain: 'math',
+      subject: 'math',
+      category: 'fractions',
+      topicLabel: 'Stulpelinė diagrama',
+      inputType: 'number',
+      prompt: `Diagramoje parodyti surinkti taškai. Kiek taškų DAUGIAU surinko antradienį (An) nei pirmadienį (Pr)?`,
+      visualSpec: { type: 'bar_chart', title: 'Savaitės taškai', bars },
+      options,
+      correctIndex,
+      correctValue: String(diff),
+      acceptedValues: [String(diff)],
+      explanation: `Antradienį surinkta ${d2}, o pirmadienį ${d1}: ${d2} − ${d1} = ${diff}.`
+    };
+  }
+  if (r < 0.72) {
+    const w = randInt(4, 11, rng);
+    const h = randInt(3, 8, rng);
+    const isPerim = rng() < 0.5;
+    const ans = isPerim ? 2 * (w + h) : w * h;
+    const unit = isPerim ? 'cm' : 'cm²';
+    const { options, correctIndex } = buildNumericOptions(ans, [-4, -2, -1, 1, 2, 4], 4, (n) => `${n} ${unit}`, rng);
+    return {
+      id: `g3:rect:${isPerim ? 'p' : 's'}:${w}:${h}`,
+      templateId: 'g3_perim_area',
+      profile: 'lukas',
+      grade: 3,
+      domain: 'math',
+      subject: 'math',
+      category: 'perimeter_area',
+      topicLabel: isPerim ? 'Perimetras' : 'Plotas',
+      inputType: 'choice',
+      prompt: isPerim ? 'Apskaičiuok stačiakampio perimetrą:' : 'Apskaičiuok stačiakampio plotą:',
+      visualSpec: { type: 'rectangle', widthVal: w, heightVal: h, unit: 'cm', ask: isPerim ? 'perimeter' : 'area' },
+      options,
+      correctIndex,
+      correctValue: `${ans} ${unit}`,
+      acceptedValues: [String(ans), `${ans} ${unit}`],
+      explanation: isPerim ? `P = (${w} + ${h}) × 2 = ${ans} cm.` : `S = ${w} × ${h} = ${ans} cm².`
+    };
+  }
+  const den = pick([3, 4, 5, 6, 8], rng);
+  const num = randInt(1, den - 1, rng);
+  const ans = `${num}/${den}`;
+  const wrongs = [`${den - num}/${den}`, `${num}/${den + 1}`, `1/${den + 1}`].filter((x) => x !== ans);
+  return makeChoiceTask({
+    id: `g3:frac:${num}:${den}`,
+    templateId: 'g3_fractions',
+    grade: 3,
+    profile: 'lukas',
+    subject: 'math',
+    category: 'fractions',
+    topicLabel: 'Trupmenos (SVG)',
+    inputType: 'choice',
+    prompt: 'Kokia picos dalis yra NUSPALVINTA?',
+    visualSpec: { type: 'fraction', numerator: num, denominator: den, shape: rng() < 0.5 ? 'circle' : 'bar' },
+    correctStr: ans,
+    wrongList: [...wrongs, `${num}/${den + 2}`],
+    explanation: `Iš viso yra ${den} lygios dalys, o nuspalvintos ${num} dalys → ${ans}.`
+  });
+}
+
+function genG3UnitsClockCompare(rng, forcedMode = null) {
+  const mode = forcedMode || (rng() < 0.36 ? 'compare' : rng() < 0.7 ? 'units' : 'clock');
+  if (mode === 'compare') {
+    const a = randInt(4, 9, rng);
+    const b = randInt(4, 9, rng);
+    const leftVal = a * b;
+    const rightVal = leftVal + pick([-4, -2, 0, 2, 4], rng);
+    const sym = leftVal < rightVal ? '<' : leftVal === rightVal ? '=' : '>';
+    return buildCompareTask({
+      id: `g3:cmp:${a}x${b}:${rightVal}`,
+      templateId: 'g3_compare',
+      grade: 3,
+      profile: 'lukas',
+      subject: 'math',
+      topicLabel: 'Palyginimai',
+      leftExpr: `${a} × ${b}`,
+      leftVal,
+      rightExpr: String(rightVal),
+      rightVal,
+      explanation: `${a} × ${b} = ${leftVal}, todėl ${leftVal} ${sym} ${rightVal}.`
+    });
+  }
+  if (mode === 'units') {
+    const km = randInt(1, 5, rng);
+    const m = pick([150, 250, 400, 500, 750], rng);
+    const ans = km * 1000 + m;
+    const { options, correctIndex } = buildNumericOptions(ans, [-500, -100, -50, 50, 100, 500], 500, (n) => `${n}`, rng);
+    return {
+      id: `g3:units:${km}:${m}`,
+      templateId: 'g3_units',
+      profile: 'lukas',
+      grade: 3,
+      domain: 'math',
+      subject: 'math',
+      category: 'units',
+      topicLabel: 'Matavimo vienetai',
+      inputType: 'number',
+      prompt: `Paversk metrais:\n${km} km ${m} m = ? m`,
+      visualSpec: null,
+      options,
+      correctIndex,
+      correctValue: String(ans),
+      acceptedValues: [String(ans), `${ans} m`],
+      explanation: `1 km = 1000 m, todėl ${km} × 1000 + ${m} = ${ans} m.`
+    };
+  }
+  const h = randInt(1, 11, rng);
+  const m = pick([15, 25, 35, 45, 50], rng);
+  const pmH = h + 12;
+  const ans = `${pmH}:${String(m).padStart(2, '0')}`;
+  return makeChoiceTask({
+    id: `g3:clk24:${h}:${m}`,
+    templateId: 'g3_clock24',
+    grade: 3,
+    profile: 'lukas',
+    subject: 'math',
+    category: 'clock_time',
+    topicLabel: '24 val. laikrodis',
+    inputType: 'choice',
+    prompt: 'Dabar yra POPIETĖ (po 12 val.). Kiek laiko rodo laikrodis 24 val. formatu?',
+    visualSpec: { type: 'clock', hours: h, minutes: m, periodLabel: 'POPIETĖ' },
+    correctStr: ans,
+    wrongList: [
+      `${h}:${String(m).padStart(2, '0')}`,
+      `${pmH + 1}:${String(m).padStart(2, '0')}`,
+      `${pmH - 1}:${String((m + 10) % 60).padStart(2, '0')}`
+    ],
+    explanation: `Popiet pridėjus 12 val.: ${h} + 12 = ${pmH} → ${ans}.`
+  });
+}
+
+function genG3Economics(rng) {
+  const mode = rng();
+  if (mode < 0.34) {
+    // Vieneto kainos palyginimas (pvz., 3 sultys = 6 €, o 1 tokios pat sultys = 2,50 €)
+    const unitBulk = pick([2, 3, 4], rng);
+    const packQty = pick([3, 4], rng);
+    const packPrice = unitBulk * packQty;
+    const singleCents = unitBulk * 100 + pick([50, 80], rng);
+    const singleStr = `${(singleCents / 100).toFixed(2).replace('.', ',')} €`;
+    return makeChoiceTask({
+      id: `g3:eco:unit:${packQty}:${packPrice}:${singleCents}`,
+      templateId: 'g3_eco_unit',
+      grade: 3,
+      profile: 'lukas',
+      subject: 'economics',
+      category: 'word_problem_2step',
+      topicLabel: 'Ekonomika: vieneto kaina',
+      inputType: 'choice',
+      prompt: `${packQty} sultys pakuotėje kainuoja ${packPrice} €, o 1 tokios pat sultys – ${singleStr}. Kuris pasirinkimas PIGESNIS už vieną vienetą?`,
+      visualSpec: {
+        type: 'price_compare',
+        left: { title: `${packQty} vnt. pakuotė`, sub: `Iš viso ${packPrice} €`, priceText: `${packPrice} €` },
+        right: { title: '1 vnt. atskirai', sub: 'Vieno kaina', priceText: singleStr }
+      },
+      correctStr: `${packQty} vnt. pakuotė (${unitBulk} €/vnt.)`,
+      wrongList: [
+        `1 vnt. atskirai (${singleStr})`,
+        'Abu kainuoja lygiai tiek pat',
+        'Pakuotė visada brangesnė'
+      ],
+      explanation: `Pakuotėje 1 sultys kainuoja ${packPrice} : ${packQty} = ${unitBulk} €, o tai pigiau nei ${singleStr}.`
+    });
+  }
+  if (mode < 0.67) {
+    // Nuolaida pirkinių krepšeliui
+    const orig = randInt(18, 45, rng);
+    const disc = randInt(4, 12, rng);
+    const ans = orig - disc;
+    const { options, correctIndex } = buildNumericOptions(ans, [-4, -2, -1, 1, 2, 4], 4, String, rng);
+    return {
+      id: `g3:eco:disc:${orig}:${disc}`,
+      templateId: 'g3_eco_discount',
+      profile: 'lukas',
+      grade: 3,
+      domain: 'general',
+      subject: 'economics',
+      category: 'word_problem_2step',
+      topicLabel: 'Ekonomika: nuolaidos',
+      inputType: 'number',
+      prompt: `Stalo žaidimas kainavo ${orig} €, bet šiandien taikoma ${disc} € nuolaida. Kiek eurų sumokėsi su nuolaida?`,
+      visualSpec: null,
+      options,
+      correctIndex,
+      correctValue: String(ans),
+      acceptedValues: [String(ans), `${ans} €`],
+      explanation: `${orig} € − ${disc} € = ${ans} €.`
+    };
+  }
+  // Taupymo planas
+  const perWeek = randInt(3, 7, rng);
+  const weeks = randInt(4, 8, rng);
+  const target = perWeek * weeks;
+  const { options, correctIndex } = buildNumericOptions(weeks, [-2, -1, 1, 2, 3], 2, String, rng);
+  return {
+    id: `g3:eco:save:${perWeek}:${weeks}`,
+    templateId: 'g3_eco_savings',
+    profile: 'lukas',
+    grade: 3,
+    domain: 'general',
+    subject: 'economics',
+    category: 'word_problem_2step',
+    topicLabel: 'Ekonomika: taupymo planas',
+    inputType: 'number',
+    prompt: `Taupai po ${perWeek} € per savaitę. Po kelių savaičių sutaupysi ${target} € naujam žaidimui?`,
+    visualSpec: null,
+    options,
+    correctIndex,
+    correctValue: String(weeks),
+    acceptedValues: [String(weeks)],
+    explanation: `${target} € : ${perWeek} € = ${weeks} savaitės.`
+  };
+}
+
+function genG3Lithuanian(rng, forcedType = null) {
+  const pickLetter = forcedType === 'letter' || (!forcedType && rng() < 0.72);
+  if (pickLetter) {
+    const w = pick(G3_WORDS_LETTER, rng);
+    return buildLetterTask({
+      id: `g3:lt:let:${w.full}`,
+      templateId: 'g3_lt_letter',
+      grade: 3,
+      profile: 'lukas',
+      maskedWord: w.masked,
+      missingLetter: w.miss,
+      distractors: w.dist,
+      fullWord: w.full,
+      explanation: w.exp
+    });
+  }
+  const p = pick(G3_PARTS_OF_SPEECH, rng);
+  return makeChoiceTask({
+    id: `g3:lt:pos:${p.word}`,
+    templateId: 'g3_lt_pos',
+    grade: 3,
+    profile: 'lukas',
+    subject: 'lithuanian',
+    category: 'music_english_3',
+    topicLabel: 'Kalbos dalys',
+    inputType: 'choice',
+    prompt: `Kokia kalbos dalis yra žodis „${p.word}“?`,
+    correctStr: p.pos,
+    wrongList: [
+      'Daiktavardis (kas?)',
+      'Veiksmažodis (ką veikia?)',
+      'Būdvardis (koks?)',
+      'Skaitvardis (kiek?)'
+    ].filter((x) => x !== p.pos),
+    explanation: p.exp
+  });
+}
+
+function genG3LogicCompass(rng) {
+  if (rng() < 0.55) {
+    const turns = [
+      { start: 'Š', cw: true, deg: 90, ans: 'Rytai (R)' },
+      { start: 'Š', cw: false, deg: 90, ans: 'Vakarai (V)' },
+      { start: 'R', cw: true, deg: 90, ans: 'Pietūs (P)' },
+      { start: 'P', cw: false, deg: 90, ans: 'Rytai (R)' },
+      { start: 'Š', cw: true, deg: 180, ans: 'Pietūs (P)' }
+    ];
+    const t = pick(turns, rng);
+    const names = { Š: 'Šiaurę (Š)', R: 'Rytus (R)', P: 'Pietus (P)', V: 'Vakarus (V)' };
+    return makeChoiceTask({
+      id: `g3:comp:${t.start}:${t.cw ? 'cw' : 'ccw'}:${t.deg}`,
+      templateId: 'g3_compass',
+      grade: 3,
+      profile: 'lukas',
+      subject: 'logic',
+      category: 'compass',
+      topicLabel: 'Kompasas ir kryptys',
+      inputType: 'choice',
+      prompt: `Stovi atsisukęs į ${names[t.start]}. Į kurią kryptį žiūrėsi pasisukęs ${t.deg}° ${t.cw ? 'pagal laikrodžio rodyklę (į dešinę)' : 'prieš laikrodžio rodyklę (į kairę)'}?`,
+      visualSpec: { type: 'compass', startDir: t.start },
+      correctStr: t.ans,
+      wrongList: ['Šiaurė (Š)', 'Rytai (R)', 'Pietūs (P)', 'Vakarai (V)'].filter((x) => x !== t.ans),
+      explanation: `Pagal laikrodžio rodyklę: Š → R → P → V. Atsakymas: ${t.ans}.`
+    });
+  }
+  const a = randInt(2, 6, rng);
+  const seq = [a, a * 2, a * 4, a * 8];
+  const ans = a * 16;
+  const { options, correctIndex } = buildNumericOptions(ans, [-16, -8, -4, 4, 8, 16], 4, String, rng);
+  return {
+    id: `g3:seq2:${a}`,
+    templateId: 'g3_seq_double',
+    profile: 'lukas',
+    grade: 3,
+    domain: 'math',
+    subject: 'logic',
+    category: 'sequences_equations',
+    topicLabel: 'Skaičių seka (dvigubėjimas)',
+    inputType: 'number',
+    prompt: `Atrask dėsnį ir pratęsk seką:\n${seq.join(', ')}, ?`,
+    visualSpec: null,
+    options,
+    correctIndex,
+    correctValue: String(ans),
+    acceptedValues: [String(ans)],
+    explanation: `Kiekvienas kitas skaičius padvigubėja (×2): ${seq[3]} × 2 = ${ans}.`
+  };
+}
+
+function genG3Science(rng, forcedMode = null) {
+  const useTF = forcedMode === 'truefalse' || (forcedMode === null && rng() < 0.5);
+  if (useTF) {
+    const item = pick(G3_TRUEFALSE, rng);
+    return buildTrueFalseTask({
+      id: `g3:tf:${item.s.slice(0, 18)}`,
+      templateId: 'g3_tf',
+      grade: 3,
+      profile: 'lukas',
+      subject: item.sub,
+      category: 'digital_safety',
+      topicLabel: item.sub === 'economics' ? 'Ekonomika' : 'Mokslas ir saugumas',
+      statement: item.s,
+      isTrue: item.t,
+      explanation: item.e
+    });
+  }
+  const item = pick(G3_SCIENCE_CHOICE, rng);
+  return makeChoiceTask({
+    id: `g3:sci:${item.ans}`,
+    templateId: 'g3_sci_choice',
+    grade: 3,
+    profile: 'lukas',
+    subject: 'science',
+    category: 'geography_nature',
+    topicLabel: item.topic,
+    inputType: 'choice',
+    prompt: item.q,
+    correctStr: item.ans,
+    wrongList: item.wrong,
+    explanation: item.e
+  });
+}
+
+// ==================== 4 KLASĖS GENERATORIAI ====================
+
+function genG4BigNumbersAndMul(rng) {
+  const r = rng();
+  if (r < 0.4) {
+    const a = randInt(1250, 4850, rng);
+    const b = randInt(1100, 4900, rng);
+    const ans = a + b;
+    const { options, correctIndex } = buildNumericOptions(ans, [-1000, -100, -10, 10, 100, 1000], 100, String, rng);
+    return {
+      id: `g4:add10k:${a}+${b}`,
+      templateId: 'g4_add_10k',
+      profile: 'lukas',
+      grade: 4,
+      domain: 'math',
+      subject: 'math',
+      category: 'order_of_ops',
+      topicLabel: 'Skaičiai iki 10 000',
+      inputType: 'number',
+      prompt: `Apskaičiuok:\n${a} + ${b} = ?`,
+      visualSpec: null,
+      options,
+      correctIndex,
+      correctValue: String(ans),
+      acceptedValues: [String(ans)],
+      explanation: `${a} + ${b} = ${ans}.`
+    };
+  }
+  if (r < 0.75) {
+    const a = randInt(12, 24, rng);
+    const b = randInt(11, 18, rng);
+    const ans = a * b;
+    const { options, correctIndex } = buildNumericOptions(ans, [-20, -10, -2, 2, 10, 20], 10, String, rng);
+    return {
+      id: `g4:mul2d:${a}x${b}`,
+      templateId: 'g4_mul_2digit',
+      profile: 'lukas',
+      grade: 4,
+      domain: 'math',
+      subject: 'math',
+      category: 'division_remainder',
+      topicLabel: 'Daugyba iš dviženklio',
+      inputType: 'number',
+      prompt: `Sudaugink:\n${a} × ${b} = ?`,
+      visualSpec: null,
+      options,
+      correctIndex,
+      correctValue: String(ans),
+      acceptedValues: [String(ans)],
+      explanation: `${a} × ${b} = ${a} × 10 + ${a} × ${b - 10} = ${ans}.`
+    };
+  }
+  const pct = pick([50, 25], rng);
+  const whole = pct === 50 ? randInt(6, 40, rng) * 2 : randInt(4, 25, rng) * 4;
+  const ans = (whole * pct) / 100;
+  const { options, correctIndex } = buildNumericOptions(ans, [-6, -4, -2, 2, 4, 6], 1, String, rng);
+  return {
+    id: `g4:pct:${pct}:${whole}`,
+    templateId: 'g4_percent',
+    profile: 'lukas',
+    grade: 4,
+    domain: 'math',
+    subject: 'math',
+    category: 'fractions',
+    topicLabel: 'Procentų įvadas',
+    inputType: 'choice',
+    prompt: `Kiek yra ${pct} % nuo skaičiaus ${whole}?`,
+    visualSpec: { type: 'fraction', numerator: 1, denominator: pct === 50 ? 2 : 4, shape: 'circle' },
+    options,
+    correctIndex,
+    correctValue: String(ans),
+    acceptedValues: [String(ans)],
+    explanation: `${pct} % reiškia ${pct === 50 ? 'pusę (÷2)' : 'ketvirtadalį (÷4)'}: ${whole} : ${pct === 50 ? 2 : 4} = ${ans}.`
+  };
+}
+
+function genG4Compare(rng) {
+  const a = randInt(12, 22, rng);
+  const b = randInt(4, 9, rng);
+  const leftVal = a * b;
+  const rightVal = leftVal + pick([-6, -3, 0, 3, 6], rng);
+  const sym = leftVal < rightVal ? '<' : leftVal === rightVal ? '=' : '>';
+  return buildCompareTask({
+    id: `g4:cmp:${a}x${b}:${rightVal}`,
+    templateId: 'g4_compare',
+    grade: 4,
+    profile: 'lukas',
+    subject: 'math',
+    topicLabel: 'Reiškinių palyginimas',
+    leftExpr: `${a} × ${b}`,
+    leftVal,
+    rightExpr: String(rightVal),
+    rightVal,
+    explanation: `${a} × ${b} = ${leftVal}, todėl ${leftVal} ${sym} ${rightVal}.`
+  });
+}
+
+function genG4Economics(rng) {
+  const pct = pick([50, 25], rng);
+  const price = pct === 50 ? randInt(10, 40, rng) * 2 : randInt(6, 25, rng) * 4;
+  const discount = (price * pct) / 100;
+  const finalPrice = price - discount;
+  const { options, correctIndex } = buildNumericOptions(finalPrice, [-10, -4, -2, 2, 4, 10], 2, (n) => `${n}`, rng);
+  return {
+    id: `g4:eco:pct:${pct}:${price}`,
+    templateId: 'g4_eco_pct',
+    profile: 'lukas',
+    grade: 4,
+    domain: 'general',
+    subject: 'economics',
+    category: 'word_problem_2step',
+    topicLabel: 'Ekonomika: procentinė nuolaida',
+    inputType: 'number',
+    prompt: `Paspirtukas kainavo ${price} €. Taikoma ${pct} % nuolaida! Kiek eurų kainuoja dabar?`,
+    visualSpec: null,
+    options,
+    correctIndex,
+    correctValue: String(finalPrice),
+    acceptedValues: [String(finalPrice), `${finalPrice} €`],
+    explanation: `${pct} % nuo ${price} € yra ${discount} €, todėl ${price} − ${discount} = ${finalPrice} €.`
+  };
+}
+
+function genG4Lithuanian(rng) {
+  const w = pick(G4_SPELLING, rng);
+  return buildLetterTask({
+    id: `g4:lt:${w.full}`,
+    templateId: 'g4_lt_letter',
+    grade: 4,
+    profile: 'lukas',
+    maskedWord: w.masked,
+    missingLetter: w.miss,
+    distractors: w.dist,
+    fullWord: w.full,
+    explanation: w.exp
+  });
+}
+
+function genG4ScienceTF(rng) {
+  if (rng() < 0.5) {
+    const bank = [
+      { s: 'Šviesa kosmose ir ore sklinda daug greičiau už garsą.', t: true, sub: 'science', e: 'Teisinga! Šviesos greitis (~300 000 km/s) nepalyginamai didesnis už garso greitį.' },
+      { s: 'Šeimos biudžete planuojant išlaidas svarbu pirmiausia padengti būtiniausius mokesčius ir maistą.', t: true, sub: 'economics', e: 'Teisinga! Atsakingas biudžetas pradedamas nuo būtinų poreikių.' },
+      { s: 'Žodžio „ąžuolas“ visose formose pirmoji raidė keičiasi į trumpą „a“.', t: false, sub: 'lithuanian', e: 'Neteisinga! Šaknies nosinė „ą“ išlieka visose formose (ąžuolo, ąžuolą).' }
+    ];
+    const item = pick(bank, rng);
+    return buildTrueFalseTask({
+      id: `g4:tf:${item.s.slice(0, 16)}`,
+      templateId: 'g4_tf',
+      grade: 4,
+      profile: 'lukas',
+      subject: item.sub,
+      category: 'digital_safety',
+      topicLabel: 'Mokslas ir logika',
+      statement: item.s,
+      isTrue: item.t,
+      explanation: item.e
+    });
+  }
+  const item = pick(G4_SCIENCE_GEO, rng);
+  return makeChoiceTask({
+    id: `g4:sci:${item.ans}`,
+    templateId: 'g4_sci',
+    grade: 4,
+    profile: 'lukas',
+    subject: 'science',
+    category: 'geography_nature',
+    topicLabel: item.topic,
+    inputType: 'choice',
+    prompt: item.q,
+    correctStr: item.ans,
+    wrongList: item.wrong,
+    explanation: item.e
+  });
+}
+
+function genG4Logic(rng) {
+  const a = randInt(2, 5, rng);
+  const seq = [a, a + 2, a + 6, a + 12]; // +2, +4, +6, +8
+  const ans = a + 20;
+  const { options, correctIndex } = buildNumericOptions(ans, [-4, -2, -1, 1, 2, 4], 4, String, rng);
+  return {
+    id: `g4:seq:${a}`,
+    templateId: 'g4_seq',
+    profile: 'lukas',
+    grade: 4,
+    domain: 'math',
+    subject: 'logic',
+    category: 'sequences_equations',
+    topicLabel: 'Sudėtingesnė seka',
+    inputType: 'number',
+    prompt: `Atrask didėjantį žingsnį ir pratęsk seką:\n${seq.join(', ')}, ?`,
+    visualSpec: null,
+    options,
+    correctIndex,
+    correctValue: String(ans),
+    acceptedValues: [String(ans)],
+    explanation: `Žingsniai didėja po 2 (+2, +4, +6, +8): ${seq[3]} + 8 = ${ans}.`
+  };
+}
+
+// ==================== KLASIŲ ŠABLONŲ KATALOGAI ====================
+
+const GRADE_TEMPLATES = {
+  1: [
+    { id: 'g1_add_sub_num', subject: 'math', inputType: 'number', fn: genG1AddSubNumber },
+    { id: 'g1_tens', subject: 'math', inputType: 'choice', fn: genG1TensOnes },
+    { id: 'g1_cmp', subject: 'math', inputType: 'compare', fn: genG1Compare },
+    { id: 'g1_clk', subject: 'math', inputType: 'choice', fn: genG1Clock },
+    { id: 'g1_scale', subject: 'math', inputType: 'number', fn: genG1Scale },
+    { id: 'g1_geo', subject: 'math', inputType: 'choice', fn: genG1Geometry },
+    { id: 'g1_seq', subject: 'logic', inputType: 'number', fn: genG1Sequence },
+    { id: 'g1_odd', subject: 'logic', inputType: 'choice', fn: genG1OddOneOut },
+    { id: 'g1_eco', subject: 'economics', inputType: 'choice', fn: genG1Economics },
+    { id: 'g1_lt_let', subject: 'lithuanian', inputType: 'letter', fn: (r) => genG1Lithuanian(r, 'letter') },
+    { id: 'g1_lt_syl', subject: 'lithuanian', inputType: 'number', fn: (r) => genG1Lithuanian(r, 'syllables') },
+    { id: 'g1_lt_mix', subject: 'lithuanian', inputType: 'choice', fn: (r) => genG1Lithuanian(r, rngBool(r) ? 'antonym' : 'punctuation') },
+    { id: 'g1_tf', subject: 'science', inputType: 'truefalse', fn: genG1TrueFalse }
+  ],
+  2: [
+    { id: 'g2_addsub', subject: 'math', inputType: 'number', fn: genG2AddSub100 },
+    { id: 'g2_mul', subject: 'math', inputType: 'number', fn: genG2MulSmall },
+    { id: 'g2_cmp', subject: 'math', inputType: 'compare', fn: genG2Compare },
+    { id: 'g2_clk', subject: 'math', inputType: 'choice', fn: genG2Clock },
+    { id: 'g2_seq', subject: 'logic', inputType: 'number', fn: genG2Logic },
+    { id: 'g2_eco', subject: 'economics', inputType: 'choice', fn: genG2Economics },
+    { id: 'g2_lt', subject: 'lithuanian', inputType: 'letter', fn: genG2Lithuanian },
+    { id: 'g2_tf', subject: 'science', inputType: 'truefalse', fn: genG2ScienceTF }
+  ],
+  3: [
+    { id: 'g3_muldiv', subject: 'math', inputType: 'number', fn: genG3MulDivRem },
+    { id: 'g3_addsub1000', subject: 'math', inputType: 'choice', fn: genG3AddSub1000 },
+    { id: 'g3_pab', subject: 'math', inputType: 'number', fn: genG3PerimAreaBar },
+    { id: 'g3_cmp_u_c', subject: 'math', inputType: 'compare', fn: (r) => genG3UnitsClockCompare(r, 'compare') },
+    { id: 'g3_units_clk', subject: 'math', inputType: 'choice', fn: (r) => genG3UnitsClockCompare(r, r() < 0.5 ? 'units' : 'clock') },
+    { id: 'g3_logic', subject: 'logic', inputType: 'choice', fn: genG3LogicCompass },
+    { id: 'g3_eco', subject: 'economics', inputType: 'choice', fn: genG3Economics },
+    { id: 'g3_lt_let', subject: 'lithuanian', inputType: 'letter', fn: (r) => genG3Lithuanian(r, 'letter') },
+    { id: 'g3_lt_pos', subject: 'lithuanian', inputType: 'choice', fn: (r) => genG3Lithuanian(r, 'pos') },
+    { id: 'g3_tf', subject: 'science', inputType: 'truefalse', fn: (r) => genG3Science(r, 'truefalse') },
+    { id: 'g3_sci', subject: 'science', inputType: 'choice', fn: (r) => genG3Science(r, 'choice') }
+  ],
+  4: [
+    { id: 'g4_big', subject: 'math', inputType: 'number', fn: genG4BigNumbersAndMul },
+    { id: 'g4_cmp', subject: 'math', inputType: 'compare', fn: genG4Compare },
+    { id: 'g4_bar', subject: 'math', inputType: 'number', fn: genG3PerimAreaBar },
+    { id: 'g4_logic', subject: 'logic', inputType: 'number', fn: genG4Logic },
+    { id: 'g4_eco', subject: 'economics', inputType: 'number', fn: genG4Economics },
+    { id: 'g4_lt', subject: 'lithuanian', inputType: 'letter', fn: genG4Lithuanian },
+    { id: 'g4_tf', subject: 'science', inputType: 'truefalse', fn: genG4ScienceTF },
+    { id: 'g4_g3sci', subject: 'science', inputType: 'choice', fn: (r) => genG3Science(r, 'choice') }
+  ]
+};
+
+function rngBool(rng) {
+  return rng() < 0.5;
+}
+
+// Legacy kategorijų susiejimas su dalykais/šablonais (100% atgalinis suderinamumas admin/ žaidimams)
+const LEGACY_CATEGORY_MAP = {
+  clock: { subject: 'math', filter: (t) => t.id.includes('clk') },
+  clock_time: { subject: 'math', filter: (t) => t.id.includes('clk') || t.id.includes('units') },
+  money: { subject: 'economics' },
+  word_problem_2step: { subject: 'economics' },
+  inequality: { subject: 'math', inputType: 'compare' },
+  missing: { subject: 'math' },
+  sequence: { subject: 'logic' },
+  sequences_equations: { subject: 'logic' },
+  compass: { subject: 'logic' },
+  geometry: { subject: 'math', filter: (t) => t.id.includes('geo') || t.id.includes('pab') },
+  perimeter_area: { subject: 'math', filter: (t) => t.id.includes('pab') || t.id.includes('big') },
+  fractions: { subject: 'math', filter: (t) => t.id.includes('pab') || t.id.includes('big') },
+  double_half_scale: { subject: 'math', filter: (t) => t.id.includes('scale') || t.id.includes('tens') },
+  word_problem: { subject: 'math' },
+  calendar: { subject: 'math' },
+  units: { subject: 'math' },
+  order_of_ops: { subject: 'math' },
+  division_remainder: { subject: 'math' },
+  verbal_logic: { subject: 'lithuanian' },
+  music_english: { subject: 'lithuanian' },
+  deduction_analogies: { subject: 'lithuanian' },
+  music_english_3: { subject: 'lithuanian' },
+  nature: { subject: 'science' },
+  safety: { subject: 'science' },
+  geography_nature: { subject: 'science' },
+  digital_safety: { subject: 'science' }
+};
+
+// ==================== STILIAUS NESIKARTOJIMO VARIKLIS ====================
+
+const HISTORY_BY_GRADE = {
+  1: { ids: [], types: [], subjects: [], templates: [] },
+  2: { ids: [], types: [], subjects: [], templates: [] },
+  3: { ids: [], types: [], subjects: [], templates: [] },
+  4: { ids: [], types: [], subjects: [], templates: [] }
+};
+
+export function resetTaskHistory() {
+  for (const g of GRADES) {
+    HISTORY_BY_GRADE[g] = { ids: [], types: [], subjects: [], templates: [] };
+  }
+}
+
+function recordHistory(grade, task) {
+  const h = HISTORY_BY_GRADE[grade];
+  if (!h || !task) return;
+  h.ids.push(task.id);
+  if (h.ids.length > 30) h.ids.shift();
+  h.types.push(task.inputType);
+  if (h.types.length > 2) h.types.shift();
+  h.subjects.push(task.subject);
+  if (h.subjects.length > 2) h.subjects.shift();
+  h.templates.push(task.templateId);
+  if (h.templates.length > 4) h.templates.shift();
+}
+
+function validateGeneratedTask(task) {
+  if (!task || typeof task !== 'object') return false;
+  if (!task.id || !task.prompt || !task.explanation) return false;
+  if (!Array.isArray(task.options) || task.options.length < 2) return false;
+  if (typeof task.correctIndex !== 'number' || task.correctIndex < 0 || task.correctIndex >= task.options.length) {
+    return false;
+  }
+  const uniqueOpts = new Set(task.options.map((x) => String(x)));
+  if (uniqueOpts.size !== task.options.length) return false;
+  const checkStr = [task.id, task.prompt, task.explanation, task.topicLabel, task.correctValue, ...task.options].join(' | ');
+  if (/\bNaN\b|\bundefined\b|\bnull\b/i.test(checkStr)) return false;
   return true;
 }
 
-function uniqueNumericOptions(correct, candidates, minVal, maxVal, formatFn, rng = Math.random) {
-  const fmt = formatFn || ((v) => String(v));
-  const correctStr = fmt(correct);
-  const set = new Set([correctStr]);
-  const distractors = [];
+function pickSubjectWeighted(rng, blockedSubject = null) {
+  // ~70 % math + logic, ~30 % economics + lithuanian + science
+  const weights = [
+    ['math', 0.56],
+    ['logic', 0.14],
+    ['economics', 0.10],
+    ['lithuanian', 0.10],
+    ['science', 0.10]
+  ].filter(([sub]) => sub !== blockedSubject);
 
-  for (const c of candidates) {
-    if (typeof c !== 'number' || Number.isNaN(c)) continue;
-    if (c < minVal || c > maxVal) continue;
-    const s = fmt(c);
-    if (!set.has(s) && isCleanOption(s)) {
-      set.add(s);
-      distractors.push(s);
-      if (distractors.length === 3) break;
-    }
+  const total = weights.reduce((s, [, w]) => s + w, 0);
+  let roll = rng() * total;
+  for (const [sub, w] of weights) {
+    roll -= w;
+    if (roll <= 0) return sub;
   }
-
-  let guard = 0;
-  while (distractors.length < 3 && guard < 120) {
-    guard += 1;
-    const offset = randInt(1, Math.max(4, Math.min(12, maxVal - minVal)), rng);
-    const cand = rng() < 0.5 ? correct + offset : correct - offset;
-    if (cand < minVal || cand > maxVal) continue;
-    const s = fmt(cand);
-    if (!set.has(s) && isCleanOption(s)) {
-      set.add(s);
-      distractors.push(s);
-    }
-  }
-
-  let linear = minVal;
-  while (distractors.length < 3 && linear <= maxVal + 20) {
-    const s = fmt(linear);
-    if (!set.has(s) && isCleanOption(s)) {
-      set.add(s);
-      distractors.push(s);
-    }
-    linear += 1;
-  }
-
-  return buildShuffledOptions(correctStr, distractors.slice(0, 3), rng);
-}
-
-function buildShuffledOptions(correctStr, distractors, rng = Math.random) {
-  const cleanCorrect = String(correctStr).trim();
-  const pool = [cleanCorrect];
-  const seen = new Set([cleanCorrect]);
-
-  for (const d of distractors) {
-    const s = String(d).trim();
-    if (isCleanOption(s) && !seen.has(s)) {
-      seen.add(s);
-      pool.push(s);
-    }
-    if (pool.length === 4) break;
-  }
-
-  const shuffled = shuffle(pool, rng);
-  const correctIndex = shuffled.indexOf(cleanCorrect);
-  return { options: shuffled, correctIndex };
-}
-
-function makeTask({
-  id,
-  templateId,
-  profile,
-  domain,
-  category,
-  topicLabel,
-  prompt,
-  visualSpec = null,
-  options,
-  correctIndex,
-  explanation
-}) {
-  const grade = profile === 'lukas' ? 3 : 1;
-  return {
-    id,
-    templateId: templateId || `${profile}:${category}`,
-    profile,
-    grade,
-    domain,
-    category,
-    topicLabel,
-    prompt: String(prompt).trim(),
-    visualSpec: visualSpec || null,
-    options,
-    correctIndex,
-    explanation: String(explanation).trim()
-  };
-}
-
-function validateTask(task) {
-  if (!task || typeof task !== 'object') return false;
-  if (!task.id || !task.category || !task.topicLabel || !task.prompt) return false;
-  if (!Array.isArray(task.options) || task.options.length !== 4) return false;
-  if (typeof task.correctIndex !== 'number' || task.correctIndex < 0 || task.correctIndex > 3) {
-    return false;
-  }
-  if (!task.explanation || !String(task.explanation).trim()) return false;
-  const unique = new Set();
-  for (const opt of task.options) {
-    if (!isCleanOption(opt)) return false;
-    unique.add(String(opt).trim());
-  }
-  return unique.size === 4;
-}
-
-// ==================== 1 KLASĖ (LINAS) – MATEMATIKA (9 KATEGORIJOS) ====================
-
-function genLinasClock(rng) {
-  const hours = randInt(1, 12, rng);
-  const minutes = rng() < 0.5 ? 0 : 30;
-  const correctStr = formatTime(hours, minutes);
-
-  const altHour1 = (hours % 12) + 1;
-  const altHour2 = hours === 1 ? 12 : hours - 1;
-  const otherMin = minutes === 0 ? 30 : 0;
-
-  const distractors = [
-    formatTime(hours, otherMin),
-    formatTime(altHour1, minutes),
-    formatTime(altHour2, minutes),
-    formatTime(altHour1, otherMin)
-  ];
-
-  const { options, correctIndex } = buildShuffledOptions(correctStr, distractors, rng);
-  const explanation =
-    minutes === 0
-      ? `Ilgoji rodyklė rodo į 12 (pilna valanda), o trumpoji – į ${hours}, todėl yra ${correctStr}.`
-      : `Ilgoji rodyklė rodo į 6 (pusvalandis – 30 min.), o trumpoji jau praėjo ${hours}, todėl yra ${correctStr}.`;
-
-  return makeTask({
-    id: `linas:clock:${hours}:${minutes}`,
-    templateId: `linas:clock:${minutes === 0 ? 'full' : 'half'}`,
-    profile: 'linas',
-    domain: 'math',
-    category: 'clock',
-    topicLabel: 'Laikrodis',
-    prompt: 'Kiek valandų rodo laikrodis?',
-    visualSpec: { type: 'clock', hours, minutes, is24h: false },
-    options,
-    correctIndex,
-    explanation
-  });
-}
-
-function splitIntoEuroCoins(amount) {
-  const denoms = [10, 5, 2, 1];
-  const coins = [];
-  let rem = amount;
-  for (const d of denoms) {
-    while (rem >= d) {
-      coins.push(d);
-      rem -= d;
-    }
-  }
-  return coins;
-}
-
-function genLinasMoney(rng) {
-  const mode = pick(['sum', 'change', 'count'], rng);
-  const shopItems = [
-    { name: 'obuolys', icon: '🍎' },
-    { name: 'ledai', icon: '🍦' },
-    { name: 'knygelė', icon: '📘' },
-    { name: 'mašinėlė', icon: '🚗' },
-    { name: 'kamuolys', icon: '⚽' },
-    { name: 'pieštukai', icon: '🖍️' },
-    { name: 'sultys', icon: '🧃' },
-    { name: 'bandelė', icon: '🥐' }
-  ];
-
-  if (mode === 'sum') {
-    const picked = shuffle(shopItems, rng).slice(0, 2);
-    const p1 = randInt(2, 11, rng);
-    const p2 = randInt(2, Math.min(10, 20 - p1), rng);
-    const total = p1 + p2;
-    const { options, correctIndex } = uniqueNumericOptions(
-      total,
-      [total + 1, total - 1, total + 2, total - 2, Math.abs(p1 - p2) + 2],
-      2,
-      20,
-      (v) => `${v} €`,
-      rng
-    );
-    return makeTask({
-      id: `linas:money:sum:${p1}:${p2}`,
-      templateId: 'linas:money:sum',
-      profile: 'linas',
-      domain: 'math',
-      category: 'money',
-      topicLabel: 'Eurai ir grąža',
-      prompt: `Kiek iš viso kainuoja ${picked[0].name} (${p1} €) ir ${picked[1].name} (${p2} €)?`,
-      visualSpec: {
-        type: 'money',
-        mode: 'sum',
-        items: [
-          { label: picked[0].name, price: p1 },
-          { label: picked[1].name, price: p2 }
-        ]
-      },
-      options,
-      correctIndex,
-      explanation: `Sudėkime abiejų prekių kainas: ${p1} € + ${p2} € = ${total} €.`
-    });
-  }
-
-  if (mode === 'change') {
-    const paid = rng() < 0.55 ? 10 : 20;
-    const item = pick(shopItems, rng);
-    const price = paid === 10 ? randInt(2, 9, rng) : randInt(6, 17, rng);
-    const change = paid - price;
-    const { options, correctIndex } = uniqueNumericOptions(
-      change,
-      [change + 1, change - 1, change + 2, change - 2, price],
-      1,
-      19,
-      (v) => `${v} €`,
-      rng
-    );
-    return makeTask({
-      id: `linas:money:change:${paid}:${price}`,
-      templateId: 'linas:money:change',
-      profile: 'linas',
-      domain: 'math',
-      category: 'money',
-      topicLabel: 'Eurai ir grąža',
-      prompt: `Prekė (${item.name}) kainuoja ${price} €. Sumokėjai ${paid} € banknotu. Kiek liks grąžos?`,
-      visualSpec: {
-        type: 'money',
-        mode: 'change',
-        paid,
-        price,
-        label: item.name
-      },
-      options,
-      correctIndex,
-      explanation: `Iš ${paid} € atimkime kainą ${price} €: ${paid} - ${price} = ${change} €.`
-    });
-  }
-
-  // mode === 'count'
-  const total = randInt(4, 19, rng);
-  const coins = splitIntoEuroCoins(total);
-  const { options, correctIndex } = uniqueNumericOptions(
-    total,
-    [total + 1, total - 1, total + 2, total - 2, total + 3],
-    2,
-    20,
-    (v) => `${v} €`,
-    rng
-  );
-  return makeTask({
-    id: `linas:money:count:${coins.join('_')}`,
-    templateId: 'linas:money:count',
-    profile: 'linas',
-    domain: 'math',
-    category: 'money',
-    topicLabel: 'Eurai ir grąža',
-    prompt: 'Kiek iš viso eurų pavaizduota paveikslėlyje?',
-    visualSpec: {
-      type: 'money',
-      mode: 'count',
-      coins
-    },
-    options,
-    correctIndex,
-    explanation: `Sudėkime visus pinigus: ${coins.map((c) => `${c} €`).join(' + ')} = ${total} €.`
-  });
-}
-
-function genLinasInequality(rng) {
-  const subtype = rng() < 0.65 ? 'pick_true' : 'which_greater';
-
-  if (subtype === 'pick_true') {
-    const useSub = rng() < 0.4;
-    let a, b, val, expr;
-    if (useSub) {
-      a = randInt(10, 20, rng);
-      b = randInt(2, a - 2, rng);
-      val = a - b;
-      expr = `${a} - ${b}`;
-    } else {
-      a = randInt(3, 12, rng);
-      b = randInt(2, 20 - a, rng);
-      val = a + b;
-      expr = `${a} + ${b}`;
-    }
-
-    const rel = pick(['<', '>', '='], rng);
-    let rhs = val;
-    if (rel === '<') rhs = Math.min(20, val + randInt(1, 4, rng));
-    if (rel === '>') rhs = Math.max(1, val - randInt(1, 4, rng));
-    const trueRel = val < rhs ? '<' : val > rhs ? '>' : '=';
-
-    const correctStr = `${expr} ${trueRel} ${rhs}`;
-    const falseSigns = ['<', '>', '='].filter((s) => s !== trueRel);
-    const distractors = [
-      `${expr} ${falseSigns[0]} ${rhs}`,
-      `${expr} ${falseSigns[1]} ${rhs}`,
-      `${expr} = ${val + (val < 19 ? 2 : -2)}`
-    ];
-
-    const { options, correctIndex } = buildShuffledOptions(correctStr, distractors, rng);
-    return makeTask({
-      id: `linas:ineq:true:${expr}:${rhs}`,
-      templateId: 'linas:ineq:true',
-      profile: 'linas',
-      domain: 'math',
-      category: 'inequality',
-      topicLabel: 'Nelygybės',
-      prompt: 'Kuris palyginimas yra TEISINGAS?',
-      options,
-      correctIndex,
-      explanation: `Apskaičiuojame kairę pusę: ${expr} = ${val}. Kadangi ${val} ${trueRel} ${rhs}, teisinga yra „${correctStr}“.`
-    });
-  }
-
-  // subtype === 'which_greater'
-  const askGreater = rng() < 0.5;
-  const target = randInt(8, 15, rng);
-  const correctVal = askGreater
-    ? randInt(target + 1, Math.min(20, target + 5), rng)
-    : randInt(Math.max(3, target - 5), target - 1, rng);
-
-  const makeExprFor = (v) => {
-    if (rng() < 0.5 && v >= 5) {
-      const x = randInt(2, v - 2, rng);
-      return `${x} + ${v - x}`;
-    }
-    const y = randInt(2, Math.min(8, 20 - v), rng);
-    return `${v + y} - ${y}`;
-  };
-
-  const correctExpr = makeExprFor(correctVal);
-  const wrongVals = new Set();
-  let guard = 0;
-  while (wrongVals.size < 3 && guard < 50) {
-    guard += 1;
-    const wv = askGreater ? randInt(2, target, rng) : randInt(target, 20, rng);
-    if (wv !== correctVal) wrongVals.add(wv);
-  }
-  const distractors = [...wrongVals].map((v) => makeExprFor(v));
-  const { options, correctIndex } = buildShuffledOptions(correctExpr, distractors, rng);
-
-  return makeTask({
-    id: `linas:ineq:${askGreater ? 'gt' : 'lt'}:${target}:${correctExpr}`,
-    templateId: `linas:ineq:${askGreater ? 'gt' : 'lt'}`,
-    profile: 'linas',
-    domain: 'math',
-    category: 'inequality',
-    topicLabel: 'Nelygybės',
-    prompt: askGreater
-      ? `Kuris reiškinys yra DIDESNIS už ${target}?`
-      : `Kuris reiškinys yra MAŽESNIS už ${target}?`,
-    options,
-    correctIndex,
-    explanation: `${correctExpr} = ${correctVal}, o ${correctVal} ${askGreater ? '>' : '<'} ${target}.`
-  });
-}
-
-function genLinasMissing(rng) {
-  const form = pick(['left_add', 'right_add', 'right_sub', 'left_sub'], rng);
-  let prompt = '';
-  let answer = 0;
-  let explanation = '';
-  let idPart = '';
-
-  if (form === 'left_add') {
-    answer = randInt(2, 12, rng);
-    const b = randInt(2, 20 - answer, rng);
-    const sum = answer + b;
-    prompt = `Koks skaičius paslėptas vietoj klaustuko?\n? + ${b} = ${sum}`;
-    explanation = `Norėdami rasti trūkstamą dėmenį, atimame: ${sum} - ${b} = ${answer}.`;
-    idPart = `la:${b}:${sum}`;
-  } else if (form === 'right_add') {
-    const a = randInt(2, 12, rng);
-    answer = randInt(2, 20 - a, rng);
-    const sum = a + answer;
-    prompt = `Koks skaičius paslėptas vietoj klaustuko?\n${a} + ? = ${sum}`;
-    explanation = `Skaičiuojame: ${sum} - ${a} = ${answer}. Patikrinimas: ${a} + ${answer} = ${sum}.`;
-    idPart = `ra:${a}:${sum}`;
-  } else if (form === 'right_sub') {
-    const a = randInt(10, 20, rng);
-    answer = randInt(2, a - 2, rng);
-    const diff = a - answer;
-    prompt = `Koks skaičius paslėptas vietoj klaustuko?\n${a} - ? = ${diff}`;
-    explanation = `Skaičiuojame: ${a} - ${diff} = ${answer}. Patikrinimas: ${a} - ${answer} = ${diff}.`;
-    idPart = `rs:${a}:${diff}`;
-  } else {
-    const b = randInt(2, 9, rng);
-    const diff = randInt(2, 20 - b, rng);
-    answer = b + diff;
-    prompt = `Koks skaičius paslėptas vietoj klaustuko?\n? - ${b} = ${diff}`;
-    explanation = `Sudėkime: ${diff} + ${b} = ${answer}. Patikrinimas: ${answer} - ${b} = ${diff}.`;
-    idPart = `ls:${b}:${diff}`;
-  }
-
-  const { options, correctIndex } = uniqueNumericOptions(
-    answer,
-    [answer + 1, answer - 1, answer + 2, answer - 2, answer + 3],
-    1,
-    20,
-    null,
-    rng
-  );
-
-  return makeTask({
-    id: `linas:missing:${idPart}`,
-    templateId: `linas:missing:${form}`,
-    profile: 'linas',
-    domain: 'math',
-    category: 'missing',
-    topicLabel: 'Trūkstamas skaičius',
-    prompt,
-    options,
-    correctIndex,
-    explanation
-  });
-}
-
-function genLinasSequence(rng) {
-  const step = pick([2, 3, -2, -3], rng);
-  let start;
-  if (step > 0) {
-    start = randInt(1, 20 - step * 3, rng);
-  } else {
-    start = randInt(Math.abs(step) * 3 + 1, 20, rng);
-  }
-  const n1 = start;
-  const n2 = start + step;
-  const n3 = start + step * 2;
-  const answer = start + step * 3;
-
-  const { options, correctIndex } = uniqueNumericOptions(
-    answer,
-    [answer + 1, answer - 1, answer + Math.abs(step), answer - Math.abs(step), n3],
-    0,
-    22,
-    null,
-    rng
-  );
-
-  const stepText = step > 0 ? `didėja po ${step}` : `mažėja po ${Math.abs(step)}`;
-  return makeTask({
-    id: `linas:seq:${start}:${step}`,
-    templateId: `linas:seq:${step}`,
-    profile: 'linas',
-    domain: 'math',
-    category: 'sequence',
-    topicLabel: 'Skaičių sekos',
-    prompt: `Pratęsk skaičių seką:\n${n1}, ${n2}, ${n3}, ?`,
-    options,
-    correctIndex,
-    explanation: `Skaičiai sekoje ${stepText}. Todėl ${n3} ${step > 0 ? '+' : '-'} ${Math.abs(step)} = ${answer}.`
-  });
-}
-
-function genLinasGeometry(rng) {
-  if (rng() < 0.55) {
-    // Count specific shape in a colorful composite picture
-    const shapeTypes = [
-      { key: 'triangle', plural: 'trikampių', singular: 'trikampis' },
-      { key: 'square', plural: 'kvadratų', singular: 'kvadratas' },
-      { key: 'circle', plural: 'apskritimų', singular: 'apskritimas' }
-    ];
-    const target = pick(shapeTypes, rng);
-    const targetCount = randInt(2, 5, rng);
-    const shapes = [];
-    for (let i = 0; i < targetCount; i += 1) {
-      shapes.push(target.key);
-    }
-    const others = shapeTypes.filter((s) => s.key !== target.key);
-    const extraCount = randInt(3, 5, rng);
-    for (let i = 0; i < extraCount; i += 1) {
-      shapes.push(pick(others, rng).key);
-    }
-    const mixed = shuffle(shapes, rng);
-
-    const { options, correctIndex } = uniqueNumericOptions(
-      targetCount,
-      [targetCount + 1, targetCount - 1, targetCount + 2, mixed.length],
-      1,
-      10,
-      null,
-      rng
-    );
-
-    return makeTask({
-      id: `linas:geom:count:${target.key}:${targetCount}:${extraCount}`,
-      templateId: `linas:geom:count:${target.key}`,
-      profile: 'linas',
-      domain: 'math',
-      category: 'geometry',
-      topicLabel: 'Geometrija',
-      prompt: `Kiek ${target.plural} pavaizduota paveikslėlyje?`,
-      visualSpec: { type: 'shapes_count', shapes: mixed, target: target.key },
-      options,
-      correctIndex,
-      explanation: `Suskaičiavus visas figūras paveikslėlyje, ${target.plural} yra tiksliai ${targetCount}.`
-    });
-  }
-
-  // Single shape properties (corners / sides / name)
-  const defs = [
-    { key: 'triangle', name: 'Trikampis', corners: 3, sides: 3 },
-    { key: 'square', name: 'Kvadratas', corners: 4, sides: 4 },
-    { key: 'rectangle', name: 'Stačiakampis', corners: 4, sides: 4 },
-    { key: 'pentagon', name: 'Penkiakampis', corners: 5, sides: 5 },
-    { key: 'circle', name: 'Apskritimas', corners: 0, sides: 0 }
-  ];
-  const chosen = pick(defs, rng);
-
-  if (rng() < 0.5) {
-    const { options, correctIndex } = uniqueNumericOptions(
-      chosen.corners,
-      [chosen.corners + 1, chosen.corners - 1, chosen.corners + 2, 6, 3, 4, 0],
-      0,
-      8,
-      null,
-      rng
-    );
-    return makeTask({
-      id: `linas:geom:corners:${chosen.key}`,
-      templateId: 'linas:geom:corners',
-      profile: 'linas',
-      domain: 'math',
-      category: 'geometry',
-      topicLabel: 'Geometrija',
-      prompt: `Kiek kampų turi ši figūra (${chosen.name.toLowerCase()})?`,
-      visualSpec: { type: 'shape_single', shape: chosen.key },
-      options,
-      correctIndex,
-      explanation:
-        chosen.corners === 0
-          ? 'Apskritimas yra apvalus ir neturi nė vieno kampo (0).'
-          : `${chosen.name} turi ${chosen.corners} kampus.`
-    });
-  }
-
-  const distractors = defs.filter((d) => d.key !== chosen.key).map((d) => d.name);
-  const { options, correctIndex } = buildShuffledOptions(chosen.name, shuffle(distractors, rng).slice(0, 3), rng);
-  return makeTask({
-    id: `linas:geom:name:${chosen.key}`,
-    templateId: 'linas:geom:name',
-    profile: 'linas',
-    domain: 'math',
-    category: 'geometry',
-    topicLabel: 'Geometrija',
-    prompt: 'Kaip vadinasi ši geometrinė figūra?',
-    visualSpec: { type: 'shape_single', shape: chosen.key },
-    options,
-    correctIndex,
-    explanation: `Paveikslėlyje pavaizduotas ${chosen.name.toLowerCase()}.`
-  });
-}
-
-function genLinasDoubleHalfScale(rng) {
-  const mode = pick(['double', 'half', 'scale'], rng);
-
-  if (mode === 'double') {
-    const n = randInt(2, 10, rng);
-    const ans = n * 2;
-    const { options, correctIndex } = uniqueNumericOptions(
-      ans,
-      [ans + 2, ans - 2, n + 2, ans + 1, ans - 1],
-      2,
-      20,
-      null,
-      rng
-    );
-    return makeTask({
-      id: `linas:dhs:double:${n}`,
-      templateId: 'linas:dhs:double',
-      profile: 'linas',
-      domain: 'math',
-      category: 'double_half_scale',
-      topicLabel: 'Dvigubai, pusė ir svarstyklės',
-      prompt: `Kiek yra dvigubai daugiau nei ${n}?`,
-      options,
-      correctIndex,
-      explanation: `Dvigubai daugiau reiškia sudėti skaičių su pačiu savimi: ${n} + ${n} = ${ans}.`
-    });
-  }
-
-  if (mode === 'half') {
-    const ans = randInt(2, 10, rng);
-    const n = ans * 2;
-    const { options, correctIndex } = uniqueNumericOptions(
-      ans,
-      [ans + 1, ans - 1, ans + 2, n - 2],
-      1,
-      18,
-      null,
-      rng
-    );
-    return makeTask({
-      id: `linas:dhs:half:${n}`,
-      templateId: 'linas:dhs:half',
-      profile: 'linas',
-      domain: 'math',
-      category: 'double_half_scale',
-      topicLabel: 'Dvigubai, pusė ir svarstyklės',
-      prompt: `Kiek yra pusė skaičiaus ${n}?`,
-      options,
-      correctIndex,
-      explanation: `Padalijus ${n} į dvi lygias dalis gauname ${ans}, nes ${ans} + ${ans} = ${n}.`
-    });
-  }
-
-  // Visual balance scale up to 15 kg
-  const total = randInt(7, 15, rng);
-  const leftA = randInt(2, total - 2, rng);
-  const leftB = total - leftA;
-  const rightKnown = randInt(2, total - 2, rng);
-  const ans = total - rightKnown;
-
-  const { options, correctIndex } = uniqueNumericOptions(
-    ans,
-    [ans + 1, ans - 1, ans + 2, total],
-    1,
-    15,
-    (v) => `${v} kg`,
-    rng
-  );
-
-  return makeTask({
-    id: `linas:dhs:scale:${leftA}:${leftB}:${rightKnown}`,
-    templateId: 'linas:dhs:scale',
-    profile: 'linas',
-    domain: 'math',
-    category: 'double_half_scale',
-    topicLabel: 'Dvigubai, pusė ir svarstyklės',
-    prompt: 'Svarstyklės yra pusiausvyroje. Kiek sveria nežinomas svarelis (?)?',
-    visualSpec: {
-      type: 'scale',
-      left: [leftA, leftB],
-      right: [rightKnown, '?'],
-      unit: 'kg'
-    },
-    options,
-    correctIndex,
-    explanation: `Kairėje lėkštelėje yra ${leftA} + ${leftB} = ${total} kg. Kad dešinėje būtų tiek pat, trūksta ${total} - ${rightKnown} = ${ans} kg.`
-  });
-}
-
-function genLinasWordProblem(rng) {
-  const templates = [
-    () => {
-      const a = randInt(5, 11, rng);
-      const b = randInt(3, 20 - a, rng);
-      const ans = a + b;
-      return {
-        key: `bushes:${a}:${b}`,
-        prompt: `Kieme augo ${a} šilauogių krūmai. Pavasarį pasodino dar ${b}. Kiek šilauogių krūmų dabar auga kieme?`,
-        ans,
-        explanation: `Sudėkime buvusius ir pasodintus krūmus: ${a} + ${b} = ${ans}.`
-      };
-    },
-    () => {
-      const a = randInt(11, 20, rng);
-      const b = randInt(3, a - 2, rng);
-      const ans = a - b;
-      return {
-        key: `cards:${a}:${b}`,
-        prompt: `Linas turėjo ${a} žaidimų kortelių, o ${b} padovanojo draugui. Kiek kortelių liko Linui?`,
-        ans,
-        explanation: `Iš turėtų kortelių atimame padovanotas: ${a} - ${b} = ${ans}.`
-      };
-    },
-    () => {
-      const a = randInt(4, 12, rng);
-      const b = randInt(3, 20 - a, rng);
-      const ans = a + b;
-      return {
-        key: `birds:${a}:${b}`,
-        prompt: `Ant šakos tupėjo ${a} zylutės. Netrukus atskrido dar ${b} zylutės. Kiek paukštelių dabar tupi ant šakos?`,
-        ans,
-        explanation: `Pridėkime atskridusias zylutes: ${a} + ${b} = ${ans}.`
-      };
-    },
-    () => {
-      const a = randInt(10, 19, rng);
-      const b = randInt(2, a - 3, rng);
-      const ans = a - b;
-      return {
-        key: `apples:${a}:${b}`,
-        prompt: `Pintinėje buvo ${a} obuoliai. Šeima suvalgė ${b} obuolius. Kiek obuolių liko pintinėje?`,
-        ans,
-        explanation: `Atimame suvalgytus obuolius: ${a} - ${b} = ${ans}.`
-      };
-    },
-    () => {
-      const a = randInt(6, 13, rng);
-      const b = randInt(2, 20 - a, rng);
-      const ans = a + b;
-      return {
-        key: `lego:${a}:${b}`,
-        prompt: `Ant stalo gulėjo ${a} mėlynos ir ${b} raudonos LEGO kaladėlės. Kiek iš viso kaladėlių ant stalo?`,
-        ans,
-        explanation: `Sudėkime abiejų spalvų kaladėles: ${a} + ${b} = ${ans}.`
-      };
-    },
-    () => {
-      const a = randInt(10, 18, rng);
-      const b = randInt(3, a - 2, rng);
-      const ans = a - b;
-      return {
-        key: `diff:${a}:${b}`,
-        prompt: `Miglė surinko ${a} kaštonus, o Matas – ${b} kaštonus. Keliais kaštonais daugiau surinko Miglė?`,
-        ans,
-        explanation: `Norėdami sužinoti skirtumą, atimame: ${a} - ${b} = ${ans}.`
-      };
-    }
-  ];
-
-  const data = pick(templates, rng)();
-  const { options, correctIndex } = uniqueNumericOptions(
-    data.ans,
-    [data.ans + 1, data.ans - 1, data.ans + 2, data.ans - 2],
-    1,
-    20,
-    null,
-    rng
-  );
-
-  return makeTask({
-    id: `linas:word:${data.key}`,
-    templateId: `linas:word:${data.key.split(':')[0]}`,
-    profile: 'linas',
-    domain: 'math',
-    category: 'word_problem',
-    topicLabel: 'Tekstinis uždavinys',
-    prompt: data.prompt,
-    options,
-    correctIndex,
-    explanation: data.explanation
-  });
-}
-
-function genLinasCalendar(rng) {
-  const days = [
-    'Pirmadienis',
-    'Antradienis',
-    'Trečiadienis',
-    'Ketvirtadienis',
-    'Penktadienis',
-    'Šeštadienis',
-    'Sekmadienis'
-  ];
-  const daysGenitive = [
-    'pirmadienio',
-    'antradienio',
-    'trečiadienio',
-    'ketvirtadienio',
-    'penktadienio',
-    'šeštadienio',
-    'sekmadienio'
-  ];
-  const daysAccusative = [
-    'pirmadienį',
-    'antradienį',
-    'trečiadienį',
-    'ketvirtadienį',
-    'penktadienį',
-    'šeštadienį',
-    'sekmadienį'
-  ];
-
-  const subtype = pick(['after', 'before', 'facts', 'seasons'], rng);
-
-  if (subtype === 'after') {
-    const idx = randInt(0, 6, rng);
-    const nextIdx = (idx + 1) % 7;
-    const correct = days[nextIdx];
-    const distractors = shuffle(
-      days.filter((_, i) => i !== nextIdx),
-      rng
-    ).slice(0, 3);
-    const { options, correctIndex } = buildShuffledOptions(correct, distractors, rng);
-    return makeTask({
-      id: `linas:cal:after:${idx}`,
-      templateId: 'linas:cal:after',
-      profile: 'linas',
-      domain: 'math',
-      category: 'calendar',
-      topicLabel: 'Kalendorius ir laikas',
-      prompt: `Kuri savaitės diena ateina iš karto po ${daysGenitive[idx]}?`,
-      options,
-      correctIndex,
-      explanation: `Po ${daysGenitive[idx]} visada ateina ${correct.toLowerCase()}.`
-    });
-  }
-
-  if (subtype === 'before') {
-    const idx = randInt(0, 6, rng);
-    const prevIdx = (idx + 6) % 7;
-    const correct = days[prevIdx];
-    const distractors = shuffle(
-      days.filter((_, i) => i !== prevIdx),
-      rng
-    ).slice(0, 3);
-    const { options, correctIndex } = buildShuffledOptions(correct, distractors, rng);
-    return makeTask({
-      id: `linas:cal:before:${idx}`,
-      templateId: 'linas:cal:before',
-      profile: 'linas',
-      domain: 'math',
-      category: 'calendar',
-      topicLabel: 'Kalendorius ir laikas',
-      prompt: `Kuri savaitės diena būna prieš ${daysAccusative[idx]}?`,
-      options,
-      correctIndex,
-      explanation: `Prieš ${daysAccusative[idx]} yra ${correct.toLowerCase()}.`
-    });
-  }
-
-  if (subtype === 'facts') {
-    const facts = [
-      {
-        id: 'days_in_week',
-        prompt: 'Kiek dienų turi viena savaitė?',
-        correct: '7',
-        distractors: ['5', '6', '10'],
-        explanation: 'Savaitėje yra 7 dienos: nuo pirmadienio iki sekmadienio.'
-      },
-      {
-        id: 'months_in_year',
-        prompt: 'Kiek mėnesių turi vieni metai?',
-        correct: '12',
-        distractors: ['10', '7', '14'],
-        explanation: 'Metuose yra 12 mėnesių: nuo sausio iki gruodžio.'
-      },
-      {
-        id: 'seasons_in_year',
-        prompt: 'Kiek metų laikų turi metai?',
-        correct: '4',
-        distractors: ['3', '5', '6'],
-        explanation: 'Metai turi 4 metų laikus: pavasarį, vasarą, rudenį ir žiemą.'
-      },
-      {
-        id: 'weekend_days',
-        prompt: 'Kurios dvi dienos yra savaitgalis?',
-        correct: 'Šeštadienis ir sekmadienis',
-        distractors: [
-          'Penktadienis ir šeštadienis',
-          'Pirmadienis ir antradienis',
-          'Sekmadienis ir pirmadienis'
-        ],
-        explanation: 'Savaitgalį sudaro šeštadienis ir sekmadienis.'
-      }
-    ];
-    const item = pick(facts, rng);
-    const { options, correctIndex } = buildShuffledOptions(item.correct, item.distractors, rng);
-    return makeTask({
-      id: `linas:cal:fact:${item.id}`,
-      templateId: 'linas:cal:fact',
-      profile: 'linas',
-      domain: 'math',
-      category: 'calendar',
-      topicLabel: 'Kalendorius ir laikas',
-      prompt: item.prompt,
-      options,
-      correctIndex,
-      explanation: item.explanation
-    });
-  }
-
-  // seasons
-  const monthSeasons = [
-    { month: 'sausis', season: 'Žiema' },
-    { month: 'vasaris', season: 'Žiema' },
-    { month: 'kovas', season: 'Pavasaris' },
-    { month: 'balandis', season: 'Pavasaris' },
-    { month: 'gegužė', season: 'Pavasaris' },
-    { month: 'birželis', season: 'Vasara' },
-    { month: 'liepa', season: 'Vasara' },
-    { month: 'rugpjūtis', season: 'Vasara' },
-    { month: 'rugsėjis', season: 'Ruduo' },
-    { month: 'spalis', season: 'Ruduo' },
-    { month: 'lapkritis', season: 'Ruduo' },
-    { month: 'gruodis', season: 'Žiema' }
-  ];
-  const allSeasons = ['Pavasaris', 'Vasara', 'Ruduo', 'Žiema'];
-  const picked = pick(monthSeasons, rng);
-  const distractors = allSeasons.filter((s) => s !== picked.season);
-  const { options, correctIndex } = buildShuffledOptions(picked.season, distractors, rng);
-  return makeTask({
-    id: `linas:cal:season:${picked.month}`,
-    templateId: 'linas:cal:season',
-    profile: 'linas',
-    domain: 'math',
-    category: 'calendar',
-    topicLabel: 'Kalendorius ir laikas',
-    prompt: `Kuriam metų laikui priklauso mėnuo ${picked.month}?`,
-    options,
-    correctIndex,
-    explanation: `Mėnuo ${picked.month} priklauso metų laikui – ${picked.season.toLowerCase()}.`
-  });
-}
-
-// ==================== 1 KLASĖ (LINAS) – BENDRALOGINIAI / PASAULIO PAŽINIMAS (4 KATEGORIJOS) ====================
-
-const LINAS_ODD_ONE_OUT = [
-  { id: 'carrot', items: ['Obuolys', 'Kriaušė', 'Bananas', 'Morka'], odd: 'Morka', exp: 'Obuolys, kriaušė ir bananas yra vaisiai, o morka – daržovė.' },
-  { id: 'pike', items: ['Šuo', 'Katė', 'Arklys', 'Lydeka'], odd: 'Lydeka', exp: 'Šuo, katė ir arklys gyvena sausumoje, o lydeka yra žuvis.' },
-  { id: 'bike', items: ['Kėdė', 'Stalas', 'Spinta', 'Dviratis'], odd: 'Dviratis', exp: 'Kėdė, stalas ir spinta yra baldai, o dviratis – transporto priemonė.' },
-  { id: 'shoe', items: ['Kepurė', 'Šalikas', 'Pirštinės', 'Puodelis'], odd: 'Puodelis', exp: 'Kepurė, šalikas ir pirštinės yra drabužiai, o puodelis – indas.' },
-  { id: 'plane', items: ['Traukinys', 'Autobusas', 'Automobilis', 'Lėktuvas'], odd: 'Lėktuvas', exp: 'Lėktuvas skrenda oru, o kitos transporto priemonės važiuoja žeme.' },
-  { id: 'tulip', items: ['Ąžuolas', 'Beržas', 'Pušis', 'Tulpė'], odd: 'Tulpė', exp: 'Ąžuolas, beržas ir pušis yra medžiai, o tulpė – gėlė.' },
-  { id: 'spoon', items: ['Pieštukas', 'Trintukas', 'Sąsiuvinis', 'Šaukštas'], odd: 'Šaukštas', exp: 'Pieštukas, trintukas ir sąsiuvinis yra mokyklinės priemonės, o šaukštas – stalo įrankis.' },
-  { id: 'summer', items: ['Sniegas', 'Ledas', 'Sniego senis', 'Braškės'], odd: 'Braškės', exp: 'Sniegas, ledas ir sniego senis siejami su žiema, o braškės noksta vasarą.' },
-  { id: 'ant', items: ['Varna', 'Gandras', 'Zylė', 'Skruzdėlė'], odd: 'Skruzdėlė', exp: 'Varna, gandras ir zylė yra paukščiai, o skruzdėlė – vabzdys.' },
-  { id: 'bread', items: ['Pienas', 'Sultys', 'Arbata', 'Duona'], odd: 'Duona', exp: 'Pienas, sultys ir arbata yra gėrimai, o duona – maistas.' }
-];
-
-function genLinasVerbalLogic(rng) {
-  if (rng() < 0.45) {
-    // Dynamic 3-person ordering chain
-    const names = shuffle(['Tomas', 'Jonas', 'Petras', 'Linas', 'Matas', 'Benas', 'Emilis', 'Kajus'], rng).slice(0, 3);
-    const attrs = [
-      { more: 'aukštesnis', askMin: 'žemiausias', askMax: 'aukščiausias' },
-      { more: 'greitesnis', askMin: 'lėčiausias', askMax: 'greičiausias' },
-      { more: 'vyresnis', askMin: 'jauniausias', askMax: 'vyriausias' }
-    ];
-    const attr = pick(attrs, rng);
-    const askLowest = rng() < 0.5;
-    const correct = askLowest ? names[2] : names[0];
-    const distractors = [names[1], askLowest ? names[0] : names[2], 'Visi vienodi'];
-    const { options, correctIndex } = buildShuffledOptions(correct, distractors, rng);
-    return makeTask({
-      id: `linas:vlogic:chain:${names.join('_')}:${attr.more}:${askLowest ? 'min' : 'max'}`,
-      templateId: 'linas:vlogic:chain',
-      profile: 'linas',
-      domain: 'general',
-      category: 'verbal_logic',
-      topicLabel: 'Žodinė logika',
-      prompt: `${names[0]} yra ${attr.more} už ${names[1]}ą, o ${names[1]} yra ${attr.more} už ${names[2]}ą. Kas yra ${askLowest ? attr.askMin : attr.askMax}?`
-        .replace('Tomasą', 'Tomą')
-        .replace('Jonasą', 'Joną')
-        .replace('Petrasą', 'Petrą')
-        .replace('Linasą', 'Liną')
-        .replace('Matasą', 'Matą')
-        .replace('Benasą', 'Beną')
-        .replace('Emilisą', 'Emilį')
-        .replace('Kajusą', 'Kajų'),
-      options,
-      correctIndex,
-      explanation: `Eilė nuo labiausiai iki mažiausiai: ${names[0]} → ${names[1]} → ${names[2]}. Todėl ${askLowest ? attr.askMin : attr.askMax} yra ${correct}.`
-    });
-  }
-
-  const item = pick(LINAS_ODD_ONE_OUT, rng);
-  const distractors = item.items.filter((x) => x !== item.odd);
-  const { options, correctIndex } = buildShuffledOptions(item.odd, distractors, rng);
-  return makeTask({
-    id: `linas:vlogic:odd:${item.id}`,
-    templateId: 'linas:vlogic:odd',
-    profile: 'linas',
-    domain: 'general',
-    category: 'verbal_logic',
-    topicLabel: 'Žodinė logika',
-    prompt: `Kuris žodis čia NETINKA?\n${item.items.join(', ')}`,
-    options,
-    correctIndex,
-    explanation: item.exp
-  });
-}
-
-const LINAS_NATURE_BANK = [
-  { id: 'hibernate_bear', prompt: 'Kuris Lietuvos miško gyvūnas žiemą miega žiemos miegu?', correct: 'Ežys', distractors: ['Vilkas', 'Kiškis', 'Stirna'], exp: 'Ežiai (taip pat meškos ir barsukai) žiemą užmiega žiemos miegu.' },
-  { id: 'oak_acorn', prompt: 'Kurio medžio vaisius yra gilė?', correct: 'Ąžuolo', distractors: ['Beržo', 'Pušies', 'Klevo'], exp: 'Gilės auga ant ąžuolo – tvirto Lietuvos medžio.' },
-  { id: 'pine_cone', prompt: 'Kuris medis žiemą lieka žalias ir turi spyglius?', correct: 'Pušis', distractors: ['Beržas', 'Liepa', 'Ąžuolas'], exp: 'Pušis yra spygliuotis medis, todėl žiemą nenumeta spyglių.' },
-  { id: 'water_ice', prompt: 'Kuo pavirsta vanduo, kai lauke labai šalta (žemiau 0 °C)?', correct: 'Ledu', distractors: ['Garais', 'Smėliu', 'Dūmais'], exp: 'Šaltyje vanduo užšąla ir pavirsta kietu ledu.' },
-  { id: 'water_steam', prompt: 'Kuo pavirsta verdantis vanduo arbatinuke?', correct: 'Garais', distractors: ['Ledu', 'Sniegu', 'Lietumi'], exp: 'Kai vanduo stipriai įkaista ir verda, jis virsta vandens garais.' },
-  { id: 'baby_horse', prompt: 'Kaip vadinamas arklio jauniklis?', correct: 'Kumeliukas', distractors: ['Veršiukas', 'Ėriukas', 'Paršiukas'], exp: 'Arklio jauniklis vadinamas kumeliuku.' },
-  { id: 'baby_cow', prompt: 'Kaip vadinamas karvės jauniklis?', correct: 'Veršiukas', distractors: ['Kumeliukas', 'Ančiukas', 'Kačiukas'], exp: 'Karvės jauniklis yra veršiukas.' },
-  { id: 'baby_sheep', prompt: 'Kaip vadinamas avies jauniklis?', correct: 'Ėriukas', distractors: ['Veršiukas', 'Šuniukas', 'Paršiukas'], exp: 'Avies jauniklis vadinamas ėriuku.' },
-  { id: 'stork', prompt: 'Kuris didelis baltas paukštis yra Lietuvos nacionalinis paukštis?', correct: 'Baltasis gandras', distractors: ['Pingvinas', 'Papūga', 'Strutis'], exp: 'Baltasis gandras yra Lietuvos nacionalinis paukštis.' },
-  { id: 'woodpecker', prompt: 'Kuris paukštis vadinamas „miško daktaru“, nes snapu ieško vabalų medžių žievėje?', correct: 'Genys', distractors: ['Antis', 'Žvirblis', 'Gulbė'], exp: 'Genys kala medžių žievę ir išrenka kenkėjus, todėl vadinamas miško daktaru.' },
-  { id: 'squirrel', prompt: 'Kuris miško gyvūnas rudenį kaupia riešutus ir giles drevėje?', correct: 'Voverė', distractors: ['Vilkas', 'Briedis', 'Lapė'], exp: 'Voverė rudenį pasiruošia maisto atsargų žiemai.' },
-  { id: 'sun_heat', prompt: 'Kas suteikia Žemei šviesą ir šilumą dieną?', correct: 'Saulė', distractors: ['Mėnulis', 'Debesys', 'Vėjas'], exp: 'Saulė yra mūsų žvaigždė, kuri šildo ir apšviečia Žemę.' },
-  { id: 'frog_home', prompt: 'Kur dažniausiai gyvena varlės?', correct: 'Prie vandens ir pelkėse', distractors: ['Dykumoje', 'Aukštai kalnuose', 'Ant ledo lyties'], exp: 'Varlėms būtina drėgmė ir vanduo, todėl jos gyvena prie tvenkinių ir ežerų.' },
-  { id: 'bee_honey', prompt: 'Kuris vabzdys gamina medų?', correct: 'Bitė', distractors: ['Drugelis', 'Uodas', 'Boružė'], exp: 'Bitės renka žiedų nektarą ir avilyje gamina medų.' }
-];
-
-const LINAS_SAFETY_BANK = [
-  { id: 'num_112', prompt: 'Koks yra bendrasis skubios pagalbos telefono numeris Lietuvoje?', correct: '112', distractors: ['911', '100', '123'], exp: 'Numeriu 112 Lietuvoje galima iškviesti policiją, gaisrinę ir greitąją pagalbą.' },
-  { id: 'traffic_red', prompt: 'Ką reiškia RAUDONA šviesoforo šviesa pėstiesiems?', correct: 'Stovėti ir laukti', distractors: ['Greitai bėgti', 'Eiti per gatvę', 'Šokinėti'], exp: 'Degant raudonai šviesai eiti per gatvę draudžiama – reikia palaukti žalios.' },
-  { id: 'traffic_green', prompt: 'Kuri šviesoforo šviesa leidžia eiti per pėsčiųjų perėją?', correct: 'Žalia', distractors: ['Raudona', 'Geltona', 'Mėlyna'], exp: 'Žalia šviesa leidžia eiti, tačiau vis tiek reikia apsidairyti.' },
-  { id: 'bike_helmet', prompt: 'Ką būtina užsidėti ant galvos važiuojant dviračiu?', correct: 'Šalmą', distractors: ['Skėtį', 'Akinius nuo saulės', 'Šaliką'], exp: 'Šalmas apsaugo galvą, jei netyčia nukristum nuo dviračio.' },
-  { id: 'reflector', prompt: 'Ką reikia segėti ant drabužių ar kuprinės einant tamsoje?', correct: 'Atšvaitą', distractors: ['Laikrodį', 'Žaisliuką', 'Raktus'], exp: 'Atšvaitas atspindi automobilių šviesas ir padeda vairuotojams tave matyti tamsoje.' },
-  { id: 'crossing_look', prompt: 'Ką reikia padaryti prieš žengiant į pėsčiųjų perėją?', correct: 'Sustoti ir apsidairyti į abi puses', distractors: ['Užsimerkti ir bėgti', 'Žiūrėti tik į telefoną', 'Šaukti garsiai'], exp: 'Prieš einant per perėją visada reikia sustoti ir įsitikinti, kad automobiliai sustojo.' },
-  { id: 'wash_hands', prompt: 'Kada būtina nusiplauti rankas su muilu?', correct: 'Grįžus iš lauko ir prieš valgį', distractors: ['Tik sekmadienį', 'Tik žiemą', 'Niekada nereikia'], exp: 'Rankų plovimas su muilu nuplauna mikrobus ir padeda nesusirgti.' },
-  { id: 'stranger_door', prompt: 'Jei esi vienas namuose ir į duris beldžiasi nepažįstamas žmogus, ką darysi?', correct: 'Durų neatidarysiu ir paskambinsiu tėvams', distractors: ['Iškart atidarysiu duris', 'Pakviesiu į vidų', 'Pasakysiu, kad esu vienas'], exp: 'Nepažįstamiems žmonėms durų atidaryti negalima – geriausia pranešti tėvams.' },
-  { id: 'brush_teeth', prompt: 'Kiek kartų per dieną rekomenduojama valytis dantis?', correct: '2 kartus (ryte ir vakare)', distractors: ['1 kartą per savaitę', '10 kartų per dieną', 'Tik prieš šventes'], exp: 'Dantis reikia valytis du kartus per dieną – ryte ir vakare.' },
-  { id: 'car_seatbelt', prompt: 'Ką būtina padaryti atsisėdus į automobilį?', correct: 'Prisisegti saugos diržą', distractors: ['Atidaryti dureles', 'Atsistoti ant sėdynės', 'Užsidengti akis'], exp: 'Saugos diržas apsaugo kelionės metu staigiai stabdant.' }
-];
-
-const LINAS_MUSIC_ENGLISH_BANK = [
-  { id: 'eng_red', prompt: 'Ką lietuviškai reiškia anglų kalbos žodis „RED“?', correct: 'Raudona', distractors: ['Mėlyna', 'Žalia', 'Geltona'], exp: 'Anglų kalboje „red“ reiškia raudoną spalvą.' },
-  { id: 'eng_blue', prompt: 'Ką lietuviškai reiškia anglų kalbos žodis „BLUE“?', correct: 'Mėlyna', distractors: ['Raudona', 'Juoda', 'Balta'], exp: 'Anglų kalboje „blue“ reiškia mėlyną spalvą.' },
-  { id: 'eng_green', prompt: 'Ką lietuviškai reiškia anglų kalbos žodis „GREEN“?', correct: 'Žalia', distractors: ['Geltona', 'Oranžinė', 'Ruda'], exp: 'Anglų kalboje „green“ reiškia žalią spalvą.' },
-  { id: 'eng_yellow', prompt: 'Ką lietuviškai reiškia anglų kalbos žodis „YELLOW“?', correct: 'Geltona', distractors: ['Mėlyna', 'Balta', 'Raudona'], exp: 'Anglų kalboje „yellow“ reiškia geltoną spalvą.' },
-  { id: 'eng_seven', prompt: 'Kurį skaičių reiškia angliškas žodis „SEVEN“?', correct: '7', distractors: ['6', '8', '5'], exp: 'One (1), two (2), three (3), four (4), five (5), six (6), seven (7).' },
-  { id: 'eng_five', prompt: 'Kurį skaičių reiškia angliškas žodis „FIVE“?', correct: '5', distractors: ['4', '6', '9'], exp: 'Angliškas žodis „five“ reiškia skaičių 5.' },
-  { id: 'eng_ten', prompt: 'Kurį skaičių reiškia angliškas žodis „TEN“?', correct: '10', distractors: ['8', '9', '2'], exp: 'Angliškas žodis „ten“ reiškia skaičių 10.' },
-  { id: 'eng_cat', prompt: 'Kurį gyvūną reiškia angliškas žodis „CAT“?', correct: 'Katė', distractors: ['Šuo', 'Paukštis', 'Žuvis'], exp: 'Anglų kalboje „cat“ yra katė, o „dog“ – šuo.' },
-  { id: 'eng_dog', prompt: 'Kurį gyvūną reiškia angliškas žodis „DOG“?', correct: 'Šuo', distractors: ['Katė', 'Varlė', 'Antis'], exp: 'Anglų kalboje „dog“ reiškia šunį.' },
-  { id: 'eng_bird', prompt: 'Kurį gyvūną reiškia angliškas žodis „BIRD“?', correct: 'Paukštis', distractors: ['Meška', 'Triušis', 'Žuvis'], exp: 'Anglų kalboje „bird“ reiškia paukštį.' },
-  { id: 'mus_high', prompt: 'Kas skleidžia AUKŠTĄ garsą?', correct: 'Mažas paukštelis', distractors: ['Didelis būgnas', 'Riaumojanti meška', 'Griaustinis'], exp: 'Mažas paukštelis čiulba aukštu, plonu garsu, o būgnas ir meška – žemu.' },
-  { id: 'mus_piano', prompt: 'Kuris muzikos instrumentas turi baltus ir juodus klavišus?', correct: 'Pianinas', distractors: ['Būgnas', 'Fleita', 'Smuikas'], exp: 'Pianinu grojama spaudžiant baltus ir juodus klavišus.' },
-  { id: 'mus_drum', prompt: 'Kuris instrumentas skamba, kai į jį mušame lazdelėmis?', correct: 'Būgnas', distractors: ['Gitara', 'Fleita', 'Pianinas'], exp: 'Būgnas yra mušamasis instrumentas.' },
-  { id: 'mus_quiet', prompt: 'Koks garsas yra šnabždesys?', correct: 'Tylus', distractors: ['Labai garsus', 'Griaudėjantis', 'Trankus'], exp: 'Šnabždesys yra tylus garsas.' }
-];
-
-function genFromStaticBank(profile, category, topicLabel, bank, rng) {
-  const item = pick(bank, rng);
-  const { options, correctIndex } = buildShuffledOptions(item.correct, item.distractors, rng);
-  return makeTask({
-    id: `${profile}:${category}:${item.id}`,
-    templateId: `${profile}:${category}:${item.id}`,
-    profile,
-    domain: 'general',
-    category,
-    topicLabel,
-    prompt: item.prompt,
-    options,
-    correctIndex,
-    explanation: item.exp
-  });
-}
-
-// ==================== 3 KLASĖ (LUKAS) – MATEMATIKA (9 KATEGORIJOS) ====================
-
-function genLukasClockTime(rng) {
-  if (rng() < 0.5) {
-    // Visual analog clock to 5-minute precision
-    const isAfternoon = rng() < 0.5;
-    const h12 = randInt(1, 12, rng);
-    const displayHour = isAfternoon ? (h12 === 12 ? 12 : h12 + 12) : h12;
-    const minutes = pick([5, 10, 15, 20, 25, 35, 40, 45, 50, 55], rng);
-    const correctStr = formatTime(displayHour, minutes);
-
-    const altH1 = isAfternoon
-      ? displayHour === 23
-        ? 13
-        : displayHour + 1
-      : (h12 % 12) + 1;
-    const altH2 = isAfternoon
-      ? displayHour === 12
-        ? 23
-        : displayHour - 1
-      : h12 === 1
-        ? 12
-        : h12 - 1;
-    const altM1 = (minutes + 10) % 60;
-    const altM2 = (minutes + 50) % 60;
-
-    const distractors = [
-      formatTime(displayHour, altM1),
-      formatTime(altH1, minutes),
-      formatTime(displayHour, altM2),
-      formatTime(altH2, minutes)
-    ];
-
-    const { options, correctIndex } = buildShuffledOptions(correctStr, distractors, rng);
-    const periodText = isAfternoon ? 'Dabar yra popietė (po 12 val.).' : 'Dabar yra rytas (iki 12 val.).';
-
-    return makeTask({
-      id: `lukas:clock:read:${displayHour}:${minutes}`,
-      templateId: 'lukas:clock:read',
-      profile: 'lukas',
-      domain: 'math',
-      category: 'clock_time',
-      topicLabel: 'Laikrodis ir laikas',
-      prompt: `${periodText} Kiek tiksliai valandų rodo laikrodis?`,
-      visualSpec: {
-        type: 'clock',
-        hours: h12,
-        minutes,
-        is24h: true,
-        periodLabel: isAfternoon ? 'Popiet' : 'Rytas'
-      },
-      options,
-      correctIndex,
-      explanation: `Valandų rodyklė praėjo ${h12} (${isAfternoon ? `popiet tai ${displayHour} val.` : `${displayHour} val.`}), o minučių rodyklė rodo ${minutes} min. Todėl yra ${correctStr}.`
-    });
-  }
-
-  // Elapsed time word problem
-  const activities = ['Treniruotė', 'Filmas', 'Pamoka', 'Koncertas', 'Kelionė autobusu', 'Būrelis'];
-  const act = pick(activities, rng);
-  const startH = randInt(9, 19, rng);
-  const startM = pick([15, 20, 25, 30, 35, 40, 45, 50], rng);
-  const durM = pick([25, 30, 35, 40, 45, 50, 55, 75], rng);
-  const totalMin = startH * 60 + startM + durM;
-  const endH = Math.floor(totalMin / 60);
-  const endM = totalMin % 60;
-  const correctStr = formatTime(endH, endM);
-
-  const distractors = [
-    formatTime(endH, (endM + 10) % 60),
-    formatTime(endH - 1, endM),
-    formatTime(endH, (endM + 50) % 60),
-    formatTime(endH + 1, endM)
-  ];
-  const { options, correctIndex } = buildShuffledOptions(correctStr, distractors, rng);
-
-  return makeTask({
-    id: `lukas:clock:elapsed:${startH}:${startM}:${durM}`,
-    templateId: 'lukas:clock:elapsed',
-    profile: 'lukas',
-    domain: 'math',
-    category: 'clock_time',
-    topicLabel: 'Laikrodis ir laikas',
-    prompt: `${act} prasidėjo ${formatTime(startH, startM)} ir truko ${durM} min. Kada baigėsi?`,
-    options,
-    correctIndex,
-    explanation: `Prie ${formatTime(startH, startM)} pridėjus ${durM} min. (1 val. = 60 min.), gauname ${correctStr}.`
-  });
-}
-
-function genLukasUnits(rng) {
-  const type = pick(['m_cm', 'kg_g', 'h_min', 'eur_ct'], rng);
-
-  if (type === 'm_cm') {
-    const m = randInt(1, 8, rng);
-    const cm = pick([5, 15, 20, 25, 35, 40, 50, 65, 75, 80, 90], rng);
-    const ans = m * 100 + cm;
-    const { options, correctIndex } = uniqueNumericOptions(
-      ans,
-      [m * 10 + cm, ans + 100, ans - 10, ans + 10, m * 1000 + cm],
-      100,
-      999,
-      (v) => `${v} cm`,
-      rng
-    );
-    return makeTask({
-      id: `lukas:units:m_cm:${m}:${cm}`,
-      templateId: 'lukas:units:m_cm',
-      profile: 'lukas',
-      domain: 'math',
-      category: 'units',
-      topicLabel: 'Matavimo vienetai',
-      prompt: `Paversk centimetrais:\n${m} m ${cm} cm = ? cm`,
-      options,
-      correctIndex,
-      explanation: `1 m = 100 cm, todėl ${m} m = ${m * 100} cm. Pridedame ${cm} cm ir gauname ${ans} cm.`
-    });
-  }
-
-  if (type === 'kg_g') {
-    const kg = randInt(1, 6, rng);
-    const g = pick([50, 150, 200, 250, 300, 400, 500, 650, 750, 800], rng);
-    const ans = kg * 1000 + g;
-    const { options, correctIndex } = uniqueNumericOptions(
-      ans,
-      [kg * 100 + g, ans + 100, ans - 100, ans + 1000, kg * 1000 + g * 10],
-      500,
-      9000,
-      (v) => `${v} g`,
-      rng
-    );
-    return makeTask({
-      id: `lukas:units:kg_g:${kg}:${g}`,
-      templateId: 'lukas:units:kg_g',
-      profile: 'lukas',
-      domain: 'math',
-      category: 'units',
-      topicLabel: 'Matavimo vienetai',
-      prompt: `Paversk gramais:\n${kg} kg ${g} g = ? g`,
-      options,
-      correctIndex,
-      explanation: `1 kg = 1000 g, todėl ${kg} kg = ${kg * 1000} g. Pridedame ${g} g ir gauname ${ans} g.`
-    });
-  }
-
-  if (type === 'h_min') {
-    const h = randInt(1, 4, rng);
-    const m = pick([10, 15, 20, 25, 30, 35, 40, 45, 50], rng);
-    const ans = h * 60 + m;
-    const { options, correctIndex } = uniqueNumericOptions(
-      ans,
-      [h * 100 + m, ans + 10, ans - 10, ans + 60, h * 60 - m],
-      60,
-      360,
-      (v) => `${v} min.`,
-      rng
-    );
-    return makeTask({
-      id: `lukas:units:h_min:${h}:${m}`,
-      templateId: 'lukas:units:h_min',
-      profile: 'lukas',
-      domain: 'math',
-      category: 'units',
-      topicLabel: 'Matavimo vienetai',
-      prompt: `Paversk minutėmis:\n${h} val. ${m} min. = ? min.`,
-      options,
-      correctIndex,
-      explanation: `1 val. = 60 min., todėl ${h} val. = ${h * 60} min. Pridedame ${m} min. ir gauname ${ans} min.`
-    });
-  }
-
-  // eur_ct addition
-  const e1 = randInt(2, 9, rng);
-  const c1 = pick([30, 40, 50, 60, 70, 80, 90], rng);
-  const e2 = randInt(1, 8, rng);
-  const c2 = pick([20, 30, 40, 50, 60, 70, 80], rng);
-  const totalCt = (e1 + e2) * 100 + c1 + c2;
-  const ansE = Math.floor(totalCt / 100);
-  const ansC = totalCt % 100;
-  const fmtEur = (tot) => {
-    const ee = Math.floor(tot / 100);
-    const cc = tot % 100;
-    return cc === 0 ? `${ee} €` : `${ee} € ${cc} ct`;
-  };
-  const { options, correctIndex } = uniqueNumericOptions(
-    totalCt,
-    [totalCt - 100, totalCt + 100, totalCt + 10, totalCt - 10, totalCt + 20],
-    200,
-    2500,
-    fmtEur,
-    rng
-  );
-  return makeTask({
-    id: `lukas:units:eur:${e1}_${c1}:${e2}_${c2}`,
-    templateId: 'lukas:units:eur',
-    profile: 'lukas',
-    domain: 'math',
-    category: 'units',
-    topicLabel: 'Matavimo vienetai',
-    prompt: `Apskaičiuok pinigų sumą:\n${e1} € ${c1} ct + ${e2} € ${c2} ct = ?`,
-    options,
-    correctIndex,
-    explanation: `Sudėkime eurus (${e1} + ${e2} = ${e1 + e2} €) ir centus (${c1} + ${c2} = ${c1 + c2} ct). Kadangi 100 ct = 1 €, gauname ${fmtEur(totalCt)}.`
-  });
-}
-
-function genLukasPerimeterArea(rng) {
-  const mode = pick(['perimeter', 'area', 'missing_side'], rng);
-  const w = randInt(4, 12, rng);
-  const h = randInt(3, 9, rng);
-  const unit = pick(['m', 'cm'], rng);
-  const P = 2 * (w + h);
-  const S = w * h;
-
-  if (mode === 'perimeter') {
-    const { options, correctIndex } = uniqueNumericOptions(
-      P,
-      [w + h, S, P + 2, P - 2, P + 4],
-      6,
-      100,
-      (v) => `${v} ${unit}`,
-      rng
-    );
-    return makeTask({
-      id: `lukas:pa:perim:${w}:${h}:${unit}`,
-      templateId: 'lukas:pa:perim',
-      profile: 'lukas',
-      domain: 'math',
-      category: 'perimeter_area',
-      topicLabel: 'Perimetras ir plotas',
-      prompt: `Apskaičiuok stačiakampio perimetrą (kraštinės: ${w} ${unit} ir ${h} ${unit}).`,
-      visualSpec: {
-        type: 'rectangle',
-        widthVal: w,
-        heightVal: h,
-        unit,
-        ask: 'perimeter'
-      },
-      options,
-      correctIndex,
-      explanation: `Perimetras yra visų kraštinių suma: P = (${w} + ${h}) × 2 = ${w + h} × 2 = ${P} ${unit}.`
-    });
-  }
-
-  if (mode === 'area') {
-    const { options, correctIndex } = uniqueNumericOptions(
-      S,
-      [P, S + w, S - h, S + 2, w + h],
-      6,
-      150,
-      (v) => `${v} ${unit}²`,
-      rng
-    );
-    return makeTask({
-      id: `lukas:pa:area:${w}:${h}:${unit}`,
-      templateId: 'lukas:pa:area',
-      profile: 'lukas',
-      domain: 'math',
-      category: 'perimeter_area',
-      topicLabel: 'Perimetras ir plotas',
-      prompt: `Apskaičiuok stačiakampio plotą (ilgis ${w} ${unit}, plotis ${h} ${unit}).`,
-      visualSpec: {
-        type: 'rectangle',
-        widthVal: w,
-        heightVal: h,
-        unit,
-        ask: 'area'
-      },
-      options,
-      correctIndex,
-      explanation: `Stačiakampio plotą randame sudauginę ilgį ir plotį: S = ${w} × ${h} = ${S} ${unit}².`
-    });
-  }
-
-  // missing side given perimeter
-  const { options, correctIndex } = uniqueNumericOptions(
-    h,
-    [h + 1, h - 1, h + 2, P - w, Math.max(1, P - 2 * w)],
-    1,
-    30,
-    (v) => `${v} ${unit}`,
-    rng
-  );
-  return makeTask({
-    id: `lukas:pa:missing:${w}:${h}:${unit}`,
-    templateId: 'lukas:pa:missing',
-    profile: 'lukas',
-    domain: 'math',
-    category: 'perimeter_area',
-    topicLabel: 'Perimetras ir plotas',
-    prompt: `Stačiakampio perimetras yra ${P} ${unit}, o jo ilgis – ${w} ${unit}. Koks yra stačiakampio plotis (?)?`,
-    visualSpec: {
-      type: 'rectangle',
-      widthVal: w,
-      heightVal: h,
-      unit,
-      ask: 'missing_side',
-      perimeterVal: P
-    },
-    options,
-    correctIndex,
-    explanation: `Pusė perimetro yra ${P} : 2 = ${w + h} ${unit}. Atėmę ilgį gauname plotį: ${w + h} - ${w} = ${h} ${unit}.`
-  });
-}
-
-function genLukasFractions(rng) {
-  if (rng() < 0.6) {
-    // Visual pizza or bar fraction (irreducible fractions only)
-    const fracs = [
-      [1, 2], [1, 3], [2, 3], [1, 4], [3, 4],
-      [1, 5], [2, 5], [3, 5], [4, 5],
-      [1, 6], [5, 6], [3, 8], [5, 8], [7, 8]
-    ];
-    const [num, den] = pick(fracs, rng);
-    const shape = rng() < 0.55 ? 'circle' : 'bar';
-    const correctStr = `${num}/${den}`;
-    const unshaded = den - num;
-    const candPool = [
-      `${unshaded}/${den}`,
-      `${num}/${den + 1}`,
-      `${Math.min(den - 1, num + 1)}/${den}`,
-      `${Math.max(1, num - 1)}/${den}`,
-      `${den}/${num}`,
-      `${num}/${Math.max(2, den - 1)}`
-    ].filter((s) => s !== correctStr);
-
-    const { options, correctIndex } = buildShuffledOptions(correctStr, shuffle(candPool, rng), rng);
-
-    return makeTask({
-      id: `lukas:frac:vis:${shape}:${num}_${den}`,
-      templateId: `lukas:frac:vis:${shape}`,
-      profile: 'lukas',
-      domain: 'math',
-      category: 'fractions',
-      topicLabel: 'Trupmenos',
-      prompt: 'Kuri figūros dalis yra nuspalvinta?',
-      visualSpec: {
-        type: 'fraction',
-        shape,
-        numerator: num,
-        denominator: den
-      },
-      options,
-      correctIndex,
-      explanation: `Figūra padalinta į ${den} lygias dalis, iš jų nuspalvintos ${num}. Tai trupmena ${num}/${den}.`
-    });
-  }
-
-  // Fraction of a number: 1/d of N
-  const den = pick([2, 3, 4, 5, 6, 8], rng);
-  const ans = randInt(3, 12, rng);
-  const total = den * ans;
-  const { options, correctIndex } = uniqueNumericOptions(
-    ans,
-    [ans + 1, ans - 1, ans + 2, total - den, ans + den],
-    1,
-    total,
-    null,
-    rng
-  );
-
-  return makeTask({
-    id: `lukas:frac:of:1_${den}:${total}`,
-    templateId: 'lukas:frac:of',
-    profile: 'lukas',
-    domain: 'math',
-    category: 'fractions',
-    topicLabel: 'Trupmenos',
-    prompt: `Kiek yra 1/${den} skaičiaus ${total}?`,
-    options,
-    correctIndex,
-    explanation: `Norėdami rasti 1/${den} dalį, skaičių padaliname iš ${den}: ${total} : ${den} = ${ans}.`
-  });
-}
-
-function genLukasOrderOfOps(rng) {
-  const form = pick(['sub_mul', 'paren_div', 'mul_add', 'paren_mul'], rng);
-  let expr = '';
-  let ans = 0;
-  let distractors = [];
-  let explanation = '';
-  let idKey = '';
-
-  if (form === 'sub_mul') {
-    const b = randInt(3, 9, rng);
-    const c = randInt(3, 9, rng);
-    const prod = b * c;
-    const a = prod + randInt(5, 35, rng);
-    ans = a - prod;
-    expr = `${a} - ${b} × ${c}`;
-    distractors = [ans + b, ans - 2, ans + 4, Math.abs(a - b) + c];
-    explanation = `Pirmiausia dauginame: ${b} × ${c} = ${prod}. Tada atimame: ${a} - ${prod} = ${ans}.`;
-    idKey = `sm:${a}:${b}:${c}`;
-  } else if (form === 'paren_div') {
-    const c = randInt(3, 9, rng);
-    ans = randInt(4, 10, rng);
-    const sum = c * ans;
-    const a = randInt(Math.floor(sum / 3), Math.floor((sum * 2) / 3), rng);
-    const b = sum - a;
-    expr = `(${a} + ${b}) : ${c}`;
-    distractors = [ans + 1, ans - 1, ans + 2, a + Math.floor(b / c)];
-    explanation = `Pirmiausia skaičiuojame skliaustuose: ${a} + ${b} = ${sum}. Tada daliname: ${sum} : ${c} = ${ans}.`;
-    idKey = `pd:${a}:${b}:${c}`;
-  } else if (form === 'mul_add') {
-    const a = randInt(3, 9, rng);
-    const b = randInt(4, 9, rng);
-    const c = randInt(12, 45, rng);
-    const prod = a * b;
-    ans = prod + c;
-    expr = `${a} × ${b} + ${c}`;
-    distractors = [a * (b + 1) + c, ans + 10, ans - 10, ans + 2, ans - 3];
-    explanation = `Pirmiausia dauginame: ${a} × ${b} = ${prod}. Tada pridedame: ${prod} + ${c} = ${ans}.`;
-    idKey = `ma:${a}:${b}:${c}`;
-  } else {
-    const c = randInt(3, 8, rng);
-    const diff = randInt(4, 11, rng);
-    const b = randInt(8, 25, rng);
-    const a = b + diff;
-    ans = diff * c;
-    expr = `(${a} - ${b}) × ${c}`;
-    distractors = [ans + c, ans - c, ans + 2, a - b * 2];
-    explanation = `Pirmiausia skaičiuojame skliaustuose: ${a} - ${b} = ${diff}. Tada dauginame: ${diff} × ${c} = ${ans}.`;
-    idKey = `pm:${a}:${b}:${c}`;
-  }
-
-  const { options, correctIndex } = uniqueNumericOptions(ans, distractors, 1, 200, null, rng);
-  return makeTask({
-    id: `lukas:ops:${idKey}`,
-    templateId: `lukas:ops:${form}`,
-    profile: 'lukas',
-    domain: 'math',
-    category: 'order_of_ops',
-    topicLabel: 'Veiksmų tvarka',
-    prompt: `Apskaičiuok laikydamasis veiksmų tvarkos:\n${expr} = ?`,
-    options,
-    correctIndex,
-    explanation
-  });
-}
-
-function genLukasDivisionRemainder(rng) {
-  const mode = pick(['find_rem', 'divisible_no_rem'], rng);
-
-  if (mode === 'find_rem') {
-    const divisor = randInt(4, 9, rng);
-    const quotient = randInt(3, 9, rng);
-    const rem = randInt(1, divisor - 1, rng);
-    const dividend = divisor * quotient + rem;
-
-    const { options, correctIndex } = uniqueNumericOptions(
-      rem,
-      [rem + 1, rem - 1, 0, divisor - rem, quotient],
-      0,
-      divisor + 2,
-      null,
-      rng
-    );
-
-    return makeTask({
-      id: `lukas:rem:find:${dividend}:${divisor}`,
-      templateId: 'lukas:rem:find',
-      profile: 'lukas',
-      domain: 'math',
-      category: 'division_remainder',
-      topicLabel: 'Dalyba su liekana',
-      prompt: `Kokia liekana gaunama dalijant ${dividend} iš ${divisor}?`,
-      options,
-      correctIndex,
-      explanation: `${divisor} × ${quotient} = ${divisor * quotient}. Atėmę gauname liekaną: ${dividend} - ${divisor * quotient} = ${rem}.`
-    });
-  }
-
-  // divisible without remainder
-  const divisor = randInt(4, 9, rng);
-  const mult = randInt(4, 11, rng);
-  const correct = divisor * mult;
-  const wrongCandidates = [
-    correct + 1,
-    correct - 1,
-    correct + 2,
-    correct - 2,
-    correct + 3,
-    correct - 3
-  ].filter((n) => n > 0 && n % divisor !== 0);
-
-  const { options, correctIndex } = uniqueNumericOptions(correct, shuffle(wrongCandidates, rng), 10, 100, null, rng);
-  return makeTask({
-    id: `lukas:rem:exact:${divisor}:${correct}`,
-    templateId: 'lukas:rem:exact',
-    profile: 'lukas',
-    domain: 'math',
-    category: 'division_remainder',
-    topicLabel: 'Dalyba su liekana',
-    prompt: `Kurį skaičių galima padalinti iš ${divisor} BE liekanos?`,
-    options,
-    correctIndex,
-    explanation: `${correct} : ${divisor} = ${mult} (liekana 0). Kiti skaičiai iš ${divisor} tiksliai nesidalina.`
-  });
-}
-
-function genLukasSequencesEquations(rng) {
-  if (rng() < 0.5) {
-    // Mini equation: a × ? + b = c  or  a × ? - b = c
-    const a = randInt(3, 8, rng);
-    const x = randInt(3, 10, rng);
-    const isAdd = rng() < 0.6;
-    const b = randInt(3, 15, rng);
-    const rhs = isAdd ? a * x + b : a * x - b;
-    const sign = isAdd ? '+' : '-';
-
-    const { options, correctIndex } = uniqueNumericOptions(
-      x,
-      [x + 1, x - 1, x + 2, x - 2],
-      1,
-      15,
-      null,
-      rng
-    );
-
-    const step1 = isAdd ? `${rhs} - ${b} = ${a * x}` : `${rhs} + ${b} = ${a * x}`;
-    return makeTask({
-      id: `lukas:seqeq:eq:${a}:${sign}:${b}:${rhs}`,
-      templateId: 'lukas:seqeq:eq',
-      profile: 'lukas',
-      domain: 'math',
-      category: 'sequences_equations',
-      topicLabel: 'Sekos ir lygtys',
-      prompt: `Rask nežinomą skaičių (?):\n${a} × ? ${sign} ${b} = ${rhs}`,
-      options,
-      correctIndex,
-      explanation: `Pirma randame ${a} × ?: ${step1}. Tada daliname: ${a * x} : ${a} = ${x}.`
-    });
-  }
-
-  // Growing step sequence: e.g., 3, 6, 10, 15, ? (+3, +4, +5, +6)
-  const start = randInt(1, 8, rng);
-  const step0 = randInt(2, 5, rng);
-  const n1 = start;
-  const n2 = n1 + step0;
-  const n3 = n2 + (step0 + 1);
-  const n4 = n3 + (step0 + 2);
-  const ans = n4 + (step0 + 3);
-
-  const { options, correctIndex } = uniqueNumericOptions(
-    ans,
-    [n4 + (step0 + 2), ans + 1, ans - 1, ans + 2, ans + 3],
-    5,
-    80,
-    null,
-    rng
-  );
-
-  return makeTask({
-    id: `lukas:seqeq:grow:${start}:${step0}`,
-    templateId: 'lukas:seqeq:grow',
-    profile: 'lukas',
-    domain: 'math',
-    category: 'sequences_equations',
-    topicLabel: 'Sekos ir lygtys',
-    prompt: `Atrask dėsningumą ir pratęsk seką:\n${n1}, ${n2}, ${n3}, ${n4}, ?`,
-    options,
-    correctIndex,
-    explanation: `Žingsnis kiekvieną kartą padidėja vienetu: +${step0}, +${step0 + 1}, +${step0 + 2}, todėl kitas žingsnis yra +${step0 + 3}. ${n4} + ${step0 + 3} = ${ans}.`
-  });
-}
-
-function genLukasWordProblem2Step(rng) {
-  const templates = [
-    () => {
-      const count = randInt(3, 6, rng);
-      const price = randInt(4, 9, rng);
-      const cost = count * price;
-      const paid = Math.ceil((cost + 4) / 10) * 10;
-      const ans = paid - cost;
-      return {
-        key: `tickets:${count}:${price}:${paid}`,
-        prompt: `${count} bilietai į kiną kainuoja po ${price} €. Kiek liks grąžos sumokėjus ${paid} €?`,
-        ans,
-        unit: ' €',
-        explanation: `1) Bilietai kainuoja ${count} × ${price} = ${cost} €. 2) Grąža: ${paid} - ${cost} = ${ans} €.`
-      };
-    },
-    () => {
-      const first = randInt(6, 15, rng);
-      const mult = randInt(2, 4, rng);
-      const second = first * mult;
-      const ans = first + second;
-      return {
-        key: `pages:${first}:${mult}`,
-        prompt: `Lukas pirmą dieną perskaitė ${first} puslapius, o antrą dieną – ${mult} kartus daugiau. Kiek puslapių jis perskaitė per abi dienas?`,
-        ans,
-        unit: '',
-        explanation: `1) Antrą dieną perskaitė ${first} × ${mult} = ${second} psl. 2) Per abi dienas: ${first} + ${second} = ${ans} psl.`
-      };
-    },
-    () => {
-      const boxes = randInt(3, 7, rng);
-      const perBox = randInt(6, 9, rng);
-      const extra = randInt(8, 25, rng);
-      const ans = boxes * perBox + extra;
-      return {
-        key: `boxes:${boxes}:${perBox}:${extra}`,
-        prompt: `Mokiniai surinko ${boxes} dėžutes po ${perBox} giles ir dar rado ${extra} gilių. Kiek gilių jie surinko iš viso?`,
-        ans,
-        unit: '',
-        explanation: `1) Dėžutėse buvo ${boxes} × ${perBox} = ${boxes * perBox} gilių. 2) Iš viso: ${boxes * perBox} + ${extra} = ${ans}.`
-      };
-    },
-    () => {
-      const perTeam = randInt(4, 8, rng);
-      const teams = randInt(3, 6, rng);
-      const total = perTeam * teams;
-      const absent = randInt(3, 9, rng);
-      const ans = total - absent;
-      return {
-        key: `players:${teams}:${perTeam}:${absent}`,
-        prompt: `Į turnyrą užsiregistravo ${teams} komandos po ${perTeam} žaidėjus, tačiau ${absent} žaidėjai negalėjo atvykti. Kiek žaidėjų dalyvavo turnyre?`,
-        ans,
-        unit: '',
-        explanation: `1) Iš viso užsiregistravo ${teams} × ${perTeam} = ${total} žaidėjų. 2) Dalyvavo: ${total} - ${absent} = ${ans}.`
-      };
-    }
-  ];
-
-  const data = pick(templates, rng)();
-  const { options, correctIndex } = uniqueNumericOptions(
-    data.ans,
-    [data.ans + 2, data.ans - 2, data.ans + 5, data.ans - 3, data.ans + 1],
-    1,
-    250,
-    (v) => `${v}${data.unit}`,
-    rng
-  );
-
-  return makeTask({
-    id: `lukas:word2:${data.key}`,
-    templateId: `lukas:word2:${data.key.split(':')[0]}`,
-    profile: 'lukas',
-    domain: 'math',
-    category: 'word_problem_2step',
-    topicLabel: 'Dviejų veiksmų uždavinys',
-    prompt: data.prompt,
-    options,
-    correctIndex,
-    explanation: data.explanation
-  });
-}
-
-function genLukasCompass(rng) {
-  const dirs = [
-    { code: 'Š', name: 'Šiaurę', nom: 'Šiaurė (Š)' },
-    { code: 'R', name: 'Rytus', nom: 'Rytai (R)' },
-    { code: 'P', name: 'Pietus', nom: 'Pietūs (P)' },
-    { code: 'V', name: 'Vakarus', nom: 'Vakarai (V)' }
-  ];
-  const startIdx = randInt(0, 3, rng);
-  const turn = pick(
-    [
-      { delta: 1, label: '90° pagal laikrodžio rodyklę (į dešinę)' },
-      { delta: 3, label: '90° prieš laikrodžio rodyklę (į kairę)' },
-      { delta: 2, label: '180° (apsisukęs atgal)' }
-    ],
-    rng
-  );
-  const endIdx = (startIdx + turn.delta) % 4;
-  const startDir = dirs[startIdx];
-  const endDir = dirs[endIdx];
-  const distractors = dirs.filter((_, i) => i !== endIdx).map((d) => d.nom);
-  const { options, correctIndex } = buildShuffledOptions(endDir.nom, distractors, rng);
-
-  return makeTask({
-    id: `lukas:compass:${startDir.code}:${turn.delta}`,
-    templateId: `lukas:compass:${turn.delta}`,
-    profile: 'lukas',
-    domain: 'math',
-    category: 'compass',
-    topicLabel: 'Kompasas ir kryptys',
-    prompt: `Stovi atsisukęs į ${startDir.name} (${startDir.code}). Į kurią pasaulio kryptį žiūrėsi pasisukęs ${turn.label}?`,
-    visualSpec: {
-      type: 'compass',
-      startDir: startDir.code
-    },
-    options,
-    correctIndex,
-    explanation: `Pasaulio kryptys pagal laikrodžio rodyklę eina: Š → R → P → V. Nuo ${startDir.code} pasisukus ${turn.label}, atsisukame į ${endDir.nom}.`
-  });
-}
-
-// ==================== 3 KLASĖ (LUKAS) – BENDRALOGINIAI / PASAULIO PAŽINIMAS (4 KATEGORIJOS) ====================
-
-const LUKAS_ANALOGIES = [
-  { id: 'book_bike', prompt: 'Užbaik analogiją:\nKnyga : skaityti = dviratis : ?', correct: 'važiuoti', distractors: ['miegoti', 'valgyti', 'dainuoti'], exp: 'Knyga skirta skaityti, o dviratis – važiuoti.' },
-  { id: 'fish_bird', prompt: 'Užbaik analogiją:\nŽuvis : vanduo = paukštis : ?', correct: 'oras', distractors: ['smėlis', 'akmuo', 'ledas'], exp: 'Žuvys gyvena vandenyje, o paukščiai skraido ore.' },
-  { id: 'winter_summer', prompt: 'Užbaik analogiją:\nŽiema : šalta = vasara : ?', correct: 'šilta', distractors: ['tamsu', 'slidu', 'snieguota'], exp: 'Žiemai būdingas šaltis, o vasarai – šiluma.' },
-  { id: 'eye_ear', prompt: 'Užbaik analogiją:\nAkys : matyti = ausys : ?', correct: 'girdėti', distractors: ['uosti', 'bėgti', 'kalbėti'], exp: 'Akimis mes matome, o ausimis girdime.' },
-  { id: 'doctor_teacher', prompt: 'Užbaik analogiją:\nGydytojas : ligoninė = mokytojas : ?', correct: 'mokykla', distractors: ['parduotuvė', 'oro uostas', 'gaisrinė'], exp: 'Gydytojas dirba ligoninėje, o mokytojas – mokykloje.' },
-  { id: 'glove_sock', prompt: 'Užbaik analogiją:\nPirštinė : ranka = kojinė : ?', correct: 'koja', distractors: ['galva', 'kaklas', 'ausis'], exp: 'Pirštinė maunama ant rankos, o kojinė – ant kojos.' },
-  { id: 'day_night', prompt: 'Užbaik analogiją:\nDiena : Saulė = naktis : ?', correct: 'Mėnulis', distractors: ['vaivorykštė', 'lietus', 'vėjas'], exp: 'Dieną danguje šviečia Saulė, o naktį – Mėnulis ir žvaigždės.' },
-  { id: 'pen_brush', prompt: 'Užbaik analogiją:\nRašiklis : rašyti = teptukas : ?', correct: 'tapyti', distractors: ['kirpti', 'klijuoti', 'matuoti'], exp: 'Rašikliu rašome, o teptuku tapome (piešiame dažais).' },
-  { id: 'truth_boxes', prompt: 'Ant dviejų dėžučių parašyta: A – „Lobis čia“, B – „Abi dėžutės meluoja“. Žinoma, kad TIK vienas užrašas teisingas. Kur lobis?', correct: 'Dėžutėje A', distractors: ['Dėžutėje B', 'Abiejose dėžutėse', 'Nė vienoje'], exp: 'Jei B būtų teisingas, tada ir B meluotų (prieštaravimas). Vadinasi, teisingas užrašas A – lobis yra dėžutėje A.' },
-  { id: 'siblings_riddle', prompt: 'Šeimoje yra 3 broliai ir kiekvienas iš jų turi po 1 sesę. Kiek iš viso vaikų yra šioje šeimoje?', correct: '4 vaikai', distractors: ['6 vaikai', '3 vaikai', '5 vaikai'], exp: 'Visi 3 broliai turi tą pačią 1 bendrą sesę, todėl 3 + 1 = 4 vaikai.' }
-];
-
-function genLukasDeductionAnalogies(rng) {
-  if (rng() < 0.45) {
-    // Dynamic 4-runner ordering puzzle
-    const names = shuffle(['Lukas', 'Mantas', 'Dominykas', 'Nojus', 'Jokūbas', 'Adomas', 'Rokas'], rng).slice(0, 4);
-    const askPlace = pick([1, 2, 3, 4], rng);
-    const placeWords = { 1: 'pirmas', 2: 'antras', 3: 'trečias', 4: 'ketvirtas' };
-    const correct = names[askPlace - 1];
-    const distractors = names.filter((n) => n !== correct);
-    const { options, correctIndex } = buildShuffledOptions(correct, distractors, rng);
-
-    return makeTask({
-      id: `lukas:deduct:race:${names.join('_')}:${askPlace}`,
-      templateId: 'lukas:deduct:race',
-      profile: 'lukas',
-      domain: 'general',
-      category: 'deduction_analogies',
-      topicLabel: 'Logika ir analogijos',
-      prompt: `Bėgime dalyvavo 4 berniukai: ${names[0]} atbėgo pirmiau už ${names[1]}ą, ${names[1]} – pirmiau už ${names[2]}ą, o ${names[3]} atbėgo paskutinis. Kas finišavo ${placeWords[askPlace]}?`
-        .replace('Lukasą', 'Luką')
-        .replace('Mantasą', 'Mantą')
-        .replace('Dominykasą', 'Dominyką')
-        .replace('Nojusą', 'Nojų')
-        .replace('Jokūbasą', 'Jokūbą')
-        .replace('Adomasą', 'Adomą')
-        .replace('Rokasą', 'Roką'),
-      options,
-      correctIndex,
-      explanation: `Finišo eilė: 1. ${names[0]}, 2. ${names[1]}, 3. ${names[2]}, 4. ${names[3]}. Todėl ${placeWords[askPlace]} yra ${correct}.`
-    });
-  }
-
-  return genFromStaticBank('lukas', 'deduction_analogies', 'Logika ir analogijos', LUKAS_ANALOGIES, rng);
-}
-
-const LUKAS_GEOGRAPHY_NATURE_BANK = [
-  { id: 'river_nemunas', prompt: 'Kokia yra ilgiausia Lietuvos upė?', correct: 'Nemunas', distractors: ['Neris', 'Venta', 'Šešupė'], exp: 'Nemunas yra didžiausia ir ilgiausia Lietuvos upė.' },
-  { id: 'capital_vilnius', prompt: 'Koks miestas yra Lietuvos sostinė?', correct: 'Vilnius', distractors: ['Kaunas', 'Klaipėda', 'Šiauliai'], exp: 'Lietuvos sostinė yra Vilnius.' },
-  { id: 'sea_baltic', prompt: 'Prie kurios jūros yra įsikūrusi Lietuva?', correct: 'Baltijos jūros', distractors: ['Juodosios jūros', 'Viduržemio jūros', 'Šiaurės jūros'], exp: 'Lietuvos vakarinius krantus skalauja Baltijos jūra.' },
-  { id: 'port_klaipeda', prompt: 'Kuris Lietuvos miestas yra didžiausias mūsų jūrų uostas?', correct: 'Klaipėda', distractors: ['Panevėžys', 'Alytus', 'Marijampolė'], exp: 'Klaipėda yra pagrindinis Lietuvos jūrų uostamiestis.' },
-  { id: 'continent_europe', prompt: 'Kuriame žemyne yra Lietuva?', correct: 'Europoje', distractors: ['Azijoje', 'Afrikoje', 'Australijoje'], exp: 'Lietuva yra Europos žemyno šiaurės rytuose.' },
-  { id: 'largest_continent', prompt: 'Kuris žemynas yra didžiausias Žemėje?', correct: 'Azija', distractors: ['Europa', 'Australija', 'Antarktida'], exp: 'Azija yra didžiausias žemynas tiek pagal plotą, tiek pagal gyventojų skaičių.' },
-  { id: 'planet_closest', prompt: 'Kuri Saulės sistemos planeta yra arčiausiai Saulės?', correct: 'Merkurijus', distractors: ['Marsas', 'Žemė', 'Jupiteris'], exp: 'Planetų eilė nuo Saulės: Merkurijus, Venera, Žemė, Marsas...' },
-  { id: 'planet_largest', prompt: 'Kuri Saulės sistemos planeta yra didžiausia?', correct: 'Jupiteris', distractors: ['Žemė', 'Marsas', 'Venera'], exp: 'Jupiteris yra didžiausia Saulės sistemos planeta (dujų milžinė).' },
-  { id: 'planet_red', prompt: 'Kuri planeta dėl savo rausvo paviršiaus vadinama „Raudonąja planeta“?', correct: 'Marsas', distractors: ['Saturnas', 'Neptūnas', 'Merkurijus'], exp: 'Marsas vadinamas Raudonąja planeta dėl geležies oksido jo paviršiuje.' },
-  { id: 'planet_rings', prompt: 'Kuri planeta garsėja ryškiais ledo ir uolienų žiedais aplink save?', correct: 'Saturnas', distractors: ['Venera', 'Marsas', 'Žemė'], exp: 'Saturnas turi įspūdingiausius ir ryškiausius žiedus Saulės sistemoje.' },
-  { id: 'earth_3rd', prompt: 'Kelinta planeta nuo Saulės yra mūsų Žemė?', correct: 'Trečia', distractors: ['Antra', 'Ketvirta', 'Penkta'], exp: 'Žemė yra trečioji planeta nuo Saulės (po Merkurijaus ir Veneros).' },
-  { id: 'water_cycle_evap', prompt: 'Kaip vadinamas procesas, kai Saulės sušildytas vanduo iš ežerų ir jūrų kyla į viršų kaip garai?', correct: 'Garavimas', distractors: ['Šalimas', 'Tirpimas', 'Nusėdimas'], exp: 'Vandens pavirtimas garais veikiant šilumai vadinamas garavimu.' },
-  { id: 'photosynthesis', prompt: 'Kokias dujas, būtinas mums kvėpuoti, žali augalai gamina vykstant fotosintezei?', correct: 'Deguonį', distractors: ['Azotą', 'Helį', 'Garus'], exp: 'Augalai saulės šviesoje sugeria anglies dioksidą ir išskiria deguonį.' },
-  { id: 'neris_vilnius', prompt: 'Kuri didelė upė teka per Vilnių ir įteka į Nemuną Kaune?', correct: 'Neris', distractors: ['Nevėžis', 'Dubysa', 'Minija'], exp: 'Per Vilnių teka Neris, o Kaune ji susilieja su Nemunu.' },
-  { id: 'antarctica', prompt: 'Kuris žemynas yra šalčiausias ir beveik visas padengtas ledu?', correct: 'Antarktida', distractors: ['Afrika', 'Pietų Amerika', 'Europa'], exp: 'Antarktida yra šalčiausias Žemės žemynas prie Pietų ašigalio.' }
-];
-
-const LUKAS_MUSIC_ENGLISH_BANK = [
-  { id: 'mus_scale_mi', prompt: 'Kuri nata muzikinėje gamoje eina iškart po natos MI? (do, re, mi, ...)', correct: 'fa', distractors: ['sol', 'la', 're'], exp: 'Natų eilė: do, re, mi, fa, sol, la, si. Po mi eina fa.' },
-  { id: 'mus_scale_sol', prompt: 'Kuri nata muzikinėje gamoje eina iškart po natos SOL?', correct: 'la', distractors: ['fa', 'si', 'do'], exp: 'Natų eilė: do, re, mi, fa, sol, la, si. Po sol eina la.' },
-  { id: 'mus_clef', prompt: 'Kaip vadinamas ženklas, rašomas penklinės pradžioje aukštesniems garsams žymėti?', correct: 'Smuiko raktas', distractors: ['Būgno ženklas', 'Pauzės ženklas', 'Takto brūkšnys'], exp: 'Penklinės pradžioje dažniausiai rašomas smuiko (sol) raktas.' },
-  { id: 'mus_strings', prompt: 'Kuris instrumentas priklauso STYGINIŲ instrumentų šeimai?', correct: 'Smuikas', distractors: ['Trimitas', 'Fleita', 'Būgnas'], exp: 'Smuikas (taip pat gitara, violončelė, arfa) yra styginis instrumentas.' },
-  { id: 'mus_wind', prompt: 'Kuris instrumentas priklauso PUČIAMŲJŲ instrumentų šeimai?', correct: 'Fleita', distractors: ['Gitara', 'Smuikas', 'Kanklės'], exp: 'Fleita grojama pučiant orą, todėl ji yra pučiamasis instrumentas.' },
-  { id: 'mus_tempo', prompt: 'Ką muzikoje reiškia žodis „TEMPAS“?', correct: 'Muzikos atlikimo greitį', distractors: ['Instrumento spalvą', 'Dainos žodžius', 'Salės dydį'], exp: 'Tempas parodo, kaip greitai ar lėtai atliekamas muzikos kūrinys.' },
-  { id: 'eng3_wednesday', prompt: 'Kuri savaitės diena anglų kalboje yra „WEDNESDAY“?', correct: 'Trečiadienis', distractors: ['Antradienis', 'Ketvirtadienis', 'Penktadienis'], exp: 'Monday (I), Tuesday (II), Wednesday (III – trečiadienis).' },
-  { id: 'eng3_thursday', prompt: 'Kuri savaitės diena anglų kalboje yra „THURSDAY“?', correct: 'Ketvirtadienis', distractors: ['Antradienis', 'Trečiadienis', 'Šeštadienis'], exp: 'Thursday lietuviškai reiškia ketvirtadienį.' },
-  { id: 'eng3_swim', prompt: 'Ką lietuviškai reiškia angliškas veiksmažodis „TO SWIM“?', correct: 'Plaukti', distractors: ['Bėgti', 'Šokinėti', 'Miegoti'], exp: '„To swim“ reiškia plaukti (pvz., I can swim – Aš moku plaukti).' },
-  { id: 'eng3_write', prompt: 'Ką lietuviškai reiškia angliškas veiksmažodis „TO WRITE“?', correct: 'Rašyti', distractors: ['Skaityti', 'Piešti', 'Valgyti'], exp: '„To write“ reiškia rašyti, o „to read“ – skaityti.' },
-  { id: 'eng3_how_old', prompt: 'Ką reiškia klausimas „How old are you?“?', correct: 'Kiek tau metų?', distractors: ['Koks tavo vardas?', 'Kur tu gyveni?', 'Kiek dabar valandų?'], exp: '„How old are you?“ klausiame norėdami sužinoti amžių.' },
-  { id: 'eng3_what_time', prompt: 'Ką reiškia klausimas „What time is it?“?', correct: 'Kiek dabar valandų?', distractors: ['Koks šiandien oras?', 'Kur yra mokykla?', 'Ką tu mėgsti?'], exp: '„What time is it?“ reiškia „Kiek dabar valandų?“.' },
-  { id: 'eng3_she_likes', prompt: 'Kaip lietuviškai išversti sakinį „She likes apples“?', correct: 'Jai patinka obuoliai', distractors: ['Jis valgo bananus', 'Ji turi šunį', 'Mes perkame obuolius'], exp: 'She (ji) likes (mėgsta / jai patinka) apples (obuoliai).' },
-  { id: 'eng3_sunday', prompt: 'Kuri savaitės diena anglų kalboje yra „SUNDAY“?', correct: 'Sekmadienis', distractors: ['Šeštadienis', 'Pirmadienis', 'Penktadienis'], exp: 'Saturday – šeštadienis, Sunday – sekmadienis.' }
-];
-
-const LUKAS_DIGITAL_SAFETY_BANK = [
-  { id: 'pass_share', prompt: 'Kodėl negalima pasakoti savo slaptažodžio net draugams ar nepažįstamiems internete?', correct: 'Kad niekas negalėtų perimti tavo paskyros', distractors: ['Kad slaptažodis nesugestų', 'Kad internetas nesulėtėtų', 'Kad ekranas neišsijungtų'], exp: 'Slaptažodis yra kaip raktas nuo namų – jį turi žinoti tik tu ir tavo tėvai.' },
-  { id: 'phishing_prize', prompt: 'Gavai žinutę iš nepažįstamo žmogaus: „Laimėjai naują telefoną! Spausk šią nuorodą ir įvesk tėvų kortelės duomenis“. Ką darysi?', correct: 'Nespausiu nuorodos ir parodysiu tėvams', distractors: ['Iškart paspausiu nuorodą', 'Persiųsiu visiems draugams', 'Įvesiu savo adresą'], exp: 'Tai sukčių (phishing) žinutė. Įtartinų nuorodų spausti negalima!' },
-  { id: 'strong_pass', prompt: 'Kuris iš šių slaptažodžių yra SAUGIAUSIAS?', correct: 'ZaliasDrakonas47!', distractors: ['123456', 'lukas', 'slaptazodis'], exp: 'Saugus slaptažodis yra ilgesnis, turi didžiąsias ir mažąsias raides, skaičius ir simbolius.' },
-  { id: 'personal_info', prompt: 'Kokios informacijos NEGALIMA viešai skelbti internete?', correct: 'Savo namų adreso ir telefono numerio', distractors: ['Mėgstamiausios spalvos', 'Mėgstamiausio žaidimo pavadinimo', 'Kokius gyvūnus mėgsti'], exp: 'Namų adresas, mokyklos vieta ir telefono numeris yra asmeniniai duomenys, kuriuos reikia saugoti.' },
-  { id: 'download_app', prompt: 'Prieš atsisiųsdamas naują žaidimą ar programėlę į planšetę, ką turėtum padaryti?', correct: 'Pasitarti su tėvais', distractors: ['Išjungti antivirusinę programą', 'Atsisiųsti iš bet kokio puslapio', 'Įvesti bet kokius slaptažodžius'], exp: 'Nežinomose programėlėse gali būti virusų arba mokamų pirkinių, todėl būtina pasitarti su tėvais.' },
-  { id: 'cyberbully', prompt: 'Jei internetiniame žaidime kažkas rašo piktas, įžeidžiančias žinutes, ką geriausia padaryti?', correct: 'Užblokuoti tą žaidėją ir pasakyti tėvams', distractors: ['Rašyti piktas žinutes atgal', 'Susitikti su juo kieme', 'Pasakyti savo slaptažodį'], exp: 'Geriausia nereaguoti į patyčias, užblokuoti pažeidėją ir pranešti suaugusiesiems.' },
-  { id: 'eye_break', prompt: 'Kodėl žaidžiant ar dirbant prie ekrano svarbu daryti pertraukas?', correct: 'Kad pailsėtų akys ir nugara', distractors: ['Kad klaviatūra neatšaltų', 'Kad pelytė neužmigtų', 'Kad ekranas taptų didesnis'], exp: 'Pertraukos padeda apsaugoti regėjimą, laikyseną ir išlaikyti gerą nuotaiką.' },
-  { id: 'healthy_sleep', prompt: 'Kiek maždaug valandų per parą rekomenduojama miegoti 9–10 metų vaikui?', correct: '9–11 valandų', distractors: ['3–4 valandas', '5 valandas', '16 valandų'], exp: 'Kokybiškas 9–11 valandų miegas padeda smegenims pailsėti ir geriau mokytis.' },
-  { id: 'healthy_drink', prompt: 'Koks gėrimas geriausiai malšina troškulį sportuojant ar karštą dieną?', correct: 'Paprastas vanduo', distractors: ['Saldus limonadas', 'Energinis gėrimas', 'Kava'], exp: 'Paprastas vanduo geriausiai atstato skysčius organizme ir neturi pridėtinio cukraus.' },
-  { id: 'fake_news', prompt: 'Perskaitei internete keistą naujieną, kad rytoj į Žemę atskris skraidantys drambliai. Ką verta padaryti?', correct: 'Patikrinti patikimuose šaltiniuose ir kritiškai pagalvoti', distractors: ['Iškart visiems patikėti ir pasidalinti', 'Išsigąsti', 'Išjungti šviesas namuose'], exp: 'Internete ne viskas yra tiesa – svarbu tikrinti informaciją patikimuose šaltiniuose.' }
-];
-
-// ==================== GENERATORIŲ REGISTRAI ====================
-
-const GENERATORS = {
-  linas: {
-    clock: genLinasClock,
-    money: genLinasMoney,
-    inequality: genLinasInequality,
-    missing: genLinasMissing,
-    sequence: genLinasSequence,
-    geometry: genLinasGeometry,
-    double_half_scale: genLinasDoubleHalfScale,
-    word_problem: genLinasWordProblem,
-    calendar: genLinasCalendar,
-    verbal_logic: genLinasVerbalLogic,
-    nature: (rng) => genFromStaticBank('linas', 'nature', 'Gamta ir aplinka', LINAS_NATURE_BANK, rng),
-    safety: (rng) => genFromStaticBank('linas', 'safety', 'Saugumas ir kasdienybė', LINAS_SAFETY_BANK, rng),
-    music_english: (rng) =>
-      genFromStaticBank('linas', 'music_english', 'Muzika ir anglų k.', LINAS_MUSIC_ENGLISH_BANK, rng)
-  },
-  lukas: {
-    clock_time: genLukasClockTime,
-    units: genLukasUnits,
-    perimeter_area: genLukasPerimeterArea,
-    fractions: genLukasFractions,
-    order_of_ops: genLukasOrderOfOps,
-    division_remainder: genLukasDivisionRemainder,
-    sequences_equations: genLukasSequencesEquations,
-    word_problem_2step: genLukasWordProblem2Step,
-    compass: genLukasCompass,
-    deduction_analogies: genLukasDeductionAnalogies,
-    geography_nature: (rng) =>
-      genFromStaticBank('lukas', 'geography_nature', 'Lietuva, geografija ir gamta', LUKAS_GEOGRAPHY_NATURE_BANK, rng),
-    music_english_3: (rng) =>
-      genFromStaticBank('lukas', 'music_english_3', 'Muzika ir anglų k.', LUKAS_MUSIC_ENGLISH_BANK, rng),
-    digital_safety: (rng) =>
-      genFromStaticBank('lukas', 'digital_safety', 'Skaitmeninis saugumas ir sveikata', LUKAS_DIGITAL_SAFETY_BANK, rng)
-  }
-};
-
-// ==================== PAGRINDINIS GENERATORIUS ====================
-
-function extractRecentCategories(recentList) {
-  const cats = [];
-  for (let i = Math.max(0, recentList.length - 2); i < recentList.length; i += 1) {
-    const id = String(recentList[i] || '');
-    const parts = id.split(':');
-    if (parts.length >= 2) cats.push(parts[1]);
-  }
-  return cats;
+  return weights[0][0];
 }
 
 export function generateTask(profileOrGrade = 'linas', options = {}) {
-  const profile = normalizeProfile(profileOrGrade);
+  const grade = resolveGrade(profileOrGrade);
+  const profile = normalizeProfileId(profileOrGrade);
   const rng = typeof options.rng === 'function' ? options.rng : Math.random;
-  const recentArray = Array.isArray(options.recentIds)
-    ? options.recentIds.slice(-25)
+  const hist = HISTORY_BY_GRADE[grade];
+
+  const callerRecent = Array.isArray(options.recentIds)
+    ? options.recentIds.slice(-30)
     : options.recentIds instanceof Set
-      ? [...options.recentIds].slice(-25)
+      ? [...options.recentIds].slice(-30)
       : [];
-  const recentSet = new Set(recentArray);
-  const recentCats = extractRecentCategories(recentArray);
+  const recentIdSet = new Set([...hist.ids, ...callerRecent]);
 
-  const profileCats = CATEGORIES[profile];
-  const mathCats = profileCats.filter((c) => c.domain === 'math').map((c) => c.id);
-  const generalCats = profileCats.filter((c) => c.domain === 'general').map((c) => c.id);
-  const genMap = GENERATORS[profile];
+  const templates = GRADE_TEMPLATES[grade] || GRADE_TEMPLATES[1];
+  const legacyRule = options.category ? LEGACY_CATEGORY_MAP[options.category] : null;
+  const forcedSubject = options.subject || legacyRule?.subject || null;
+  const forcedInputType = options.inputType || legacyRule?.inputType || null;
+  const forcedDomain = options.domain === 'math' || options.domain === 'general' ? options.domain : null;
 
-  let fallbackTask = null;
+  const blockedType =
+    !forcedInputType && hist.types.length >= 2 && hist.types[0] === hist.types[1]
+      ? hist.types[1]
+      : null;
+  const blockedSubject =
+    !forcedSubject && hist.subjects.length >= 2 && hist.subjects[0] === hist.subjects[1]
+      ? hist.subjects[1]
+      : null;
 
-  for (let attempt = 0; attempt < 36; attempt += 1) {
-    let chosenCat = options.category && genMap[options.category] ? options.category : null;
+  let fallback = null;
 
-    if (!chosenCat) {
-      let domain = options.domain;
-      if (domain !== 'math' && domain !== 'general') {
-        domain = rng() < PROFILES[profile].mathRatio ? 'math' : 'general';
-      }
-      const pool = domain === 'math' ? mathCats : generalCats;
-      const nonRecentPool =
-        attempt < 18 ? pool.filter((c) => !recentCats.includes(c)) : pool;
-      chosenCat = pick(nonRecentPool.length > 0 ? nonRecentPool : pool, rng);
+  for (let attempt = 0; attempt < 48; attempt += 1) {
+    let pool = templates;
+
+    if (legacyRule?.filter) {
+      const matched = pool.filter(legacyRule.filter);
+      if (matched.length) pool = matched;
+    }
+    if (forcedSubject) {
+      const subPool = pool.filter((t) => t.subject === forcedSubject);
+      if (subPool.length) pool = subPool;
+    } else if (forcedDomain) {
+      const domPool = pool.filter((t) => SUBJECTS[t.subject]?.domain === forcedDomain);
+      if (domPool.length) pool = domPool;
+    }
+    if (forcedInputType) {
+      const typePool = pool.filter((t) => t.inputType === forcedInputType);
+      if (typePool.length) pool = typePool;
     }
 
-    const task = genMap[chosenCat](rng);
-    if (!validateTask(task)) continue;
+    // Stiliaus ir temos nesikartojimas (ne daugiau 2 iš eilės)
+    if (attempt < 30 && !forcedSubject && !forcedInputType) {
+      const targetSub = pickSubjectWeighted(rng, blockedSubject);
+      const subMatched = pool.filter(
+        (t) =>
+          t.subject === targetSub &&
+          t.inputType !== blockedType &&
+          !hist.templates.slice(-2).includes(t.id)
+      );
+      if (subMatched.length) {
+        pool = subMatched;
+      } else {
+        const relaxed = pool.filter(
+          (t) => t.subject !== blockedSubject && t.inputType !== blockedType
+        );
+        if (relaxed.length) pool = relaxed;
+      }
+    }
 
-    fallbackTask = task;
+    const chosenTpl = pick(pool, rng);
+    const rawTask = chosenTpl.fn(rng);
+    if (!rawTask) continue;
 
-    if (!recentSet.has(task.id)) {
+    // Užtikriname, kad uždavinys atitiktų pakviestą profilį/klasę
+    const task = {
+      ...rawTask,
+      profile,
+      grade,
+      domain: rawTask.domain || SUBJECTS[rawTask.subject]?.domain || 'math',
+      correctValue: rawTask.correctValue ?? String(rawTask.options[rawTask.correctIndex]),
+      acceptedValues:
+        Array.isArray(rawTask.acceptedValues) && rawTask.acceptedValues.length
+          ? rawTask.acceptedValues
+          : buildAcceptedValues(rawTask.options[rawTask.correctIndex])
+    };
+
+    if (!validateGeneratedTask(task)) continue;
+
+    if (
+      attempt < 24 &&
+      ((blockedType && task.inputType === blockedType) ||
+        (blockedSubject && task.subject === blockedSubject))
+    ) {
+      if (!fallback) fallback = task;
+      continue;
+    }
+
+    fallback = task;
+    if (!recentIdSet.has(task.id) || attempt >= 32) {
+      recordHistory(grade, task);
       return task;
     }
   }
 
-  return fallbackTask;
+  if (fallback) {
+    recordHistory(grade, fallback);
+    return fallback;
+  }
+  const emergency = genG1AddSubNumber(rng);
+  recordHistory(grade, emergency);
+  return emergency;
 }
 
 export function generateTaskBatch(profileOrGrade = 'linas', count = 10, options = {}) {
@@ -2023,13 +2048,13 @@ export function generateTaskBatch(profileOrGrade = 'linas', count = 10, options 
     if (task) {
       tasks.push(task);
       recentIds.push(task.id);
-      if (recentIds.length > 25) recentIds.shift();
+      if (recentIds.length > 30) recentIds.shift();
     }
   }
   return tasks;
 }
 
-// ==================== VIZUALINIS PIEŠIMAS (SVG) ====================
+// ==================== AUKŠTO KONTRASTO SVG VIZUALIZACIJOS (TAMSIAJAM FONUI IR KORTELĖMS) ====================
 
 function escapeXml(str) {
   return String(str)
@@ -2039,12 +2064,29 @@ function escapeXml(str) {
     .replace(/"/g, '&quot;');
 }
 
+const SVG_CARD_BG = `
+  <defs>
+    <linearGradient id="bosasDarkCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="bosasCyanGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="bosasAmberGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+`;
+
 function renderClockSVG(spec) {
   const cx = 110;
   const cy = 110;
-  const r = 88;
-  const hours = Number(spec.hours) || 12;
-  const minutes = Number(spec.minutes) || 0;
+  const r = 86;
+  const hours = Number(spec.hours ?? spec.hour) || 12;
+  const minutes = Number(spec.minutes ?? spec.minute) || 0;
 
   let ticks = '';
   for (let i = 0; i < 60; i += 1) {
@@ -2056,7 +2098,7 @@ function renderClockSVG(spec) {
     const y1 = (cy + Math.sin(angle) * r1).toFixed(1);
     const x2 = (cx + Math.cos(angle) * r2).toFixed(1);
     const y2 = (cy + Math.sin(angle) * r2).toFixed(1);
-    ticks += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isHour ? '#1e293b' : '#94a3b8'}" stroke-width="${isHour ? 3 : 1.4}" stroke-linecap="round"/>`;
+    ticks += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isHour ? '#f8fafc' : '#64748b'}" stroke-width="${isHour ? 3 : 1.4}" stroke-linecap="round"/>`;
   }
 
   let nums = '';
@@ -2064,79 +2106,79 @@ function renderClockSVG(spec) {
     const angle = (h * 30 - 90) * (Math.PI / 180);
     const nx = (cx + Math.cos(angle) * (r - 26)).toFixed(1);
     const ny = (cy + Math.sin(angle) * (r - 26) + 6).toFixed(1);
-    nums += `<text x="${nx}" y="${ny}" text-anchor="middle" font-size="17" font-weight="800" fill="#0f172a" font-family="system-ui, -apple-system, sans-serif">${h}</text>`;
+    nums += `<text x="${nx}" y="${ny}" text-anchor="middle" font-size="16" font-weight="800" fill="#e2e8f0" font-family="Outfit, system-ui, sans-serif">${h}</text>`;
   }
 
   const hourAngle = (((hours % 12) + minutes / 60) * 30 - 90) * (Math.PI / 180);
   const minAngle = (minutes * 6 - 90) * (Math.PI / 180);
-
   const hx = (cx + Math.cos(hourAngle) * 44).toFixed(1);
   const hy = (cy + Math.sin(hourAngle) * 44).toFixed(1);
   const mx = (cx + Math.cos(minAngle) * 66).toFixed(1);
   const my = (cy + Math.sin(minAngle) * 66).toFixed(1);
 
   const badge = spec.periodLabel
-    ? `<rect x="142" y="8" width="72" height="24" rx="12" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
-       <text x="178" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1" font-family="system-ui, sans-serif">${escapeXml(spec.periodLabel)}</text>`
+    ? `<rect x="140" y="6" width="76" height="24" rx="12" fill="#0369a1" stroke="#38bdf8" stroke-width="1.5"/>
+       <text x="178" y="22" text-anchor="middle" font-size="11" font-weight="800" fill="#f8fafc" font-family="Outfit, sans-serif">${escapeXml(spec.periodLabel)}</text>`
     : '';
 
   return `<svg viewBox="0 0 220 220" width="220" height="220" role="img" aria-label="Analoginis laikrodis" style="max-width:100%;height:auto;display:block;margin:0 auto;">
-    <circle cx="${cx}" cy="${cy}" r="${r + 6}" fill="#3b82f6"/>
-    <circle cx="${cx}" cy="${cy}" r="${r}" fill="#fffbeb" stroke="#1e293b" stroke-width="3"/>
+    ${SVG_CARD_BG}
+    <circle cx="${cx}" cy="${cy}" r="${r + 8}" fill="url(#bosasCyanGrad)"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#bosasDarkCard)" stroke="#bae6fd" stroke-width="2.5"/>
     ${ticks}
     ${nums}
-    <line x1="${cx}" y1="${cy}" x2="${mx}" y2="${my}" stroke="#2563eb" stroke-width="4.5" stroke-linecap="round"/>
-    <line x1="${cx}" y1="${cy}" x2="${hx}" y2="${hy}" stroke="#dc2626" stroke-width="6.5" stroke-linecap="round"/>
-    <circle cx="${cx}" cy="${cy}" r="6.5" fill="#0f172a" stroke="#fff" stroke-width="2"/>
+    <line x1="${cx}" y1="${cy}" x2="${mx}" y2="${my}" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round"/>
+    <line x1="${cx}" y1="${cy}" x2="${hx}" y2="${hy}" stroke="#fb7185" stroke-width="6.5" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="6.5" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
     ${badge}
   </svg>`;
 }
 
 function renderCoinOrNote(val, x, y) {
   if (val >= 5) {
-    const fills = { 5: '#cbd5e1', 10: '#fecaca', 20: '#bfdbfe' };
-    const strokes = { 5: '#475569', 10: '#dc2626', 20: '#2563eb' };
-    const fill = fills[val] || '#bbf7d0';
-    const stroke = strokes[val] || '#15803d';
+    const fills = { 5: '#334155', 10: '#7f1d1d', 20: '#1e3a8a', 50: '#78350f', 100: '#14532d' };
+    const strokes = { 5: '#94a3b8', 10: '#fb7185', 20: '#60a5fa', 50: '#fbbf24', 100: '#4ade80' };
+    const fill = fills[val] || '#14532d';
+    const stroke = strokes[val] || '#4ade80';
     return `<g transform="translate(${x},${y})">
-      <rect x="0" y="0" width="76" height="44" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/>
+      <rect x="0" y="0" width="76" height="44" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>
       <rect x="5" y="5" width="66" height="34" rx="4" fill="none" stroke="${stroke}" stroke-width="1" stroke-dasharray="3,2"/>
-      <text x="38" y="28" text-anchor="middle" font-size="18" font-weight="800" fill="#0f172a" font-family="system-ui, sans-serif">${val} €</text>
+      <text x="38" y="28" text-anchor="middle" font-size="18" font-weight="800" fill="#f8fafc" font-family="Outfit, sans-serif">${val} €</text>
     </g>`;
   }
-  const outer = val === 2 ? '#e2e8f0' : '#fde047';
-  const inner = val === 2 ? '#fde047' : '#e2e8f0';
   return `<g transform="translate(${x + 22},${y + 22})">
-    <circle cx="0" cy="0" r="21" fill="${outer}" stroke="#92400e" stroke-width="2.2"/>
-    <circle cx="0" cy="0" r="14" fill="${inner}" stroke="#b45309" stroke-width="1.2"/>
-    <text x="0" y="6" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a" font-family="system-ui, sans-serif">${val}€</text>
+    <circle cx="0" cy="0" r="21" fill="#fbbf24" stroke="#fef08a" stroke-width="2"/>
+    <circle cx="0" cy="0" r="14" fill="#0f172a" stroke="#f59e0b" stroke-width="1.2"/>
+    <text x="0" y="5" text-anchor="middle" font-size="14" font-weight="800" fill="#fde047" font-family="Outfit, sans-serif">${val}€</text>
   </g>`;
 }
 
 function renderMoneySVG(spec) {
   if (spec.mode === 'sum' && Array.isArray(spec.items)) {
     const [a, b] = spec.items;
-    return `<svg viewBox="0 0 320 110" width="320" height="110" role="img" aria-label="Prekių kainos" style="max-width:100%;height:auto;display:block;margin:0 auto;">
-      <rect x="4" y="4" width="312" height="102" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-      <rect x="18" y="20" width="114" height="70" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="2.2"/>
-      <text x="75" y="48" text-anchor="middle" font-size="14" font-weight="700" fill="#78350f" font-family="system-ui, sans-serif">${escapeXml(a.label)}</text>
-      <text x="75" y="75" text-anchor="middle" font-size="22" font-weight="900" fill="#b45309" font-family="system-ui, sans-serif">${a.price} €</text>
-      <text x="160" y="64" text-anchor="middle" font-size="28" font-weight="900" fill="#334155" font-family="system-ui, sans-serif">+</text>
-      <rect x="188" y="20" width="114" height="70" rx="10" fill="#dcfce7" stroke="#22c55e" stroke-width="2.2"/>
-      <text x="245" y="48" text-anchor="middle" font-size="14" font-weight="700" fill="#14532d" font-family="system-ui, sans-serif">${escapeXml(b.label)}</text>
-      <text x="245" y="75" text-anchor="middle" font-size="22" font-weight="900" fill="#15803d" font-family="system-ui, sans-serif">${b.price} €</text>
+    return `<svg viewBox="0 0 320 112" width="320" height="112" role="img" aria-label="Prekių kainos" style="max-width:100%;height:auto;display:block;margin:0 auto;">
+      ${SVG_CARD_BG}
+      <rect x="4" y="4" width="312" height="104" rx="14" fill="url(#bosasDarkCard)" stroke="#475569" stroke-width="2"/>
+      <rect x="18" y="20" width="114" height="72" rx="10" fill="#451a03" stroke="#fbbf24" stroke-width="2.2"/>
+      <text x="75" y="46" text-anchor="middle" font-size="14" font-weight="700" fill="#fde68a" font-family="Outfit, sans-serif">${escapeXml(a.label)}</text>
+      <text x="75" y="75" text-anchor="middle" font-size="22" font-weight="900" fill="#ffffff" font-family="Outfit, sans-serif">${a.price} €</text>
+      <text x="160" y="64" text-anchor="middle" font-size="28" font-weight="900" fill="#38bdf8" font-family="Outfit, sans-serif">+</text>
+      <rect x="188" y="20" width="114" height="72" rx="10" fill="#064e3b" stroke="#34d399" stroke-width="2.2"/>
+      <text x="245" y="46" text-anchor="middle" font-size="14" font-weight="700" fill="#a7f3d0" font-family="Outfit, sans-serif">${escapeXml(b.label)}</text>
+      <text x="245" y="75" text-anchor="middle" font-size="22" font-weight="900" fill="#ffffff" font-family="Outfit, sans-serif">${b.price} €</text>
     </svg>`;
   }
 
   if (spec.mode === 'change') {
-    return `<svg viewBox="0 0 320 110" width="320" height="110" role="img" aria-label="Grąžos uždavinys" style="max-width:100%;height:auto;display:block;margin:0 auto;">
-      <rect x="4" y="4" width="312" height="102" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-      ${renderCoinOrNote(spec.paid, 22, 33)}
-      <text x="122" y="62" text-anchor="middle" font-size="26" font-weight="900" fill="#dc2626" font-family="system-ui, sans-serif">−</text>
-      <rect x="145" y="22" width="94" height="66" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="2.2"/>
-      <text x="192" y="47" text-anchor="middle" font-size="13" font-weight="700" fill="#78350f" font-family="system-ui, sans-serif">${escapeXml(spec.label || 'Prekė')}</text>
-      <text x="192" y="74" text-anchor="middle" font-size="21" font-weight="900" fill="#b45309" font-family="system-ui, sans-serif">${spec.price} €</text>
-      <text x="275" y="64" text-anchor="middle" font-size="24" font-weight="900" fill="#0f172a" font-family="system-ui, sans-serif">= ?</text>
+    return `<svg viewBox="0 0 320 112" width="320" height="112" role="img" aria-label="Grąžos uždavinys" style="max-width:100%;height:auto;display:block;margin:0 auto;">
+      ${SVG_CARD_BG}
+      <rect x="4" y="4" width="312" height="104" rx="14" fill="url(#bosasDarkCard)" stroke="#475569" stroke-width="2"/>
+      ${renderCoinOrNote(spec.paid, 22, 34)}
+      <text x="122" y="62" text-anchor="middle" font-size="26" font-weight="900" fill="#fb7185" font-family="Outfit, sans-serif">−</text>
+      <rect x="145" y="22" width="94" height="68" rx="10" fill="#451a03" stroke="#fbbf24" stroke-width="2.2"/>
+      <text x="192" y="47" text-anchor="middle" font-size="13" font-weight="700" fill="#fde68a" font-family="Outfit, sans-serif">${escapeXml(spec.label || 'Prekė')}</text>
+      <text x="192" y="74" text-anchor="middle" font-size="21" font-weight="900" fill="#ffffff" font-family="Outfit, sans-serif">${spec.price} €</text>
+      <text x="275" y="64" text-anchor="middle" font-size="24" font-weight="900" fill="#38bdf8" font-family="Outfit, sans-serif">= ?</text>
     </svg>`;
   }
 
@@ -2144,49 +2186,123 @@ function renderMoneySVG(spec) {
   let cursorX = 16;
   let itemsSvg = '';
   for (const c of coins) {
-    itemsSvg += renderCoinOrNote(c, cursorX, 33);
+    itemsSvg += renderCoinOrNote(c, cursorX, 34);
     cursorX += c >= 5 ? 84 : 52;
   }
   const width = Math.max(260, cursorX + 12);
-  return `<svg viewBox="0 0 ${width} 110" width="${width}" height="110" role="img" aria-label="Eurų monetos ir banknotai" style="max-width:100%;height:auto;display:block;margin:0 auto;">
-    <rect x="4" y="4" width="${width - 8}" height="102" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  return `<svg viewBox="0 0 ${width} 112" width="${width}" height="112" role="img" aria-label="Pinigai" style="max-width:100%;height:auto;display:block;margin:0 auto;">
+    ${SVG_CARD_BG}
+    <rect x="4" y="4" width="${width - 8}" height="104" rx="14" fill="url(#bosasDarkCard)" stroke="#475569" stroke-width="2"/>
     ${itemsSvg}
+  </svg>`;
+}
+
+function renderPriceCompareSVG(spec) {
+  const l = spec.left || { title: 'A', sub: '', priceText: '0 €' };
+  const r = spec.right || { title: 'B', sub: '', priceText: '0 €' };
+  return `<svg viewBox="0 0 340 124" width="340" height="124" role="img" aria-label="Kainų palyginimas" style="max-width:100%;height:auto;display:block;margin:0 auto;">
+    ${SVG_CARD_BG}
+    <rect x="4" y="4" width="332" height="116" rx="14" fill="url(#bosasDarkCard)" stroke="#475569" stroke-width="2"/>
+    <rect x="16" y="16" width="138" height="92" rx="12" fill="#082f49" stroke="#38bdf8" stroke-width="2"/>
+    <text x="85" y="40" text-anchor="middle" font-size="13" font-weight="700" fill="#bae6fd" font-family="Outfit, sans-serif">${escapeXml(l.title)}</text>
+    <text x="85" y="59" text-anchor="middle" font-size="11" font-weight="600" fill="#94a3b8" font-family="Outfit, sans-serif">${escapeXml(l.sub || '')}</text>
+    <text x="85" y="90" text-anchor="middle" font-size="22" font-weight="900" fill="#ffffff" font-family="Outfit, sans-serif">${escapeXml(l.priceText)}</text>
+    <text x="170" y="68" text-anchor="middle" font-size="16" font-weight="900" fill="#fbbf24" font-family="Outfit, sans-serif">VS</text>
+    <rect x="186" y="16" width="138" height="92" rx="12" fill="#2e1065" stroke="#a78bfa" stroke-width="2"/>
+    <text x="255" y="40" text-anchor="middle" font-size="13" font-weight="700" fill="#ddd6fe" font-family="Outfit, sans-serif">${escapeXml(r.title)}</text>
+    <text x="255" y="59" text-anchor="middle" font-size="11" font-weight="600" fill="#94a3b8" font-family="Outfit, sans-serif">${escapeXml(r.sub || '')}</text>
+    <text x="255" y="90" text-anchor="middle" font-size="22" font-weight="900" fill="#ffffff" font-family="Outfit, sans-serif">${escapeXml(r.priceText)}</text>
+  </svg>`;
+}
+
+function renderBarChartSVG(spec) {
+  const bars = Array.isArray(spec.bars) ? spec.bars : [];
+  const maxVal = Math.max(10, ...bars.map((b) => Number(b.value) || 0));
+  const w = 320;
+  const h = 185;
+  const baseY = 148;
+  const chartH = 104;
+  const slotW = 260 / Math.max(1, bars.length);
+
+  let barsSvg = '';
+  bars.forEach((b, idx) => {
+    const val = Number(b.value) || 0;
+    const bh = Math.round((val / maxVal) * chartH);
+    const bx = 36 + idx * slotW + 10;
+    const bw = Math.max(26, slotW - 22);
+    const by = baseY - bh;
+    barsSvg += `
+      <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="6" fill="${escapeXml(b.color || '#38bdf8')}"/>
+      <text x="${bx + bw / 2}" y="${by - 6}" text-anchor="middle" font-size="13" font-weight="800" fill="#f8fafc" font-family="Outfit, sans-serif">${val}</text>
+      <text x="${bx + bw / 2}" y="169" text-anchor="middle" font-size="13" font-weight="700" fill="#cbd5e1" font-family="Outfit, sans-serif">${escapeXml(b.label)}</text>
+    `;
+  });
+
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Stulpelinė diagrama" style="max-width:100%;height:auto;display:block;margin:0 auto;">
+    ${SVG_CARD_BG}
+    <rect x="4" y="4" width="${w - 8}" height="${h - 8}" rx="14" fill="url(#bosasDarkCard)" stroke="#475569" stroke-width="2"/>
+    <text x="${w / 2}" y="24" text-anchor="middle" font-size="13" font-weight="800" fill="#bae6fd" font-family="Outfit, sans-serif">${escapeXml(spec.title || 'Diagrama')}</text>
+    <line x1="28" y1="${baseY}" x2="${w - 22}" y2="${baseY}" stroke="#64748b" stroke-width="2"/>
+    ${barsSvg}
+  </svg>`;
+}
+
+function renderNumberLineSVG(spec) {
+  const min = Number(spec.min) || 0;
+  const max = Number(spec.max) || 20;
+  const start = Number(spec.start) || 0;
+  const w = 330;
+  const h = 92;
+  const padL = 22;
+  const padR = 22;
+  const span = max - min || 1;
+  const xAt = (v) => padL + ((v - min) / span) * (w - padL - padR);
+
+  let ticks = '';
+  for (let v = min; v <= max; v += 2) {
+    const x = xAt(v).toFixed(1);
+    const isMajor = v === min || v === 10 || v === max || v === start;
+    ticks += `<line x1="${x}" y1="${isMajor ? 44 : 48}" x2="${x}" y2="${isMajor ? 60 : 57}" stroke="${v === 10 ? '#fbbf24' : '#94a3b8'}" stroke-width="${isMajor ? 2.2 : 1.3}"/>`;
+    if (v % 5 === 0 || v === min || v === max) {
+      ticks += `<text x="${x}" y="76" text-anchor="middle" font-size="11" font-weight="700" fill="${v === 10 ? '#fde047' : '#cbd5e1'}" font-family="Outfit, sans-serif">${v}</text>`;
+    }
+  }
+  const sx = xAt(start).toFixed(1);
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Skaičių tiesė" style="max-width:100%;height:auto;display:block;margin:0 auto;">
+    ${SVG_CARD_BG}
+    <rect x="4" y="4" width="${w - 8}" height="${h - 8}" rx="14" fill="url(#bosasDarkCard)" stroke="#475569" stroke-width="2"/>
+    <line x1="${padL}" y1="52" x2="${w - padR}" y2="52" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+    ${ticks}
+    <circle cx="${sx}" cy="52" r="6" fill="#34d399" stroke="#ffffff" stroke-width="2"/>
+    <text x="${sx}" y="30" text-anchor="middle" font-size="13" font-weight="800" fill="#a7f3d0" font-family="Outfit, sans-serif">${start}</text>
   </svg>`;
 }
 
 function drawShapePrimitive(shape, cx, cy, size, fill) {
   const s = size;
   if (shape === 'circle') {
-    return `<circle cx="${cx}" cy="${cy}" r="${s}" fill="${fill}" stroke="#1e293b" stroke-width="2.5"/>`;
+    return `<circle cx="${cx}" cy="${cy}" r="${s}" fill="${fill}" stroke="#f8fafc" stroke-width="2.2"/>`;
   }
   if (shape === 'square') {
-    return `<rect x="${cx - s}" y="${cy - s}" width="${s * 2}" height="${s * 2}" rx="3" fill="${fill}" stroke="#1e293b" stroke-width="2.5"/>`;
+    return `<rect x="${cx - s}" y="${cy - s}" width="${s * 2}" height="${s * 2}" rx="4" fill="${fill}" stroke="#f8fafc" stroke-width="2.2"/>`;
   }
   if (shape === 'rectangle') {
-    return `<rect x="${cx - s * 1.35}" y="${cy - s * 0.8}" width="${s * 2.7}" height="${s * 1.6}" rx="3" fill="${fill}" stroke="#1e293b" stroke-width="2.5"/>`;
+    return `<rect x="${cx - s * 1.35}" y="${cy - s * 0.8}" width="${s * 2.7}" height="${s * 1.6}" rx="4" fill="${fill}" stroke="#f8fafc" stroke-width="2.2"/>`;
   }
   if (shape === 'triangle') {
     const pts = `${cx},${cy - s} ${cx - s * 1.05},${cy + s * 0.9} ${cx + s * 1.05},${cy + s * 0.9}`;
-    return `<polygon points="${pts}" fill="${fill}" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>`;
-  }
-  if (shape === 'pentagon') {
-    const pts = [];
-    for (let i = 0; i < 5; i += 1) {
-      const a = ((i * 72 - 90) * Math.PI) / 180;
-      pts.push(`${(cx + Math.cos(a) * s).toFixed(1)},${(cy + Math.sin(a) * s).toFixed(1)}`);
-    }
-    return `<polygon points="${pts.join(' ')}" fill="${fill}" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>`;
+    return `<polygon points="${pts}" fill="${fill}" stroke="#f8fafc" stroke-width="2.2" stroke-linejoin="round"/>`;
   }
   return '';
 }
 
 function renderShapesCountSVG(spec) {
-  const palette = ['#f97316', '#3b82f6', '#22c55e', '#eab308', '#ec4899', '#8b5cf6', '#06b6d4'];
+  const palette = ['#fb923c', '#38bdf8', '#34d399', '#facc15', '#f472b6', '#a78bfa', '#22d3ee'];
   const shapes = Array.isArray(spec.shapes) ? spec.shapes : [];
   const cols = Math.min(5, Math.max(3, Math.ceil(shapes.length / 2)));
   const cellW = 62;
   const cellH = 62;
-  const rows = Math.ceil(shapes.length / cols);
+  const rows = Math.max(1, Math.ceil(shapes.length / cols));
   const w = cols * cellW + 24;
   const h = rows * cellH + 24;
 
@@ -2200,7 +2316,8 @@ function renderShapesCountSVG(spec) {
   });
 
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Geometrinės figūros" style="max-width:100%;height:auto;display:block;margin:0 auto;">
-    <rect x="3" y="3" width="${w - 6}" height="${h - 6}" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+    ${SVG_CARD_BG}
+    <rect x="3" y="3" width="${w - 6}" height="${h - 6}" rx="14" fill="url(#bosasDarkCard)" stroke="#475569" stroke-width="2"/>
     ${body}
   </svg>`;
 }
@@ -2208,14 +2325,14 @@ function renderShapesCountSVG(spec) {
 function renderSingleShapeSVG(spec) {
   const colors = {
     triangle: '#fb923c',
-    square: '#60a5fa',
+    square: '#38bdf8',
     rectangle: '#34d399',
-    pentagon: '#c084fc',
     circle: '#facc15'
   };
-  const fill = colors[spec.shape] || '#60a5fa';
+  const fill = colors[spec.shape] || '#38bdf8';
   return `<svg viewBox="0 0 220 150" width="220" height="150" role="img" aria-label="Geometrinė figūra" style="max-width:100%;height:auto;display:block;margin:0 auto;">
-    <rect x="4" y="4" width="212" height="142" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+    ${SVG_CARD_BG}
+    <rect x="4" y="4" width="212" height="142" rx="14" fill="url(#bosasDarkCard)" stroke="#475569" stroke-width="2"/>
     ${drawShapePrimitive(spec.shape, 110, 76, 46, fill)}
   </svg>`;
 }
@@ -2231,44 +2348,41 @@ function renderScaleSVG(spec) {
       .map((val, idx) => {
         const isUnknown = val === '?';
         const x = startX + idx * 48;
-        const fill = isUnknown ? '#fde047' : '#93c5fd';
-        const stroke = isUnknown ? '#ca8a04' : '#1d4ed8';
-        return `<rect x="${x}" y="42" width="42" height="36" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
-          <text x="${x + 21}" y="65" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a" font-family="system-ui, sans-serif">${isUnknown ? '?' : `${val}${unit}`}</text>`;
+        const fill = isUnknown ? '#f59e0b' : '#0284c7';
+        const stroke = isUnknown ? '#fde047' : '#7dd3fc';
+        return `<rect x="${x}" y="42" width="42" height="36" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
+          <text x="${x + 21}" y="65" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff" font-family="Outfit, sans-serif">${isUnknown ? '?' : `${val}${unit}`}</text>`;
       })
       .join('');
   };
 
   return `<svg viewBox="0 0 320 155" width="320" height="155" role="img" aria-label="Svarstyklės pusiausvyroje" style="max-width:100%;height:auto;display:block;margin:0 auto;">
-    <rect x="4" y="4" width="312" height="147" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-    <polygon points="160,92 136,138 184,138" fill="#475569"/>
-    <rect x="115" y="135" width="90" height="8" rx="4" fill="#334155"/>
-    <line x1="55" y1="90" x2="265" y2="90" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
-    <circle cx="160" cy="90" r="7" fill="#ef4444" stroke="#fff" stroke-width="2"/>
-    <rect x="34" y="78" width="106" height="10" rx="5" fill="#64748b"/>
-    <rect x="180" y="78" width="106" height="10" rx="5" fill="#64748b"/>
+    ${SVG_CARD_BG}
+    <rect x="4" y="4" width="312" height="147" rx="14" fill="url(#bosasDarkCard)" stroke="#475569" stroke-width="2"/>
+    <polygon points="160,92 136,138 184,138" fill="#64748b"/>
+    <rect x="115" y="135" width="90" height="8" rx="4" fill="#94a3b8"/>
+    <line x1="55" y1="90" x2="265" y2="90" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="160" cy="90" r="7" fill="#fb7185" stroke="#ffffff" stroke-width="2"/>
+    <rect x="34" y="78" width="106" height="10" rx="5" fill="#94a3b8"/>
+    <rect x="180" y="78" width="106" height="10" rx="5" fill="#94a3b8"/>
     ${drawBlocks(left, 87)}
     ${drawBlocks(right, 233)}
   </svg>`;
 }
 
 function renderRectangleSVG(spec) {
-  const unit = spec.unit || 'm';
+  const unit = spec.unit || 'cm';
   const topLabel = `${spec.widthVal} ${unit}`;
   const sideLabel = spec.ask === 'missing_side' ? '?' : `${spec.heightVal} ${unit}`;
-  const centerBadge =
-    spec.ask === 'missing_side' && spec.perimeterVal
-      ? `P = ${spec.perimeterVal} ${unit}`
-      : spec.ask === 'area'
-        ? 'S = ?'
-        : 'P = ?';
+  const centerBadge = spec.ask === 'area' ? 'S = ?' : 'P = ?';
 
   return `<svg viewBox="0 0 300 175" width="300" height="175" role="img" aria-label="Stačiakampio brėžinys" style="max-width:100%;height:auto;display:block;margin:0 auto;">
-    <rect x="4" y="4" width="292" height="167" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-    <rect x="52" y="46" width="176" height="96" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="3.5"/>
-    <text x="140" y="34" text-anchor="middle" font-size="18" font-weight="800" fill="#1e3a8a" font-family="system-ui, sans-serif">${escapeXml(topLabel)}</text>
-    <text x="262" y="100" text-anchor="middle" font-size="18" font-weight="800" fill="${spec.ask === 'missing_side' ? '#dc2626' : '#1e3a8a'}" font-family="system-ui, sans-serif">${escapeXml(sideLabel)}</text>
-    <text x="140" y="101" text-anchor="middle" font-size="19" font-weight="900" fill="#1d4ed8" font-family="system-ui, sans-serif">${escapeXml(centerBadge)}</text>
+    ${SVG_CARD_BG}
+    <rect x="4" y="4" width="292" height="167" rx="14" fill="url(#bosasDarkCard)" stroke="#475569" stroke-width="2"/>
+    <rect x="52" y="46" width="176" height="96" rx="6" fill="rgba(56, 189, 248, 0.18)" stroke="#38bdf8" stroke-width="3.2"/>
+    <text x="140" y="34" text-anchor="middle" font-size="18" font-weight="800" fill="#bae6fd" font-family="Outfit, sans-serif">${escapeXml(topLabel)}</text>
+    <text x="262" y="100" text-anchor="middle" font-size="18" font-weight="800" fill="${spec.ask === 'missing_side' ? '#fb7185' : '#bae6fd'}" font-family="Outfit, sans-serif">${escapeXml(sideLabel)}</text>
+    <text x="140" y="101" text-anchor="middle" font-size="20" font-weight="900" fill="#ffffff" font-family="Outfit, sans-serif">${escapeXml(centerBadge)}</text>
   </svg>`;
 }
 
@@ -2282,15 +2396,15 @@ function renderFractionSVG(spec) {
     let cells = '';
     for (let i = 0; i < den; i += 1) {
       const filled = i < num;
-      cells += `<rect x="${20 + i * cellW}" y="34" width="${cellW}" height="52" fill="${filled ? '#0ea5e9' : '#f1f5f9'}" stroke="#0f172a" stroke-width="2.2"/>`;
+      cells += `<rect x="${20 + i * cellW}" y="34" width="${cellW}" height="52" fill="${filled ? '#38bdf8' : '#1e293b'}" stroke="#e2e8f0" stroke-width="2.2"/>`;
     }
     return `<svg viewBox="0 0 300 120" width="300" height="120" role="img" aria-label="Trupmenos juosta" style="max-width:100%;height:auto;display:block;margin:0 auto;">
-      <rect x="4" y="4" width="292" height="112" rx="14" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+      ${SVG_CARD_BG}
+      <rect x="4" y="4" width="292" height="112" rx="14" fill="url(#bosasDarkCard)" stroke="#475569" stroke-width="2"/>
       ${cells}
     </svg>`;
   }
 
-  // Circle / pizza
   const cx = 100;
   const cy = 100;
   const r = 78;
@@ -2303,12 +2417,13 @@ function renderFractionSVG(spec) {
     const x2 = (cx + Math.cos(a2) * r).toFixed(2);
     const y2 = (cy + Math.sin(a2) * r).toFixed(2);
     const largeArc = 360 / den > 180 ? 1 : 0;
-    const fill = i < num ? '#f97316' : '#fef3c7';
-    slices += `<path d="M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z" fill="${fill}" stroke="#1e293b" stroke-width="2.4"/>`;
+    const fill = i < num ? '#f97316' : '#1e293b';
+    slices += `<path d="M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z" fill="${fill}" stroke="#f8fafc" stroke-width="2.2"/>`;
   }
 
   return `<svg viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Trupmenos apskritimas" style="max-width:100%;height:auto;display:block;margin:0 auto;">
-    <circle cx="${cx}" cy="${cy}" r="${r + 8}" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+    ${SVG_CARD_BG}
+    <circle cx="${cx}" cy="${cy}" r="${r + 8}" fill="url(#bosasDarkCard)" stroke="#475569" stroke-width="2"/>
     ${slices}
   </svg>`;
 }
@@ -2320,18 +2435,19 @@ function renderCompassSVG(spec) {
   const rot = angleMap[spec.startDir] ?? 0;
 
   return `<svg viewBox="0 0 220 220" width="220" height="220" role="img" aria-label="Kompasas" style="max-width:100%;height:auto;display:block;margin:0 auto;">
-    <circle cx="${cx}" cy="${cy}" r="96" fill="#f8fafc" stroke="#334155" stroke-width="3.5"/>
-    <circle cx="${cx}" cy="${cy}" r="70" fill="#e0f2fe" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,4"/>
-    <line x1="${cx}" y1="36" x2="${cx}" y2="184" stroke="#94a3b8" stroke-width="1.5"/>
-    <line x1="36" y1="${cy}" x2="184" y2="${cy}" stroke="#94a3b8" stroke-width="1.5"/>
-    <text x="${cx}" y="30" text-anchor="middle" font-size="18" font-weight="900" fill="#dc2626" font-family="system-ui, sans-serif">Š</text>
-    <text x="${cx}" y="203" text-anchor="middle" font-size="18" font-weight="900" fill="#0f172a" font-family="system-ui, sans-serif">P</text>
-    <text x="197" y="116" text-anchor="middle" font-size="18" font-weight="900" fill="#0f172a" font-family="system-ui, sans-serif">R</text>
-    <text x="23" y="116" text-anchor="middle" font-size="18" font-weight="900" fill="#0f172a" font-family="system-ui, sans-serif">V</text>
+    ${SVG_CARD_BG}
+    <circle cx="${cx}" cy="${cy}" r="96" fill="url(#bosasDarkCard)" stroke="#38bdf8" stroke-width="3"/>
+    <circle cx="${cx}" cy="${cy}" r="70" fill="rgba(56, 189, 248, 0.08)" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,4"/>
+    <line x1="${cx}" y1="36" x2="${cx}" y2="184" stroke="#64748b" stroke-width="1.5"/>
+    <line x1="36" y1="${cy}" x2="184" y2="${cy}" stroke="#64748b" stroke-width="1.5"/>
+    <text x="${cx}" y="30" text-anchor="middle" font-size="18" font-weight="900" fill="#fb7185" font-family="Outfit, sans-serif">Š</text>
+    <text x="${cx}" y="203" text-anchor="middle" font-size="18" font-weight="900" fill="#e2e8f0" font-family="Outfit, sans-serif">P</text>
+    <text x="197" y="116" text-anchor="middle" font-size="18" font-weight="900" fill="#e2e8f0" font-family="Outfit, sans-serif">R</text>
+    <text x="23" y="116" text-anchor="middle" font-size="18" font-weight="900" fill="#e2e8f0" font-family="Outfit, sans-serif">V</text>
     <g transform="rotate(${rot} ${cx} ${cy})">
-      <polygon points="${cx},44 ${cx - 12},${cy} ${cx + 12},${cy}" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.8"/>
-      <polygon points="${cx},166 ${cx - 10},${cy} ${cx + 10},${cy}" fill="#94a3b8" stroke="#334155" stroke-width="1.5"/>
-      <circle cx="${cx}" cy="${cy}" r="7" fill="#0f172a" stroke="#fff" stroke-width="2"/>
+      <polygon points="${cx},44 ${cx - 12},${cy} ${cx + 12},${cy}" fill="#fb7185" stroke="#fff" stroke-width="1.5"/>
+      <polygon points="${cx},166 ${cx - 10},${cy} ${cx + 10},${cy}" fill="#94a3b8" stroke="#0f172a" stroke-width="1.5"/>
+      <circle cx="${cx}" cy="${cy}" r="7" fill="#38bdf8" stroke="#fff" stroke-width="2"/>
     </g>
   </svg>`;
 }
@@ -2343,6 +2459,12 @@ export function buildTaskVisualSVG(visualSpec) {
       return renderClockSVG(visualSpec);
     case 'money':
       return renderMoneySVG(visualSpec);
+    case 'price_compare':
+      return renderPriceCompareSVG(visualSpec);
+    case 'bar_chart':
+      return renderBarChartSVG(visualSpec);
+    case 'number_line':
+      return renderNumberLineSVG(visualSpec);
     case 'shapes_count':
       return renderShapesCountSVG(visualSpec);
     case 'shape_single':
@@ -2372,10 +2494,15 @@ export function renderTaskVisual(containerEl, visualSpec) {
 export const BosasEduBank = Object.freeze({
   PROFILES,
   CATEGORIES,
+  SUBJECTS,
+  INPUT_TYPES,
+  GRADES,
   normalizeProfile,
+  resolveGrade,
   getCategories,
   generateTask,
   generateTaskBatch,
+  resetTaskHistory,
   buildTaskVisualSVG,
   renderTaskVisual
 });
