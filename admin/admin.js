@@ -1,0 +1,1471 @@
+// ==================== BOSAS.EU SLAPTASIS TĖČIO VALDYMO PULTELIS ====================
+import {
+  PROFILES,
+  CATEGORIES,
+  generateTaskBatch,
+  renderTaskVisual
+} from '../shared/edu-bank.js?v=20261122b';
+import {
+  DEFAULT_DAILY_TIME_LIMIT_SECONDS,
+  loadGlobalPlaytime,
+  saveGlobalPlaytime,
+  getRemainingPlaytimeSeconds,
+  setRemainingPlaytimeSeconds,
+  formatMMSS
+} from '../shared/playtime-timer.js?v=20261122b';
+import {
+  DEBT_STORAGE_KEY,
+  readDebtStore,
+  writeDebtStore,
+  getDebtSummary
+} from '../shared/edu-gate.js?v=20261122b';
+import {
+  generatePowerQuizQuestion
+} from '../games/pinbolas/js/power-quiz.js?v=20261207e';
+
+const ADMIN_AUTH_KEY = 'bosas_admin_auth_v1';
+const ADMIN_SESSION_KEY = 'bosas_admin_session_v1';
+const ADMIN_USERNAME = 'tomas';
+const DOC_CACHE_VER = '20261207f';
+
+const BACKUP_EXACT_KEYS = new Set([
+  'bosas_edu_debt_v1',
+  'skaiciu_karalyste_save_linas_v2',
+  'skaiciu_karalyste_save_lukas_v2',
+  'skaiciu_karalyste_meta_v2',
+  'lenktynes_save_linas',
+  'lenktynes_save_lukas',
+  'lenktynes_active_driver',
+  'proto_lab_progress',
+  'proto_lab_sound_enabled',
+  'gynyba_save_v1',
+  'pinbolas_save_v1'
+]);
+const BACKUP_PREFIXES = ['bosas_global_time_', 'bosas_playtime_'];
+
+// ==================== 1. SAUGUMAS IR SHA-256 AUTENTIFIKACIJA ====================
+function bytesToHex(bytes) {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function generateSaltHex(len = 16) {
+  const arr = new Uint8Array(len);
+  if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+    window.crypto.getRandomValues(arr);
+  } else {
+    for (let i = 0; i < len; i += 1) arr[i] = Math.floor(Math.random() * 256);
+  }
+  return bytesToHex(arr);
+}
+
+// Grynas JS SHA-256 atsarginis variantas tik tam atvejui, jei atidaryta be HTTPS (pvz. vietiniame tinkle)
+function sha256FallbackHex(asciiStr) {
+  const bytes = new TextEncoder().encode(asciiStr);
+  const K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+  const H = [
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+  ];
+  const l = bytes.length * 8;
+  const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+  const buf = new Uint8Array(paddedLen);
+  buf.set(bytes);
+  buf[bytes.length] = 0x80;
+  const view = new DataView(buf.buffer);
+  view.setUint32(paddedLen - 8, Math.floor(l / 0x100000000), false);
+  view.setUint32(paddedLen - 4, l >>> 0, false);
+
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  const w = new Uint32Array(64);
+  for (let i = 0; i < paddedLen; i += 64) {
+    for (let j = 0; j < 16; j += 1) w[j] = view.getUint32(i + j * 4, false);
+    for (let j = 16; j < 64; j += 1) {
+      const s0 = rotr(w[j - 15], 7) ^ rotr(w[j - 15], 18) ^ (w[j - 15] >>> 3);
+      const s1 = rotr(w[j - 2], 17) ^ rotr(w[j - 2], 19) ^ (w[j - 2] >>> 10);
+      w[j] = (w[j - 16] + s0 + w[j - 7] + s1) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let j = 0; j < 64; j += 1) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + S1 + ch + K[j] + w[j]) >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) >>> 0;
+      h = g;
+      g = f;
+      f = e;
+      e = (d + temp1) >>> 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0;
+    H[1] = (H[1] + b) >>> 0;
+    H[2] = (H[2] + c) >>> 0;
+    H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0;
+    H[5] = (H[5] + f) >>> 0;
+    H[6] = (H[6] + g) >>> 0;
+    H[7] = (H[7] + h) >>> 0;
+  }
+  return H.map((x) => x.toString(16).padStart(8, '0')).join('');
+}
+
+async function sha256Hex(text) {
+  if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === 'function') {
+    const data = new TextEncoder().encode(text);
+    const digest = await window.crypto.subtle.digest('SHA-256', data);
+    return bytesToHex(new Uint8Array(digest));
+  }
+  return sha256FallbackHex(text);
+}
+
+async function hashPasswordWithSalt(salt, password) {
+  return sha256Hex(`${salt}:${password}`);
+}
+
+function readAdminAuthRecord() {
+  try {
+    const raw = localStorage.getItem(ADMIN_AUTH_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.salt === 'string' && typeof parsed.hash === 'string') {
+      return parsed;
+    }
+    return null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeAdminAuthRecord(record) {
+  localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(record));
+}
+
+function hasActiveSession() {
+  try {
+    return sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
+  } catch (e) {
+    return false;
+  }
+}
+
+function setActiveSession(active) {
+  try {
+    if (active) sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+    else sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  } catch (e) {}
+}
+
+// ==================== 2. ŽAIDIMŲ ŽINYNO DUOMENYS (PAGAL REALŲ KODĄ) ====================
+const GAMES_CATALOG = [
+  {
+    id: 'math-rpg',
+    title: 'Skaičių Karalystė',
+    icon: '⚔️',
+    badge: '2D Platforminis RPG • 50 lygių',
+    summary: '5 pasaulių (po 10 lygių) nuotykių RPG su 56 įrangos daiktais, boso rinkiniais, spalvų sinergijomis ir slaptais bonus kambariais.',
+    controls: [
+      '<strong>Kompiuteris:</strong> Judėjimas <code>←/→</code> arba <code>A/D</code>, šuolis <code>Space/↑/W</code>, pasilenkimas <code>↓/S</code>, ataka <code>F/Z/Enter</code>.',
+      '<strong>Telefonas:</strong> Ekraniniai valdymo ir smūgio mygtukai.',
+      '<strong>Progresas saugomas:</strong> <code>skaiciu_karalyste_save_linas_v2</code> ir <code>skaiciu_karalyste_save_lukas_v2</code>.'
+    ],
+    eduGate: [
+      '<strong>Prieš lygį:</strong> 3 privalomi uždaviniai (<code>requireGate(..., 3, "Pasirengimas lygiui")</code>).',
+      '<strong>Po lygio / išėjus į meniu:</strong> 3 uždaviniai (Pergalės vartai / Pamoka po lygio).',
+      '<strong>Kovų ir skrynių klausimai:</strong> vidinis <code>mathEngine.js</code> („Shuffle Bag“ – 28 tipai 1 kl. + 28 tipai 3 kl., nesikartoja kol neišnaudojami visi).'
+    ],
+    secrets: [
+      '<strong>Slaptas bonus kambarys (18 % šansas kiekviename lygyje):</strong> įėjimas prieš pat boso areną vienu iš 3 būdų: <code>high_arch</code> (aukšta arka – reikia dvigubo šuolio), <code>hidden_wall_door</code> (paslėptos durys sienoje) arba <code>ancient_pipe</code>.',
+      '<strong>3 Boso rinkiniai (4/4 dalys):</strong> 🛡️ Geležinio Karžygio (+1 ❤️, +1 ⚔️), 🔥 Ugnies Drakono (+2 ❤️, +2 ⚔️, ½ žalos šarvai), 🌌 Audros ir Galaktikos (+3 ❤️, +3 ⚔️, „Ekskaliburas“ 4 DMG).',
+      '<strong>5 „Mados Sielos“ spalvų sinergijos:</strong> 🔥 Raudona (+1 ⚔️), ✨ Auksinė (+10 % 🪙), 🥷 Tamsi (greitas pasilenkimas), 🍃 Žalia (+1 ❤️), ❄️ Mėlyna (+1 🫧 apsauga).'
+    ],
+    tableTitle: '5 Pasauliai, mechanikos ir Bosai',
+    tableHeaders: ['Pasaulis', 'Pavadinimas', 'Pagrindinė mechanika', 'Bosas', 'HP'],
+    tableRows: [
+      ['1', '🌲 Žaliasis Miškas', 'Batutai, svyruojantys kirviai, paslėpti kambariai', '🌳 Didžiulis Miško Medis', '20'],
+      ['2', '💎 Kristalų Urvai', 'Greitai trupantys kristalai po kojomis, Šikšnosparniai', '🐉 Krištolinis Slibinas', '22'],
+      ['3', '❄️ Ledo Karalystė', 'Slidžios ledo platformos, Sniego seniai, Pingvinai', '☃️ Sniego Karalius', '25'],
+      ['4', '🌋 Lavos Ugnikalnis', 'Lavos duobės (-1 ❤️ ir atmetimas), Elementaliai', '👹 Ugnies Demonas', '28'],
+      ['5', '🚀 Kosmoso Stotis', 'Maža gravitacija (1.5× šuolis), Ateiviai, UFO', '🛸 Ateivių Motininis Laivas', '30']
+    ]
+  },
+  {
+    id: 'lenktynes',
+    title: 'Bulių Kautynių Lenktynės',
+    icon: '🏎️',
+    badge: 'Kovinės 2D Lenktynės • 50 lyg. garažas',
+    summary: 'Lenktynės ir taranavimo arena su 3 biomų trasomis, 3 kėbulais, 7 stogo ginklais, 4 padangomis ir Mechaniko matematikos nuolaidomis.',
+    controls: [
+      '<strong>Kompiuteris:</strong> Vairavimas <code>↑↓←→</code> arba <code>WASD</code>, pagrindinis ginklas <code>Space</code>, antrinis super-ginklas <code>Shift/Enter</code>.',
+      '<strong>Telefonas:</strong> Ekraninis valdymas ir ginklų mygtukai.',
+      '<strong>Progresas saugomas:</strong> <code>lenktynes_save_linas</code> ir <code>lenktynes_save_lukas</code>.'
+    ],
+    eduGate: [
+      '<strong>Prieš ir po lenktynių:</strong> po 3 privalomus uždavinius (<code>Pasirengimas lenktynėms</code> / <code>Lenktynių užbaigimas</code>).',
+      '<strong>Remontas garaže:</strong> 3 uždaviniai (<code>Bolido remontas garaže</code>).',
+      '<strong>Mechaniko iššūkis (<code>PitStopMath</code>):</strong> 5 tipų uždaviniai garaže, kurių metu 20 min. taimeris sustabdomas (<code>lenktynes_garage_math</code>).'
+    ],
+    secrets: [
+      '<strong>−60 % Mechaniko iššūkio nuolaida:</strong> pirkdamas bet kurią dalį ar tobulinimą vaikas gali išspręsti 1 uždavinį ir sutaupyti net 60 % kainos!',
+      '<strong>Pozicinės paslapčių dėžės:</strong> 1–2 vieta gauna 🛢️ tepalo balą arba 💣 miną, o 3+ vieta – Super Ginklus: 🎯 Raketą-Persekėtoją arba 🛡️ 5 s <strong>Tanko režimą</strong> (2× greitis + nepažeidžiamumas, toliau šaudant <code>Space</code>).',
+      '<strong>Aukščiausias ginklų/dalių lygis – 50:</strong> Gladiatoriaus ratlankiai su ašmenimis pjauna priešininkus šonuose!'
+    ],
+    tableTitle: 'Trasos, Kėbulai ir Stogo Ginklai',
+    tableHeaders: ['Kategorija', 'Elementai / Pavadinimai', 'Ypatumai / Kaina'],
+    tableRows: [
+      ['Trasos (3 + Random)', 'Miestas / Žiedas • Žiema / Zigzagas • Dykuma / Aštuoniukė', '0 🪙 / 2000 🪙 / 3000 🪙 (Dykumoje centrinis susikirtimas ir tramplinas)'],
+      ['3 Kėbulai', 'Lengvasis Bagis • Sportinė Mašina • Šarvuotas Sunkvežimis', '85 HP off-road • 75 HP +18 % asfaltas • 220 HP ×3 taranavimo žala'],
+      ['4 Bamperiai', 'Gamyklinis • Sniego Valytuvas • Plieniniai Spygliai • Traukinio Taranas', '0 / 550 / 950 / 1650 🪙 (didina smūgio žalą ir HP iki 50 lyg.)'],
+      ['7 Stogo Ginklai', 'Kulkosvaidis • Šratinis • Liepsnasvaidis • Tepalas • Minos • Lazeris • Raketsvaidis', '500 – 1800 🪙 (Lazeris be skrydžio laiko, Raketsvaidis su AoE sprogimu)']
+    ]
+  },
+  {
+    id: 'logika',
+    title: 'Proto Laboratorija',
+    icon: '🧪',
+    badge: '12 zonų • 240 lygių • 24 išradimai',
+    summary: 'Inžinerinių ir dedukcinių galvosūkių laboratorija: po 10 lygių 1 klasei ir 3 klasei kiekvienoje iš 12 zonų.',
+    controls: [
+      '<strong>Valdymas:</strong> Pelė arba lietimas ekrane (priklausomai nuo zonos: kaiščių traukimas, dėžių stūmimas rodyklėmis/braukimu, veidrodžių sukimas, kodų blokeliai).',
+      '<strong>Pagalba:</strong> Robotas-patarėjas (<code>hints.js</code>) paaiškina žingsnius.',
+      '<strong>Progresas saugomas:</strong> <code>proto_lab_progress</code> (<code>grade1</code> ir <code>grade3</code>).'
+    ],
+    eduGate: [
+      '<strong>Atrakinant naują lygį:</strong> 1 uždavinys (<code>requireGate(..., 1, "Lygio atrakinimas")</code>).',
+      '<strong>Užbaigus / perkrovus lygį:</strong> 1 uždavinys (<code>Lygio užbaigimas</code>).',
+      '<strong>Įėjus su skola:</strong> privaloma <code>enforcePendingDebt</code>.'
+    ],
+    secrets: [
+      '<strong>24 Išradimų lentyna (<code>inventions.js</code>):</strong> kiekviena zona turi po 2 unikalius prizus!',
+      '<strong>🥈 Sidabrinis išradimas:</strong> atsirakina išsprendus <strong>5 iš 10</strong> tos zonos lygių.',
+      '<strong>🥇 Auksinis išradimas:</strong> atsirakina išsprendus visus <strong>10 iš 10</strong> zonos lygių.'
+    ],
+    tableTitle: '12 Logikos Zonų ir jų Išradimai',
+    tableHeaders: ['Zona', 'Mechanika', '🥈 Sidabrinis (5/10)', '🥇 Auksinis (10/10)'],
+    tableRows: [
+      ['1. 🔩 Kaiščių bokštas', 'Fizikos ir gravito kaiščiai', '🧯 Hidro-sklendės valdiklis', '⛲ Slėgio fontanas'],
+      ['2. 🤖 Robo sandėlis', 'Sokoban dėžės ir vienkrypčiai vartai', '🦾 Magnetinis stumtuvas', '🛸 Antigravitacinis krautuvas'],
+      ['3. 🔦 Lazerių salė', 'Veidrodžiai ir spinduliai', '🪞 Krištolo prizmė', '🛡️ Lazerinis skydas'],
+      ['4. 🚂 Grandinių dirbtuvės', 'Bėgiai ir elektros grandinės', '🔌 Turbo sujungiklis', '🚄 Hiper-ekspreso relė'],
+      ['5. ⚖️ Kosminės svarstyklės', 'Svorių ir lygybių dedukcija', '🪨 Tikslumo etalonas', '🪐 Planetų svėriklis'],
+      ['6. 🧩 IQ šifrų kompiuteris', 'Raštų matricos ir atminties šifras', '🔐 Šifrų dekoderis', '🧠 Kvantinis superkompiuteris'],
+      ['7. 🧑‍💻 Algoritmų trasa', 'Programavimo blokeliai ir ciklai', '📟 Ciklų procesorius', '🛰️ Autonominis pilotas'],
+      ['8. ⚙️ Krumpliaračių variklis', 'Kryptys, perdavimas ir diržai', '⛓️ Titaninis diržas', '♾️ Amžinasis variklis'],
+      ['9. 🧊 Gravitacijos labirintas', 'Slydimas ledu ir portalai', '🧭 Ledo stabilizatorius', '🌀 Gravitacijos generatorius'],
+      ['10. 🔢 Skaičių kryžiažodžiai', 'Kryžiažodžiai ir magiški trikampiai', '📐 Magiškasis trikampis', '🧮 Auksinis abakas'],
+      ['11. 🌉 Energijos tiltai', 'Dedukciniai salų tinklai (Hashi)', '🗼 Plazmos pilonas', '🌌 Žvaigždžių tinklo šerdis'],
+      ['12. 🧪 Kolbų laboratorija', 'Spalvų perpylimo uždaviniai', '🫧 Spalvų sklendė', '⚗️ Alchemiko kolba']
+    ]
+  },
+  {
+    id: 'gynyba',
+    title: 'Bubių Tvirtovė',
+    icon: '🏰',
+    badge: 'Bokštelių Gynyba • 8 Zonos / 30 lygių',
+    summary: 'Strateginė gynyba su 6 bokšteliais (12 Tier-4 evoliucijų), 12 priešų tipų, 8 Zonos Bosais + 30 lygio Dvigubu Bosu, Žvaigždučių medžiu ir Veterano režimu.',
+    controls: [
+      '<strong>Valdymas:</strong> Bokštelių statymas ant aikštelių, taikymo prioriteto pasirinkimas (🥇 Pirmas, 💪 Stipriausias, 🐢 Paskutinis, 🎯 Arčiausias), pardavimas su 75 % grąžinimu.',
+      '<strong>Aktyvi kova:</strong> įjungtas <code>setActiveGameplay(true)</code> – pasibaigus 20 min. leidžiama užbaigti pradėtą bangą/kovą.',
+      '<strong>Progresas saugomas:</strong> <code>gynyba_save_v1</code>.'
+    ],
+    eduGate: [
+      '<strong>Prieš lygį ir po kovos:</strong> po 3 privalomus uždavinius.',
+      '<strong>🧠 Išmanusis tobulinimas (<code>smart_upgrade</code>):</strong> bokštelio tobulinimas su nuolaida per neuždaromą užduotį (taimeris sustabdomas).'
+    ],
+    secrets: [
+      '<strong>💀 Veterano režimas:</strong> atrakinamas perėjus lygį – tik <strong>10 širdelių</strong> (vietoje 20), priešai turi <strong>×1.35 HP</strong>.',
+      '<strong>⭐ 7 Žvaigždučių technologijų medžio šakos:</strong> Saulės efektyvumas (+30 % aukso), Tvirtesni barakai (+65 % HP), Akustika (+35 % nuotolio), Dronų turbina (+50 % greičio), Avarinė baterija (iki 30 ❤️), Lazerio lęšiai (+30 % žalos), Sunkios šilauogės (+30 % sprogimo).',
+      '<strong>Priešų imunitetai:</strong> 🪲 Šarvuotas Vabalas (70 % fizinių šarvų → Lazeris/Garsas), 🪞 Veidrodinis Kristalas (80 % energijos atsparumas → Katapulta/Barakai/Dronai), 👤 Miško Šešėlis Camo (tik Dronų radaras), 🪨 7 zonos bosas Klinčių Kolosas keičia fizinį/veidrodinį skydą kas 8 sek.!',
+      '<strong>30 lygio Dvigubas Bosas:</strong> 🦾 Geležinis Mega-Titanas + 👁️ Šešėlių Architektas (tampa Camo ir užtildo bokštus).'
+    ],
+    tableTitle: '6 Bokšteliai, 12 Evoliucijų ir Zonos Bosai',
+    tableHeaders: ['Bokštelis (Kaina)', 'Tipas • Oras / Camo', 'Tier-4 Evoliucijos', 'Zonos Bosų santrauka'],
+    tableRows: [
+      ['☀️ Saulės Lazeris (75)', 'Energija (2.5×) • ✈️ / ❌', '🔥 Plazmos Degiklis • 🌈 Prizmės Švyturys', 'Z1 (3): 🐌 Šliužų Karalius • Z2 (6): ⛏️ Geležinis Kurmis'],
+      ['🎵 Garso Bokštas (90)', 'Garsas (+15 % aura) • ✈️ / ❌', '🎶 Choro Harmonija • 🔊 Boso Smūgis', 'Z3 (9): 🌑 Šešėlių Valdovas (Camo) • Z4 (12): 🎺 Klaidingų Natų Baubas'],
+      ['🛸 Dronų Angaras (95)', 'Fizinė • ✈️ / 👁️ Camo', '📡 Žvalgas-Skeneris • 🚀 Raketinis Dronas', 'Z5 (15): 🤖 Kibernetinis Mega-Bosukas • Z6 (20): 🌿 Pelkių Valdovas (Camo)'],
+      ['🤖 Vejapjovių Barakai (100)', 'Fizinė (žemė) • ❌ / ❌', '🛡️ Šarvuoti Sargai • ⚡ Elektros Pjovėjai', 'Z7 (25): 🪨 Klinčių Kolosas (keičia skydus kas 8s)'],
+      ['🫐 Šilauogių Katapulta (105)', 'Fizinė (AoE + lėtina) • ❌ / ❌', '❄️ Arktinė Patranka • 🫐 Dviguba Svaidyklė', 'Z8 (30): 🦾 Mega-Titanas + 👁️ Šešėlių Architektas'],
+      ['🔋 Saulės Stotis (85)', 'Auksas +12 % nuotolio • ✈️ / ❌', '🏭 10 kW Elektrinė • 🌩️ Super-Akumuliatorius', '—']
+    ]
+  },
+  {
+    id: 'pinbolas',
+    title: 'Antigravitacijos Pinbolas',
+    icon: '⚡',
+    badge: '3 Aukštų 2.5D Pinbolas • 10× Fizika',
+    summary: 'Modernus kelių aukštų pinbolas su 3 unikaliais stalais, 4 misijomis + Wizard Mode, 3 Stalo Bosais, 3 slaptais kambariais ir 5–10 kl. Galių Viktorina.',
+    controls: [
+      '<strong>Kompiuteris:</strong> Kairės 3 mentelės <code>←/A</code>, dešinės 3 mentelės <code>→/D</code>, paleidiklis <code>Space/↓</code>, Nudge <code>↑/Shift</code>.',
+      '<strong>Telefonas:</strong> <code>100dvh</code> ekranas su kairės/dešinės mentelių zonomis, Launch ir Nudge mygtukais.',
+      '<strong>Progresas saugomas:</strong> <code>pinbolas_save_v1</code> (TOP 5 rekordai, misijos, slapti kambariai, apvalkalai).'
+    ],
+    eduGate: [
+      '<strong>Paleidžiant stalą:</strong> 3 uždaviniai (<code>Pinbolo paleidimas</code>).',
+      '<strong>Pasibaigus 3 kamuoliukams / išėjus po 1 šūvio:</strong> 3 uždaviniai (<code>Rezultato įrašymas</code>).',
+      '<strong>⚡ Galių Viktorina (<code>power-quiz.js</code>):</strong> iškart sustabdo 20 min. taimerį (<code>pinball_quiz</code>); 4/5 → Tier-1 galia, 8/10 → 🌈 Vaivorykštės Super-Multiball (3 kamuoliukai, ×3 taškai).'
+    ],
+    secrets: [
+      '<strong>5 Kamuoliuko Galios:</strong> 🔥 Ugnies (×2 tšk., 2× žala Bosui), 🧲 Magnetinis (traukia į rampas), ⚡ Žaibo (bamperių grandinė), 🛡️ Skydo (energijos barjeras tarp mentelių 30 s), 🌈 Vaivorykštės Super-Multiball (40 s, 15 s Ball Save).',
+      '<strong>4 Atrakinami apvalkalai:</strong> ⚪ Chromas (0), 🟡 Auksas (2 500), 💎 Kosminis Krištolas (6 000), 🟣 Neoninis Plienas (12 000 bendrų taškų).',
+      '<strong>2–3 stalų atrakinimas:</strong> 3 000 / 6 000 bendrų taškų ARBA įvykdžius 1 misiją.'
+    ],
+    tableTitle: '3 Unikalūs Staliukai, Bosai ir Slapti Kambariai',
+    tableHeaders: ['Stalas', 'Misijų grandinė (1–4)', 'Stalo Bosas', 'Slaptas kambarys'],
+    tableRows: [
+      ['1. Antigravitacijos Stotis (0 tšk.)', 'Taikiniai/A-N-T-I → 2× rampa → Portalas → Bosas → Wizard Mode', 'Plazmos Reaktorius (6 smūgiai)', 'Nulinės Gravitacijos Reaktorius (25 s, 0 g, magnetiniai impulsai)'],
+      ['2. Bubių Išradėjo Dirbtuvės (3000 tšk.)', 'Krumpliaračiai/B-U-B-I-A-I → 2× varinė rampa → Liukas → Bosas', 'Geležinis Golemas (pro besisukantį skydą)', 'Slaptasis Krumpliaračių Seifas (30 s, 2 kamuoliukai, 12 taikinių)'],
+      ['3. Kvantinis Miestas (6000 tšk.)', 'Neoniniai/C-Y-B-E-R → 3× kryžminės rampos → Glitch → Bosas', 'Kibernetinė Sfera (pro lazerinius barjerus)', 'Kvantinis Labirintas (25 s, gravitacija keičiasi kas 6 s, ×5 kristalai)']
+    ]
+  }
+];
+
+const CATEGORY_DESCRIPTIONS = {
+  linas: {
+    clock: 'Analoginis ciferblatas: pilnos valandos ir pusvalandžiai (SVG).',
+    money: 'Eurai, monetos ir grąža perkant prekes iki 20 € (SVG).',
+    inequality: 'Krokodilo ženklai <, >, = lyginant skaičius ir paprastus veiksmus.',
+    missing: 'Nežinomas dėmuo arba atėminys lygtyse iki 20.',
+    sequence: 'Didėjančios ir mažėjančios skaičių sekos kas 1, 2 ar 3.',
+    geometry: 'Trikampis, kvadratas, stačiakampis, skritulys, kampų skaičiavimas (SVG).',
+    double_half_scale: 'Dvigubai daugiau / pusė skaičiaus ir svarstyklių pusiausvyra (SVG).',
+    word_problem: '1 veiksmo tekstiniai uždaviniai (obuoliai, paukščiai, balionai).',
+    calendar: 'Savaitės dienos, mėnesių tvarka, metų laikai.',
+    verbal_logic: 'Kas netinka eilėje, priešingi žodžiai (antonimai), logika.',
+    nature: 'Lietuvos gyvūnai, paukščiai, medžiai ir metų laikų požymiai.',
+    safety: 'Šviesoforo spalvos, saugus elgesys gatvėje ir namuose.',
+    music_english: 'Anglų k. pagrindai (spalvos, gyvūnai, skaičiai) ir muzikos instrumentai.'
+  },
+  lukas: {
+    clock_time: 'Tikslios minutės, 24 val. formatas (popietė) ir laiko trukmė (SVG).',
+    units: 'Ilgio, masės ir tūrio matavimo vienetų vertimas (mm, cm, dm, m, kg, l).',
+    perimeter_area: 'Stačiakampio ir kvadrato perimetras P bei plotas S (SVG).',
+    fractions: 'Trupmenos skritulyje (pvz., 3/4) ir dalies radimas iš skaičiaus (SVG).',
+    order_of_ops: 'Veiksmų tvarka (×, ÷ prieš +, −) ir skliausteliai.',
+    division_remainder: 'Dalyba su liekana ir dalumo požymiai.',
+    sequences_equations: 'Sudėtingesnės sekos ir lygtys su nežinomu dauginamuoju/dalikliu.',
+    word_problem_2step: 'Dviejų veiksmų tekstiniai uždaviniai.',
+    compass: 'Kompaso kryptys (Š, R, P, V, ŠR, PV) ir pasisukimai 90°/180° (SVG).',
+    deduction_analogies: 'Žodžių analogijos (Žiema : šalta = vasara : ?) ir dedukcija.',
+    geography_nature: 'Lietuvos upės, miestai, žemynai ir gamtos dėsniai.',
+    music_english_3: 'Angliškos frazės, natos ir instrumentų šeimos.',
+    digital_safety: 'Slaptažodžių sauga, elgesys internete ir sveika gyvensena.'
+  }
+};
+
+const RESTORE_CHECKLIST_ITEMS = [
+  'Nuklonuota arba nukopijuota repozitorija (git clone https://github.com/Lisauskai/zaidimai.git)',
+  'Patikrintas šakninis CNAME failas (turi būti įrašyta bosas.eu)',
+  'GitHub Settings → Pages nustatyta main / (root) ir pažymėta Enforce HTTPS',
+  'Cloudflare DNS suvesti 4 GitHub Pages A įrašai (@) ir www CNAME į lisauskai.github.io',
+  'Cloudflare SSL/TLS nustatyta Full arba Full (strict)',
+  'Patikrinta, kad lokalus AGENTS.md lieka .gitignore sąraše (git check-ignore -v AGENTS.md)'
+];
+
+// ==================== 3. BŪSENA IR PAGALBINIAI ====================
+const state = {
+  activeTab: 'games',
+  activeGameId: 'math-rpg',
+  quizProfile: 'linas',
+  quizCategory: 'all',
+  activeDoc: 'manual',
+  docsCache: {},
+  checklistDone: new Set()
+};
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function readJsonSafe(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function showBanner(el, msg, isError = false) {
+  if (!el) return;
+  if (!msg) {
+    el.classList.add('hidden');
+    el.textContent = '';
+    return;
+  }
+  el.textContent = msg;
+  el.className = `status-banner ${isError ? 'is-error' : 'is-success'}`;
+}
+
+// ==================== 4. AUTH UI LOGIKA ====================
+const authScreen = document.getElementById('auth-screen');
+const dashboardShell = document.getElementById('dashboard-shell');
+const authModeBadge = document.getElementById('auth-mode-badge');
+const authTitle = document.getElementById('auth-title');
+const authSubtitle = document.getElementById('auth-subtitle');
+const setupForm = document.getElementById('setup-form');
+const loginForm = document.getElementById('login-form');
+const authMessage = document.getElementById('auth-message');
+
+function renderAuthScreen() {
+  const existing = readAdminAuthRecord();
+  showBanner(authMessage, '');
+
+  if (!existing) {
+    authModeBadge.textContent = '✨ Pirmas paleidimas šiame įrenginyje';
+    authTitle.textContent = 'Pirmas prisijungimas – susikurk slaptažodį';
+    authSubtitle.textContent =
+      'Įveskite vartotoją „tomas“ ir susigalvokite slaptažodį (min. 4 simboliai).';
+    setupForm.classList.remove('hidden');
+    loginForm.classList.add('hidden');
+    document.getElementById('setup-password').value = '';
+    document.getElementById('setup-password-repeat').value = '';
+  } else {
+    authModeBadge.textContent = '🔐 Tėčio zona';
+    authTitle.textContent = 'Administratoriaus prisijungimas';
+    authSubtitle.textContent = 'Įveskite vartotojo vardą „tomas“ ir savo slaptažodį.';
+    setupForm.classList.add('hidden');
+    loginForm.classList.remove('hidden');
+    document.getElementById('login-password').value = '';
+  }
+}
+
+function openDashboard() {
+  authScreen.classList.add('hidden');
+  dashboardShell.classList.remove('hidden');
+  initDashboardViews();
+}
+
+function lockToAuthScreen() {
+  setActiveSession(false);
+  dashboardShell.classList.add('hidden');
+  authScreen.classList.remove('hidden');
+  renderAuthScreen();
+}
+
+setupForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const user = document.getElementById('setup-username').value.trim().toLowerCase();
+  const pwd = document.getElementById('setup-password').value;
+  const pwd2 = document.getElementById('setup-password-repeat').value;
+
+  if (user !== ADMIN_USERNAME) {
+    showBanner(authMessage, 'Leidžiamas tik vartotojo vardas „tomas“.', true);
+    return;
+  }
+  if (pwd.length < 4) {
+    showBanner(authMessage, 'Slaptažodis turi būti bent 4 simbolių ilgio.', true);
+    return;
+  }
+  if (pwd !== pwd2) {
+    showBanner(authMessage, 'Slaptažodžiai nesutampa.', true);
+    return;
+  }
+
+  const salt = generateSaltHex(16);
+  const hash = await hashPasswordWithSalt(salt, pwd);
+  const now = new Date().toISOString();
+  writeAdminAuthRecord({
+    username: ADMIN_USERNAME,
+    salt,
+    hash,
+    createdAt: now,
+    updatedAt: now
+  });
+  setActiveSession(true);
+  openDashboard();
+});
+
+loginForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const record = readAdminAuthRecord();
+  if (!record) {
+    renderAuthScreen();
+    return;
+  }
+  const user = document.getElementById('login-username').value.trim().toLowerCase();
+  const pwd = document.getElementById('login-password').value;
+
+  if (user !== ADMIN_USERNAME) {
+    showBanner(authMessage, 'Neteisingas vartotojo vardas.', true);
+    return;
+  }
+  const candidateHash = await hashPasswordWithSalt(record.salt, pwd);
+  if (candidateHash !== record.hash) {
+    showBanner(authMessage, 'Neteisingas slaptažodis.', true);
+    return;
+  }
+
+  setActiveSession(true);
+  openDashboard();
+});
+
+document.getElementById('btn-logout').addEventListener('click', lockToAuthScreen);
+
+// Slaptažodžio keitimo modalas
+const pwdModal = document.getElementById('password-modal');
+const pwdModalMsg = document.getElementById('pwd-modal-message');
+const changePwdForm = document.getElementById('change-password-form');
+
+function closePwdModal() {
+  pwdModal.classList.add('hidden');
+  changePwdForm.reset();
+  showBanner(pwdModalMsg, '');
+}
+
+document.getElementById('btn-change-password').addEventListener('click', () => {
+  showBanner(pwdModalMsg, '');
+  changePwdForm.reset();
+  pwdModal.classList.remove('hidden');
+});
+document.getElementById('btn-close-pwd-modal').addEventListener('click', closePwdModal);
+document.getElementById('btn-cancel-pwd-modal').addEventListener('click', closePwdModal);
+
+changePwdForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const record = readAdminAuthRecord();
+  if (!record) return;
+
+  const cur = document.getElementById('pwd-current').value;
+  const nw = document.getElementById('pwd-new').value;
+  const rp = document.getElementById('pwd-repeat').value;
+
+  const curHash = await hashPasswordWithSalt(record.salt, cur);
+  if (curHash !== record.hash) {
+    showBanner(pwdModalMsg, 'Dabartinis slaptažodis neteisingas.', true);
+    return;
+  }
+  if (nw.length < 4) {
+    showBanner(pwdModalMsg, 'Naujas slaptažodis turi būti bent 4 simbolių ilgio.', true);
+    return;
+  }
+  if (nw !== rp) {
+    showBanner(pwdModalMsg, 'Nauji slaptažodžiai nesutampa.', true);
+    return;
+  }
+
+  const newSalt = generateSaltHex(16);
+  const newHash = await hashPasswordWithSalt(newSalt, nw);
+  writeAdminAuthRecord({
+    username: ADMIN_USERNAME,
+    salt: newSalt,
+    hash: newHash,
+    createdAt: record.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  });
+  showBanner(pwdModalMsg, 'Slaptažodis sėkmingai atnaujintas!', false);
+  setTimeout(closePwdModal, 900);
+});
+
+// ==================== 5. PENKIOS SKILTYS ====================
+function switchTab(tabId) {
+  state.activeTab = tabId;
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    const active = btn.dataset.tab === tabId;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  document.querySelectorAll('.tab-panel').forEach((panel) => {
+    panel.classList.toggle('hidden', panel.id !== `panel-${tabId}`);
+  });
+
+  if (tabId === 'device') renderDeviceTab();
+  if (tabId === 'docs') ensureDocsLoaded();
+  if (tabId === 'restore') ensureRestoreLoaded();
+}
+
+document.querySelectorAll('.tab-btn').forEach((btn) => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+// ==================== SKILTIS 1: ŽAIDIMŲ ŽINYNAS ====================
+function renderGamesSubnav() {
+  const wrap = document.getElementById('games-subnav');
+  wrap.innerHTML = GAMES_CATALOG.map(
+    (g) => `
+      <button type="button" class="game-pill ${g.id === state.activeGameId ? 'is-active' : ''}" data-game-id="${escapeHtml(g.id)}">
+        <span>${g.icon}</span>
+        <span>${escapeHtml(g.title)}</span>
+      </button>
+    `
+  ).join('');
+
+  wrap.querySelectorAll('.game-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.activeGameId = btn.dataset.gameId;
+      renderGamesSubnav();
+      renderSelectedGame();
+    });
+  });
+}
+
+function renderSelectedGame() {
+  const g = GAMES_CATALOG.find((x) => x.id === state.activeGameId) || GAMES_CATALOG[0];
+  const container = document.getElementById('game-detail-view');
+
+  container.innerHTML = `
+    <div class="glass-card game-hero">
+      <div class="game-hero-title">
+        <span class="game-hero-icon">${g.icon}</span>
+        <div>
+          <h3>${escapeHtml(g.title)}</h3>
+          <p>${escapeHtml(g.summary)}</p>
+        </div>
+      </div>
+      <div class="meta-badges">
+        <span class="badge-pill is-cyan">${escapeHtml(g.badge)}</span>
+        <a href="../games/${escapeHtml(g.id)}/index.html" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-cyan-soft">
+          ↗️ Atidaryti žaidimą
+        </a>
+      </div>
+    </div>
+
+    <div class="game-grid-2">
+      <div class="glass-card info-card">
+        <h4>🕹️ Valdymas ir saugojimas</h4>
+        <ul class="info-list">${g.controls.map((item) => `<li>${item}</li>`).join('')}</ul>
+      </div>
+      <div class="glass-card info-card">
+        <h4>🎓 Edukaciniai vartai ir taimeris</h4>
+        <ul class="info-list">${g.eduGate.map((item) => `<li>${item}</li>`).join('')}</ul>
+      </div>
+    </div>
+
+    <div class="glass-card info-card">
+      <h4>🗝️ Paslaptys, prizai ir paslėptos mechanikos</h4>
+      <ul class="info-list">${g.secrets.map((item) => `<li>${item}</li>`).join('')}</ul>
+    </div>
+
+    <div class="glass-card info-card">
+      <h4>📊 ${escapeHtml(g.tableTitle)}</h4>
+      <div class="table-scroll">
+        <table class="admin-table">
+          <thead>
+            <tr>${g.tableHeaders.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr>
+          </thead>
+          <tbody>
+            ${g.tableRows
+              .map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`)
+              .join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+// ==================== SKILTIS 2: KLAUSIMYNAI IR EDU-BANK ====================
+function populateCategorySelect() {
+  const select = document.getElementById('quiz-category-select');
+  const cats = CATEGORIES[state.quizProfile] || [];
+  const mathCats = cats.filter((c) => c.domain === 'math');
+  const genCats = cats.filter((c) => c.domain === 'general');
+
+  select.innerHTML = `
+    <option value="all">Visos kategorijos (numatytoji 80 % / 20 % proporcija)</option>
+    <option value="domain:math">Tik matematika (${mathCats.length} temos — ~80 %)</option>
+    <option value="domain:general">Tik bendraloginiai ir gamta (${genCats.length} temos — ~20 %)</option>
+    <optgroup label="Matematikos temos">
+      ${mathCats.map((c) => `<option value="cat:${escapeHtml(c.id)}">📐 ${escapeHtml(c.topicLabel)}</option>`).join('')}
+    </optgroup>
+    <optgroup label="Bendrieji klausimai">
+      ${genCats.map((c) => `<option value="cat:${escapeHtml(c.id)}">🌍 ${escapeHtml(c.topicLabel)}</option>`).join('')}
+    </optgroup>
+  `;
+  state.quizCategory = 'all';
+  select.value = 'all';
+}
+
+function renderCoverageTable() {
+  const prof = PROFILES[state.quizProfile];
+  const cats = CATEGORIES[state.quizProfile] || [];
+  const descMap = CATEGORY_DESCRIPTIONS[state.quizProfile] || {};
+  const mathCount = cats.filter((c) => c.domain === 'math').length;
+  const genCount = cats.filter((c) => c.domain === 'general').length;
+
+  document.getElementById('quiz-coverage-table').innerHTML = `
+    <div class="coverage-head">
+      <div>
+        <h3>${escapeHtml(prof.label)} — temų ir sunkumo matrica</h3>
+        <span class="muted-note">Kiekviename vartų rinkinyje: ${Math.round(prof.mathRatio * 100)} % matematikos (${mathCount} temos) ir ${Math.round((1 - prof.mathRatio) * 100)} % bendrųjų klausimų (${genCount} temos).</span>
+      </div>
+      <div class="meta-badges">
+        <span class="badge-pill is-cyan">80 % Matematika</span>
+        <span class="badge-pill is-violet">20 % Bendraloginiai</span>
+        <span class="badge-pill is-emerald">Iš viso: ${cats.length} kategorijų</span>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Domenas</th>
+            <th>Kategorijos ID</th>
+            <th>Tema</th>
+            <th>Turinys ir sunkumo lygis</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${cats
+            .map(
+              (c) => `
+                <tr>
+                  <td>
+                    <span class="badge-pill ${c.domain === 'math' ? 'is-cyan' : 'is-violet'}">
+                      ${c.domain === 'math' ? '📐 Matematika' : '🌍 Bendrieji'}
+                    </span>
+                  </td>
+                  <td><code>${escapeHtml(c.id)}</code></td>
+                  <td><strong>${escapeHtml(c.topicLabel)}</strong></td>
+                  <td>${escapeHtml(descMap[c.id] || '')}</td>
+                </tr>
+              `
+            )
+            .join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function generateAndRenderEduBankSamples() {
+  const filterVal = state.quizCategory;
+  const options = {};
+  if (filterVal.startsWith('domain:')) {
+    options.domain = filterVal.slice('domain:'.length);
+  } else if (filterVal.startsWith('cat:')) {
+    options.category = filterVal.slice('cat:'.length);
+  }
+
+  const tasks = generateTaskBatch(state.quizProfile, 10, options);
+  const metaEl = document.getElementById('quiz-preview-meta');
+  const grid = document.getElementById('quiz-preview-grid');
+
+  metaEl.textContent = `Sugeneruota ${tasks.length} gyvų uždavinių iš shared/edu-bank.js (${PROFILES[state.quizProfile].label})`;
+  metaEl.classList.remove('hidden');
+  grid.innerHTML = '';
+
+  tasks.forEach((task, idx) => {
+    const card = document.createElement('article');
+    card.className = 'glass-card quiz-card';
+
+    const optsHtml = (task.options || [])
+      .map((opt, oIdx) => {
+        const isCorrect = oIdx === task.correctIndex;
+        return `
+          <div class="option-item ${isCorrect ? 'is-correct' : ''}">
+            ${isCorrect ? '✅ ' : ''}${escapeHtml(opt)}
+          </div>
+        `;
+      })
+      .join('');
+
+    card.innerHTML = `
+      <div class="quiz-card-top">
+        <span class="badge-pill is-cyan">#${idx + 1} • ${escapeHtml(task.topicLabel)}</span>
+        <span class="badge-pill ${task.domain === 'math' ? 'is-emerald' : 'is-violet'}">
+          ${task.domain === 'math' ? 'Matematika' : 'Bendrieji'} • <code>${escapeHtml(task.category)}</code>
+        </span>
+      </div>
+      <div class="quiz-prompt">${escapeHtml(task.prompt)}</div>
+      <div class="quiz-visual hidden"></div>
+      <div class="options-list">${optsHtml}</div>
+      ${task.explanation ? `<div class="quiz-explanation">💡 ${escapeHtml(task.explanation)}</div>` : ''}
+    `;
+
+    if (task.visualSpec) {
+      const visualBox = card.querySelector('.quiz-visual');
+      if (renderTaskVisual(visualBox, task.visualSpec)) {
+        visualBox.classList.remove('hidden');
+      }
+    }
+    grid.appendChild(card);
+  });
+}
+
+function generateAndRenderPowerQuizSamples() {
+  const formats = ['number', 'number', 'word_time', 'word_time', 'ineq_tf', 'ineq_tf', 'choice', 'choice'];
+  const formatLabels = {
+    number: '⌨️ Įrašomas skaičius',
+    time: '🕒 Įrašomas laikas',
+    word: '✍️ Įrašomas žodis',
+    inequality: '⚖️ Palyginimas / Taip-Ne',
+    choice: '🔘 Pasirinkimas + SVG'
+  };
+
+  const metaEl = document.getElementById('quiz-preview-meta');
+  const grid = document.getElementById('quiz-preview-grid');
+  metaEl.textContent = `Sugeneruota 8 Pinbolo „Galių Viktorinos“ klausimai iš games/pinbolas/js/power-quiz.js (${PROFILES[state.quizProfile].label})`;
+  metaEl.classList.remove('hidden');
+  grid.innerHTML = '';
+
+  const recentIds = [];
+  formats.forEach((fmt, idx) => {
+    const q = generatePowerQuizQuestion(state.quizProfile, { forcedFormat: fmt, recentIds });
+    if (q.id) recentIds.push(q.id);
+
+    const card = document.createElement('article');
+    card.className = 'glass-card quiz-card';
+
+    const answerStr = q.answerDisplay || q.answer || (q.correctNumber !== undefined ? String(q.correctNumber) : '');
+    let answerBlockHtml = '';
+    if (Array.isArray(q.options) && q.options.length > 0) {
+      answerBlockHtml = `
+        <div class="options-list">
+          ${q.options
+            .map((opt, oIdx) => {
+              const isCorrect = oIdx === q.correctIndex;
+              return `<div class="option-item ${isCorrect ? 'is-correct' : ''}">${isCorrect ? '✅ ' : ''}${escapeHtml(opt)}</div>`;
+            })
+            .join('')}
+        </div>
+      `;
+    } else {
+      answerBlockHtml = `<div class="typed-answer-box">✅ Teisingas įrašomas atsakymas: ${escapeHtml(answerStr)}</div>`;
+    }
+
+    card.innerHTML = `
+      <div class="quiz-card-top">
+        <span class="badge-pill is-violet">#${idx + 1} • ${escapeHtml(q.topicLabel || 'Viktorina')}</span>
+        <span class="badge-pill is-amber">${escapeHtml(formatLabels[q.format] || q.format)}</span>
+      </div>
+      <div class="quiz-prompt">${escapeHtml(q.prompt)}</div>
+      <div class="quiz-visual hidden"></div>
+      ${answerBlockHtml}
+      ${q.explanation ? `<div class="quiz-explanation">💡 ${escapeHtml(q.explanation)}</div>` : ''}
+    `;
+
+    if (q.visualSpec) {
+      const visualBox = card.querySelector('.quiz-visual');
+      if (renderTaskVisual(visualBox, q.visualSpec)) {
+        visualBox.classList.remove('hidden');
+      }
+    }
+    grid.appendChild(card);
+  });
+}
+
+function initQuizTab() {
+  document.querySelectorAll('#quiz-profile-switch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.quizProfile = btn.dataset.profile;
+      document.querySelectorAll('#quiz-profile-switch .seg-btn').forEach((b) => {
+        b.classList.toggle('is-active', b === btn);
+      });
+      populateCategorySelect();
+      renderCoverageTable();
+      generateAndRenderEduBankSamples();
+    });
+  });
+
+  document.getElementById('quiz-category-select').addEventListener('change', (e) => {
+    state.quizCategory = e.target.value;
+    generateAndRenderEduBankSamples();
+  });
+
+  document.getElementById('btn-gen-edubank').addEventListener('click', generateAndRenderEduBankSamples);
+  document.getElementById('btn-gen-powerquiz').addEventListener('click', generateAndRenderPowerQuizSamples);
+
+  populateCategorySelect();
+  renderCoverageTable();
+}
+
+// ==================== SKILTIS 3: ŠIO ĮRENGINIO KONTROLĖ ====================
+function summarizeChildProgress(childId) {
+  const mathSave = readJsonSafe(
+    childId === 'linas' ? 'skaiciu_karalyste_save_linas_v2' : 'skaiciu_karalyste_save_lukas_v2'
+  );
+  const raceSave = readJsonSafe(
+    childId === 'linas' ? 'lenktynes_save_linas' : 'lenktynes_save_lukas'
+  );
+  const labSave = readJsonSafe('proto_lab_progress');
+  const labBucket = childId === 'linas' ? labSave?.grade1 : labSave?.grade3;
+  const defSave = readJsonSafe('gynyba_save_v1');
+  const defBucket = defSave?.[childId];
+  const pinSave = readJsonSafe('pinbolas_save_v1');
+  const pinBucket = pinSave?.[childId];
+
+  const mathText = mathSave
+    ? `Lygis ${mathSave.unlockedLevel || 1}/50 • 🪙 ${Number(mathSave.coins || 0).toLocaleString('lt-LT')} • 💎 ${mathSave.crystals || 0}`
+    : 'Dar nežaista';
+
+  const raceText = raceSave
+    ? `🪙 ${Number(raceSave.coins || 0).toLocaleString('lt-LT')} • 🏆 ${raceSave.wins || 0} perg.`
+    : 'Dar nežaista';
+
+  const labSolved = Array.isArray(labBucket?.solvedLevels) ? labBucket.solvedLevels.length : 0;
+  const labText = labBucket
+    ? `🧩 ${labSolved}/120 lygių • 💎 ${labBucket.crystals || 0}`
+    : 'Dar nežaista';
+
+  const defCompleted = Array.isArray(defBucket?.completedLevels) ? defBucket.completedLevels.length : 0;
+  const defText = defBucket
+    ? `⭐ ${defBucket.stars || 0} • 🛡️ ${defCompleted}/30 lygių`
+    : 'Dar nežaista';
+
+  const pinBestList = Object.values(pinBucket?.bestScores || {}).map((v) => Number(v) || 0);
+  const pinBest = pinBestList.length ? Math.max(...pinBestList) : 0;
+  const pinText = pinBucket
+    ? `🏆 Rekordas ${pinBest.toLocaleString('lt-LT')} • 🎯 Misijos ${pinBucket.missionsCompleted || 0}/4`
+    : 'Dar nežaista';
+
+  return [
+    ['⚔️ Skaičių Karalystė', mathText],
+    ['🏎️ Bulių Lenktynės', raceText],
+    ['🧪 Proto Laboratorija', labText],
+    ['🏰 Bubių Tvirtovė', defText],
+    ['⚡ Antigrav. Pinbolas', pinText]
+  ];
+}
+
+function clearProfileDebt(childId) {
+  const store = readDebtStore();
+  if (store[childId]) {
+    store[childId] = {
+      remaining: 0,
+      reloads: 0,
+      title: '',
+      currentTask: null,
+      updatedAt: Date.now()
+    };
+    writeDebtStore(store);
+  }
+}
+
+function adjustChildTimer(childId, action) {
+  const rem = getRemainingPlaytimeSeconds(childId);
+  if (action === 'add5') {
+    setRemainingPlaytimeSeconds(childId, rem + 300);
+  } else if (action === 'add10') {
+    setRemainingPlaytimeSeconds(childId, rem + 600);
+  } else if (action === 'reset20') {
+    const data = loadGlobalPlaytime(childId);
+    saveGlobalPlaytime(childId, {
+      lastPlayedDate: data.lastPlayedDate,
+      dailyTimeLimitSeconds: DEFAULT_DAILY_TIME_LIMIT_SECONDS,
+      timePlayedTodaySeconds: 0
+    });
+  } else if (action === 'lock') {
+    setRemainingPlaytimeSeconds(childId, 0);
+  }
+  renderDeviceTab();
+}
+
+function renderDeviceTab() {
+  const grid = document.getElementById('device-cards-grid');
+  const children = [
+    { id: 'linas', title: '🟢 Linas (1 klasė)' },
+    { id: 'lukas', title: '🔵 Lukas (3 klasė)' }
+  ];
+
+  grid.innerHTML = children
+    .map((child) => {
+      const timeData = loadGlobalPlaytime(child.id);
+      const rem = getRemainingPlaytimeSeconds(child.id);
+      const debt = getDebtSummary(child.id);
+      const hasDebt = debt.active && debt.remaining > 0;
+      const rows = summarizeChildProgress(child.id);
+
+      return `
+        <article class="glass-card child-card" data-child="${child.id}">
+          <div class="child-card-head">
+            <div class="child-name">${child.title}</div>
+            <span class="badge-pill ${rem > 0 ? 'is-emerald' : 'is-amber'}">
+              ${rem > 0 ? '🟢 Gali žaisti' : '🔒 Laikas baigėsi'}
+            </span>
+          </div>
+
+          <div class="timer-box">
+            <div class="timer-readout">
+              <div>
+                <div class="control-label">Likęs šiandienos laikas</div>
+                <div class="timer-big ${rem <= 0 ? 'is-locked' : ''}">${formatMMSS(rem)}</div>
+              </div>
+              <div class="muted-note">
+                Limitas: ${formatMMSS(timeData.dailyTimeLimitSeconds)} • Pražaista: ${formatMMSS(timeData.timePlayedTodaySeconds)}
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-sm btn-emerald" data-timer-action="add5" data-child="${child.id}">+5 min</button>
+              <button type="button" class="btn btn-sm btn-primary" data-timer-action="add10" data-child="${child.id}">+10 min</button>
+              <button type="button" class="btn btn-sm btn-amber" data-timer-action="reset20" data-child="${child.id}">Atstatyti 20:00</button>
+              <button type="button" class="btn btn-sm btn-danger-soft" data-timer-action="lock" data-child="${child.id}">Užrakinti (00:00)</button>
+            </div>
+          </div>
+
+          <div class="debt-box ${hasDebt ? 'has-debt' : ''}">
+            <div>
+              <div class="control-label">Užduočių skola (${DEBT_STORAGE_KEY})</div>
+              <div>
+                ${
+                  hasDebt
+                    ? `⚠️ Liko <strong>${debt.remaining} užd.</strong> (perkrovimo baudų: ${debt.reloads})`
+                    : '✅ Skolos nėra'
+                }
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm ${hasDebt ? 'btn-amber' : 'btn-ghost'}" data-clear-debt="${child.id}">
+              🧹 Nuimti skolą
+            </button>
+          </div>
+
+          <div>
+            <div class="control-label" style="margin-bottom:8px;">Sukauptas progresas šiame įrenginyje</div>
+            <div class="progress-grid">
+              ${rows
+                .map(([name, val]) => `<div class="prog-row"><span>${name}</span><span>${escapeHtml(val)}</span></div>`)
+                .join('')}
+            </div>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+
+  grid.querySelectorAll('[data-timer-action]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      adjustChildTimer(btn.dataset.child, btn.dataset.timerAction);
+    });
+  });
+
+  grid.querySelectorAll('[data-clear-debt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      clearProfileDebt(btn.dataset.clearDebt);
+      renderDeviceTab();
+    });
+  });
+}
+
+function isAllowedBackupKey(key) {
+  if (key === ADMIN_AUTH_KEY) return false;
+  if (BACKUP_EXACT_KEYS.has(key)) return true;
+  return BACKUP_PREFIXES.some((prefix) => key.startsWith(prefix));
+}
+
+function collectDeviceBackup() {
+  const keys = {};
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const k = localStorage.key(i);
+    if (k && isAllowedBackupKey(k)) {
+      keys[k] = localStorage.getItem(k);
+    }
+  }
+  return {
+    exportedAt: new Date().toISOString(),
+    source: 'bosas.eu/admin',
+    keys
+  };
+}
+
+function initDeviceControls() {
+  document.getElementById('btn-refresh-device').addEventListener('click', renderDeviceTab);
+  const backupStatus = document.getElementById('backup-status');
+
+  document.getElementById('btn-export-backup').addEventListener('click', () => {
+    const payload = collectDeviceBackup();
+    const count = Object.keys(payload.keys).length;
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bosas_eu_backup_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showBanner(backupStatus, `Eksportuota ${count} progreso / taimerio raktų į JSON failą.`, false);
+  });
+
+  const fileInput = document.getElementById('input-import-backup');
+  document.getElementById('btn-trigger-import').addEventListener('click', () => {
+    fileInput.value = '';
+    fileInput.click();
+  });
+
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const sourceMap = parsed && typeof parsed.keys === 'object' && parsed.keys !== null ? parsed.keys : parsed;
+      if (!sourceMap || typeof sourceMap !== 'object') {
+        throw new Error('Neteisingas JSON formatas.');
+      }
+      let restored = 0;
+      for (const [k, v] of Object.entries(sourceMap)) {
+        if (isAllowedBackupKey(k) && typeof v === 'string') {
+          localStorage.setItem(k, v);
+          restored += 1;
+        }
+      }
+      renderDeviceTab();
+      showBanner(backupStatus, `Sėkmingai atkurta raktų: ${restored}.`, false);
+    } catch (err) {
+      showBanner(backupStatus, `Nepavyko atkurti kopijos: ${err.message}`, true);
+    }
+  });
+}
+
+// ==================== SKILTIS 4 ir 5: LENGVAS MARKDOWN RENDERERIS ====================
+function highlightQuery(htmlEscapedText, query) {
+  if (!query) return htmlEscapedText;
+  const safeQ = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(${safeQ})`, 'gi');
+  return htmlEscapedText.replace(re, '<mark>$1</mark>');
+}
+
+function formatInlineMd(raw, query = '') {
+  const codeSpans = [];
+  let work = String(raw).replace(/`([^`]+)`/g, (_, code) => {
+    const idx = codeSpans.length;
+    codeSpans.push(`<code>${escapeHtml(code)}</code>`);
+    return `\u0000CODE${idx}\u0000`;
+  });
+
+  const links = [];
+  work = work.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
+    const cleanHref = href.trim();
+    const safeUrl = /^(https?:\/\/|\.\/|\.\.\/|#)/.test(cleanHref) ? cleanHref : '#';
+    const idx = links.length;
+    const targetAttr = /^https?:\/\//.test(safeUrl) ? ' target="_blank" rel="noopener noreferrer"' : '';
+    links.push(`<a href="${escapeHtml(safeUrl)}"${targetAttr}>${highlightQuery(escapeHtml(label), query)}</a>`);
+    return `\u0000LINK${idx}\u0000`;
+  });
+
+  work = highlightQuery(escapeHtml(work), query);
+  work = work.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  work = work.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  work = work.replace(/<br\s*\/?>/gi, '<br>');
+
+  work = work.replace(/\u0000LINK(\d+)\u0000/g, (_, idx) => links[Number(idx)] || '');
+  work = work.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeSpans[Number(idx)] || '');
+  return work;
+}
+
+function slugify(text) {
+  return String(text)
+    .toLowerCase()
+    .replace(/<[^>]+>/g, '')
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .slice(0, 64);
+}
+
+function renderMarkdownDocument(mdText, searchQuery = '') {
+  const lines = String(mdText || '').replace(/\r\n/g, '\n').split('\n');
+  const out = [];
+  const toc = [];
+  const usedIds = new Map();
+  let i = 0;
+
+  const uniqueSlug = (rawTitle) => {
+    const base = slugify(rawTitle) || 'skyrius';
+    const count = usedIds.get(base) || 0;
+    usedIds.set(base, count + 1);
+    return count === 0 ? base : `${base}-${count}`;
+  };
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    // Fenced code block
+    const fenceMatch = line.match(/^```(.*)$/);
+    if (fenceMatch) {
+      const lang = fenceMatch[1].trim() || 'text';
+      const codeLines = [];
+      i += 1;
+      while (i < lines.length && !/^```/.test(lines[i])) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      i += 1;
+      const rawCode = codeLines.join('\n');
+      out.push(`
+        <div class="code-block-wrap">
+          <div class="code-block-head">
+            <span>${escapeHtml(lang)}</span>
+            <button type="button" class="copy-code-btn">📋 Kopijuoti</button>
+          </div>
+          <pre><code>${escapeHtml(rawCode)}</code></pre>
+        </div>
+      `);
+      continue;
+    }
+
+    // Blank line
+    if (!line.trim()) {
+      i += 1;
+      continue;
+    }
+
+    // Horizontal rule
+    if (/^(-{3,}|\*{3,})$/.test(line.trim())) {
+      out.push('<hr>');
+      i += 1;
+      continue;
+    }
+
+    // Heading
+    const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
+    if (hMatch) {
+      const level = hMatch[1].length;
+      const text = hMatch[2].trim();
+      const id = uniqueSlug(text);
+      if (level === 2 || level === 3) {
+        toc.push({ level, id, text: text.replace(/`/g, '') });
+      }
+      out.push(`<h${level} id="${escapeHtml(id)}">${formatInlineMd(text, searchQuery)}</h${level}>`);
+      i += 1;
+      continue;
+    }
+
+    // Blockquote
+    if (/^>\s?/.test(line)) {
+      const quoteLines = [];
+      while (i < lines.length && /^>\s?/.test(lines[i])) {
+        quoteLines.push(lines[i].replace(/^>\s?/, ''));
+        i += 1;
+      }
+      out.push(`<blockquote>${formatInlineMd(quoteLines.join(' '), searchQuery)}</blockquote>`);
+      continue;
+    }
+
+    // GFM Table
+    if (line.includes('|') && i + 1 < lines.length && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])) {
+      const parseRow = (r) =>
+        r
+          .trim()
+          .replace(/^\|/, '')
+          .replace(/\|$/, '')
+          .split('|')
+          .map((c) => c.trim());
+      const headers = parseRow(line);
+      i += 2;
+      const bodyRows = [];
+      while (i < lines.length && lines[i].includes('|') && lines[i].trim() !== '') {
+        bodyRows.push(parseRow(lines[i]));
+        i += 1;
+      }
+      out.push(`
+        <div class="table-scroll">
+          <table class="admin-table">
+            <thead><tr>${headers.map((h) => `<th>${formatInlineMd(h, searchQuery)}</th>`).join('')}</tr></thead>
+            <tbody>
+              ${bodyRows
+                .map((r) => `<tr>${r.map((c) => `<td>${formatInlineMd(c, searchQuery)}</td>`).join('')}</tr>`)
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      `);
+      continue;
+    }
+
+    // Lists
+    if (/^\s*([-*]|\d+\.)\s+/.test(line)) {
+      const isOrdered = /^\s*\d+\.\s+/.test(line);
+      const tag = isOrdered ? 'ol' : 'ul';
+      const items = [];
+      while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\s*([-*]|\d+\.)\s+/, ''));
+        i += 1;
+      }
+      out.push(`<${tag}>${items.map((it) => `<li>${formatInlineMd(it, searchQuery)}</li>`).join('')}</${tag}>`);
+      continue;
+    }
+
+    // Paragraph
+    const paraLines = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() !== '' &&
+      !/^(#{1,4}\s+|```|>|[-*]\s+|\d+\.\s+|-{3,}$)/.test(lines[i]) &&
+      !(lines[i].includes('|') && i + 1 < lines.length && /^\s*\|?[\s:-]+\|/.test(lines[i + 1]))
+    ) {
+      paraLines.push(lines[i].trim());
+      i += 1;
+    }
+    if (paraLines.length) {
+      out.push(`<p>${formatInlineMd(paraLines.join(' '), searchQuery)}</p>`);
+    } else {
+      i += 1;
+    }
+  }
+
+  return { html: out.join('\n'), toc };
+}
+
+function attachCopyHandlers(containerEl) {
+  containerEl.querySelectorAll('.copy-code-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const codeEl = btn.closest('.code-block-wrap')?.querySelector('pre code');
+      if (!codeEl) return;
+      try {
+        await navigator.clipboard.writeText(codeEl.textContent || '');
+        const prev = btn.textContent;
+        btn.textContent = '✅ Nukopijuota!';
+        setTimeout(() => {
+          btn.textContent = prev;
+        }, 1600);
+      } catch (e) {
+        btn.textContent = '⚠️ Nepavyko';
+      }
+    });
+  });
+}
+
+async function fetchDocCached(docKey, url) {
+  if (state.docsCache[docKey]) return state.docsCache[docKey];
+  const resp = await fetch(`${url}?v=${DOC_CACHE_VER}`);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const text = await resp.text();
+  state.docsCache[docKey] = text;
+  return text;
+}
+
+async function renderDocsTab() {
+  const docKey = state.activeDoc;
+  const url = docKey === 'manual' ? '../docs/MANUAL.md' : '../docs/ARCHITECTURE.md';
+  const contentEl = document.getElementById('docs-content');
+  const tocEl = document.getElementById('docs-toc');
+  const searchVal = document.getElementById('docs-search-input').value.trim();
+  const countEl = document.getElementById('docs-search-count');
+
+  try {
+    const mdText = await fetchDocCached(docKey, url);
+    const { html, toc } = renderMarkdownDocument(mdText, searchVal);
+    contentEl.innerHTML = html;
+    attachCopyHandlers(contentEl);
+
+    tocEl.innerHTML = toc
+      .map(
+        (item) => `
+          <a href="#${escapeHtml(item.id)}" class="toc-link lvl-${item.level}" data-toc-target="${escapeHtml(item.id)}">
+            ${escapeHtml(item.text)}
+          </a>
+        `
+      )
+      .join('');
+
+    tocEl.querySelectorAll('.toc-link').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const target = document.getElementById(link.dataset.tocTarget);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    if (searchVal) {
+      const matches = contentEl.querySelectorAll('mark').length;
+      countEl.textContent = matches > 0 ? `Rasta: ${matches}` : 'Nerasta';
+      const firstMark = contentEl.querySelector('mark');
+      if (firstMark) firstMark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+      countEl.textContent = '';
+    }
+  } catch (err) {
+    contentEl.innerHTML = `<p class="status-banner is-error">Nepavyko užkrauti dokumento (${escapeHtml(url)}): ${escapeHtml(err.message)}</p>`;
+  }
+}
+
+let docsInitialized = false;
+function ensureDocsLoaded() {
+  if (!docsInitialized) {
+    docsInitialized = true;
+    document.querySelectorAll('#docs-doc-switch .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeDoc = btn.dataset.doc;
+        document.querySelectorAll('#docs-doc-switch .seg-btn').forEach((b) => {
+          b.classList.toggle('is-active', b === btn);
+        });
+        renderDocsTab();
+      });
+    });
+    document.getElementById('docs-search-input').addEventListener('input', () => {
+      renderDocsTab();
+    });
+  }
+  renderDocsTab();
+}
+
+function renderRestoreChecklist() {
+  const wrap = document.getElementById('restore-checklist');
+  const pill = document.getElementById('checklist-progress-pill');
+
+  wrap.innerHTML = RESTORE_CHECKLIST_ITEMS.map((text, idx) => {
+    const checked = state.checklistDone.has(idx);
+    return `
+      <label class="check-item ${checked ? 'is-checked' : ''}">
+        <input type="checkbox" data-check-idx="${idx}" ${checked ? 'checked' : ''} />
+        <span>${escapeHtml(text)}</span>
+      </label>
+    `;
+  }).join('');
+
+  pill.textContent = `${state.checklistDone.size} / ${RESTORE_CHECKLIST_ITEMS.length}`;
+
+  wrap.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+    cb.addEventListener('change', () => {
+      const idx = Number(cb.dataset.checkIdx);
+      if (cb.checked) state.checklistDone.add(idx);
+      else state.checklistDone.delete(idx);
+      renderRestoreChecklist();
+    });
+  });
+}
+
+let restoreInitialized = false;
+async function ensureRestoreLoaded() {
+  if (!restoreInitialized) {
+    restoreInitialized = true;
+    renderRestoreChecklist();
+  }
+  const contentEl = document.getElementById('restore-content');
+  try {
+    const mdText = await fetchDocCached('restore', '../RESTORE.md');
+    const { html } = renderMarkdownDocument(mdText, '');
+    contentEl.innerHTML = html;
+    attachCopyHandlers(contentEl);
+  } catch (err) {
+    contentEl.innerHTML = `<p class="status-banner is-error">Nepavyko užkrauti RESTORE.md: ${escapeHtml(err.message)}</p>`;
+  }
+}
+
+// ==================== 6. PULTELIO INICIALIZAVIMAS ====================
+let dashboardInitialized = false;
+function initDashboardViews() {
+  if (dashboardInitialized) {
+    if (state.activeTab === 'device') renderDeviceTab();
+    return;
+  }
+  dashboardInitialized = true;
+  renderGamesSubnav();
+  renderSelectedGame();
+  initQuizTab();
+  initDeviceControls();
+  renderDeviceTab();
+}
+
+// Paleidimas
+if (hasActiveSession() && readAdminAuthRecord()) {
+  openDashboard();
+} else {
+  renderAuthScreen();
+}

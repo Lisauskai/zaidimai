@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>🛡️ Bosas.eu — Tėčio Valdymo Pultelis</title>
+  <script>
+    if (location.pathname.endsWith('/admin')) {
+      location.replace(location.pathname + '/' + location.search + location.hash);
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./style.css?v=20261207f" />
+</head>
+<body>
+  <div class="bg-orb orb-1" aria-hidden="true"></div>
+  <div class="bg-orb orb-2" aria-hidden="true"></div>
+  <div class="bg-orb orb-3" aria-hidden="true"></div>
+
+  <!-- 1. PRISIJUNGIMO / PIRMO KARTO SUKŪRIMO EKRANAS -->
+  <main id="auth-screen" class="auth-screen">
+    <section class="glass-card auth-card" aria-labelledby="auth-title">
+      <div class="auth-badge" id="auth-mode-badge">🔐 Tėčio zona</div>
+      <h1 id="auth-title">Administratoriaus prisijungimas</h1>
+      <p id="auth-subtitle" class="auth-subtitle">
+        Įveskite administratoriaus vardą ir slaptažodį.
+      </p>
+
+      <!-- Pirmo karto srautas (kai bosas_admin_auth_v1 dar nėra) -->
+      <form id="setup-form" class="auth-form hidden" novalidate>
+        <div class="field-group">
+          <label for="setup-username">Vartotojo vardas</label>
+          <input
+            id="setup-username"
+            type="text"
+            value="tomas"
+            autocomplete="username"
+            required
+            placeholder="tomas"
+          />
+        </div>
+        <div class="field-group">
+          <label for="setup-password">Naujas slaptažodis (min. 4 simboliai)</label>
+          <input
+            id="setup-password"
+            type="password"
+            autocomplete="new-password"
+            minlength="4"
+            required
+            placeholder="••••"
+          />
+        </div>
+        <div class="field-group">
+          <label for="setup-password-repeat">Pakartokite slaptažodį</label>
+          <input
+            id="setup-password-repeat"
+            type="password"
+            autocomplete="new-password"
+            minlength="4"
+            required
+            placeholder="••••"
+          />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">
+          🔐 Sukurti slaptažodį ir prisijungti
+        </button>
+      </form>
+
+      <!-- Įprastas prisijungimas -->
+      <form id="login-form" class="auth-form hidden" novalidate>
+        <div class="field-group">
+          <label for="login-username">Vartotojo vardas</label>
+          <input
+            id="login-username"
+            type="text"
+            autocomplete="username"
+            required
+            placeholder="tomas"
+          />
+        </div>
+        <div class="field-group">
+          <label for="login-password">Slaptažodis</label>
+          <input
+            id="login-password"
+            type="password"
+            autocomplete="current-password"
+            required
+            placeholder="••••"
+          />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">
+          🚀 Prisijungti
+        </button>
+      </form>
+
+      <div id="auth-message" class="status-banner hidden" role="alert"></div>
+
+      <p class="auth-footnote">
+        Slaptažodis niekur nesaugomas atviru tekstu – tik su druska maišyta SHA-256 maiša šiame įrenginyje.
+      </p>
+    </section>
+  </main>
+
+  <!-- 2. PAGRINDINIS VALDYMO PULTELIS -->
+  <div id="dashboard-shell" class="dashboard-shell hidden">
+    <header class="topbar glass-card">
+      <div class="topbar-brand">
+        <span class="brand-logo">🛡️</span>
+        <div>
+          <div class="brand-title">Bosas.eu Admin</div>
+          <div class="brand-sub">Tėčio valdymo ir dokumentacijos pultelis</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="user-pill">👤 <strong id="active-admin-name">tomas</strong></span>
+        <button id="btn-change-password" type="button" class="btn btn-ghost">
+          🔑 Keisti slaptažodį
+        </button>
+        <button id="btn-logout" type="button" class="btn btn-danger-soft">
+          🚪 Atsijungti
+        </button>
+        <a href="../" target="_blank" rel="noopener noreferrer" class="btn btn-cyan-soft">
+          ↗️ Portalas
+        </a>
+      </div>
+    </header>
+
+    <!-- 5 SKILČIŲ NAVIGACIJA -->
+    <nav class="tabs-bar glass-card" role="tablist" aria-label="Administratoriaus skiltys">
+      <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="games">
+        🎮 Žaidimų žinynas
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="quiz">
+        🧠 Klausimynai
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="device">
+        ⏱️ Įrenginio kontrolė
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="docs">
+        📖 Dokumentacija
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="restore">
+        🛠️ Atkūrimas
+      </button>
+    </nav>
+
+    <main class="panels-wrap">
+      <!-- SKILTIS 1: ŽAIDIMŲ ŽINYNAS IR PASLAPTYS -->
+      <section id="panel-games" class="tab-panel" role="tabpanel">
+        <div class="section-header">
+          <div>
+            <h2>🎮 Žaidimų žinynas, mechanikos ir paslaptys</h2>
+            <p>Pasirinkite žaidimą, kad pamatytumėte lygius, priešus, bosus, slaptas funkcijas ir vartų taisykles.</p>
+          </div>
+        </div>
+        <div id="games-subnav" class="subnav-pills"></div>
+        <div id="game-detail-view" class="game-detail-view"></div>
+      </section>
+
+      <!-- SKILTIS 2: KLAUSIMYNAI IR SUNKUMO PERŽIŪRA -->
+      <section id="panel-quiz" class="tab-panel hidden" role="tabpanel">
+        <div class="section-header">
+          <div>
+            <h2>🧠 Klausimynai ir gyvas `edu-bank.js` tikrintuvas</h2>
+            <p>Peržiūrėkite 1 klasės (Linas) ir 3 klasės (Lukas) temų proporcijas bei sugeneruokite gyvus pavyzdžius su SVG piešiniais.</p>
+          </div>
+        </div>
+
+        <div class="glass-card controls-toolbar">
+          <div class="control-block">
+            <span class="control-label">Profilis</span>
+            <div class="segmented" id="quiz-profile-switch">
+              <button type="button" class="seg-btn is-active" data-profile="linas">🟢 Linas (1 klasė)</button>
+              <button type="button" class="seg-btn" data-profile="lukas">🔵 Lukas (3 klasė)</button>
+            </div>
+          </div>
+
+          <div class="control-block control-grow">
+            <label for="quiz-category-select" class="control-label">Kategorijos filtras</label>
+            <select id="quiz-category-select" class="select-input"></select>
+          </div>
+
+          <div class="control-actions">
+            <button id="btn-gen-edubank" type="button" class="btn btn-primary">
+              🎲 Sugeneruoti 10 pavyzdžių
+            </button>
+            <button id="btn-gen-powerquiz" type="button" class="btn btn-violet">
+              ⚡ Pinbolo Galių Viktorinos pavyzdžiai (8)
+            </button>
+          </div>
+        </div>
+
+        <div id="quiz-coverage-table" class="glass-card coverage-card"></div>
+
+        <div id="quiz-preview-meta" class="preview-meta hidden"></div>
+        <div id="quiz-preview-grid" class="quiz-preview-grid"></div>
+      </section>
+
+      <!-- SKILTIS 3: ŠIO ĮRENGINIO KONTROLĖ -->
+      <section id="panel-device" class="tab-panel hidden" role="tabpanel">
+        <div class="section-header">
+          <div>
+            <h2>⏱️ Šio įrenginio kontrolė (Taimeris, Skola ir Progresas)</h2>
+            <p>Duomenys nuskaitomi ir keičiami tiesiogiai šios naršyklės <code>localStorage</code> atmintyje.</p>
+          </div>
+          <button id="btn-refresh-device" type="button" class="btn btn-ghost">🔄 Atnaujinti duomenis</button>
+        </div>
+
+        <div id="device-cards-grid" class="device-cards-grid"></div>
+
+        <section class="glass-card backup-card">
+          <div class="backup-head">
+            <div>
+              <h3>💾 Šio įrenginio progreso kopija ir perkėlimas</h3>
+              <p>
+                Eksportuokite visų 5 žaidimų progresą, dienos taimerį ir skolą į vieną JSON failą arba atkurkite iš anksčiau išsaugotos kopijos (pvz., perkeliant tarp telefono ir kompiuterio).
+              </p>
+            </div>
+            <div class="backup-actions">
+              <button id="btn-export-backup" type="button" class="btn btn-primary">
+                💾 Atsisiųsti šio įrenginio progreso kopiją (JSON)
+              </button>
+              <button id="btn-trigger-import" type="button" class="btn btn-emerald">
+                📥 Atkurti iš JSON
+              </button>
+              <input id="input-import-backup" type="file" accept="application/json,.json" class="hidden" />
+            </div>
+          </div>
+          <div id="backup-status" class="status-banner hidden" role="status"></div>
+        </section>
+      </section>
+
+      <!-- SKILTIS 4: INSTRUKCIJA IR ARCHITEKTŪRA -->
+      <section id="panel-docs" class="tab-panel hidden" role="tabpanel">
+        <div class="section-header">
+          <div>
+            <h2>📖 Instrukcija ir projekto architektūra</h2>
+            <p>Gyvai užkraunami dokumentai iš <code>docs/MANUAL.md</code> ir <code>docs/ARCHITECTURE.md</code>.</p>
+          </div>
+        </div>
+
+        <div class="glass-card docs-toolbar">
+          <div class="segmented" id="docs-doc-switch">
+            <button type="button" class="seg-btn is-active" data-doc="manual">📖 docs/MANUAL.md</button>
+            <button type="button" class="seg-btn" data-doc="architecture">🏗️ docs/ARCHITECTURE.md</button>
+          </div>
+          <div class="docs-search-wrap">
+            <input
+              id="docs-search-input"
+              type="search"
+              class="search-input"
+              placeholder="🔍 Greita paieška dokumente (pvz. boss, Camo, localStorage, ?v=)..."
+            />
+            <span id="docs-search-count" class="search-count"></span>
+          </div>
+        </div>
+
+        <div class="docs-layout">
+          <aside class="glass-card docs-toc-card">
+            <div class="toc-title">📑 Turinys</div>
+            <nav id="docs-toc" class="docs-toc"></nav>
+          </aside>
+          <article id="docs-content" class="glass-card md-prose">
+            <p class="muted-note">Kraunama dokumentacija…</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- SKILTIS 5: ATKŪRIMAS (RESTORE.MD) -->
+      <section id="panel-restore" class="tab-panel hidden" role="tabpanel">
+        <div class="section-header">
+          <div>
+            <h2>🛠️ Atkūrimo planas (<code>RESTORE.md</code>)</h2>
+            <p>Žingsnis po žingsnio atkūrimo instrukcija su patikros sąrašu ir vieno paspaudimo komandų kopijavimu.</p>
+          </div>
+        </div>
+
+        <section class="glass-card checklist-card">
+          <div class="checklist-head">
+            <h3>✅ Greitas atkūrimo patikros sąrašas (Checklist)</h3>
+            <span id="checklist-progress-pill" class="badge-pill">0 / 6</span>
+          </div>
+          <div id="restore-checklist" class="checklist-grid"></div>
+        </section>
+
+        <article id="restore-content" class="glass-card md-prose">
+          <p class="muted-note">Kraunamas atkūrimo planas…</p>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- SLAPTAŽODŽIO KEITIMO MODALAS -->
+  <div id="password-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pwd-modal-title">
+    <div class="glass-card modal-card">
+      <div class="modal-head">
+        <h3 id="pwd-modal-title">🔑 Keisti administratoriaus slaptažodį</h3>
+        <button id="btn-close-pwd-modal" type="button" class="icon-close" aria-label="Uždaryti">✕</button>
+      </div>
+      <form id="change-password-form" class="auth-form" novalidate>
+        <div class="field-group">
+          <label for="pwd-current">Dabartinis slaptažodis</label>
+          <input id="pwd-current" type="password" autocomplete="current-password" required />
+        </div>
+        <div class="field-group">
+          <label for="pwd-new">Naujas slaptažodis (min. 4 simboliai)</label>
+          <input id="pwd-new" type="password" autocomplete="new-password" minlength="4" required />
+        </div>
+        <div class="field-group">
+          <label for="pwd-repeat">Pakartokite naują slaptažodį</label>
+          <input id="pwd-repeat" type="password" autocomplete="new-password" minlength="4" required />
+        </div>
+        <div id="pwd-modal-message" class="status-banner hidden" role="alert"></div>
+        <div class="modal-actions">
+          <button id="btn-cancel-pwd-modal" type="button" class="btn btn-ghost">Atšaukti</button>
+          <button type="submit" class="btn btn-primary">💾 Išsaugoti naują slaptažodį</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="./admin.js?v=20261207f"></script>
+</body>
+</html>
