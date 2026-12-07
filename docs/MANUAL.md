@@ -1,0 +1,303 @@
+# 📖 Išsamus `bosas.eu` Žaidimų, Paslapčių ir Klausimynų Žinynas Tėčiui
+
+Šis žinynas parengtas pagal realų portalo kodą ir skirtas tėvams (tėčiui), kad bet kada būtų galima paaiškinti vaikams žaidimų taisykles, paslaptis, kontratakas prieš bosus ir patikrinti uždavinių sunkumo lygį.
+
+---
+
+## Turinio rodyklė
+1. [⚔️ Skaičių Karalystė (`games/math-rpg/`)](#1--skaičių-karalystė-gamesmath-rpg)
+2. [🏎️ Bulių Kautynių Lenktynės (`games/lenktynes/`)](#2-%EF%B8%8F-bulių-kautynių-lenktynės-gameslenktynes)
+3. [🧪 Proto Laboratorija (`games/logika/`)](#3--proto-laboratorija-gameslogika)
+4. [🏰 Bubių Tvirtovė (`games/gynyba/`)](#4--bubių-tvirtovė-gamesgynyba)
+5. [⚡ Antigravitacijos Pinbolas (`games/pinbolas/`)](#5--antigravitacijos-pinbolas-gamespinbolas)
+6. [🎓 Klausimynų ir sunkumo matrica (`shared/edu-bank.js` ir vidiniai bankai)](#6--klausimynų-ir-sunkumo-matrica)
+
+---
+
+## 1. ⚔️ Skaičių Karalystė (`games/math-rpg/`)
+
+### Tikslas ir valdymas
+2D platforminis matematikos nuotykių RPG per **5 pasaulius (50 lygių)**. Vaikas bėga, šokinėja, kerta priešus kardu/lanku/bumerangu, renka monetas ir kristalus, tobulina herojų ir kaunasi su bosais.
+- **Kompiuteris:** judėjimas `←` / `→` arba `A` / `D`; šuolis `Space` / `↑` / `W`; pasilenkimas `↓` / `S`; ataka `F` / `Z` / `Enter`.
+- **Telefonas / planšetė:** ekraniniai mygtukai (judėjimas, šuolis, pasilenkimas, smūgis).
+
+### 5 Pasauliai, mechanikos ir Bosai
+
+| Pasaulis | Pavadinimas | Pagrindinė mechanika | Bosas | Boso HP |
+|:-:|:---|:---|:---|---:|
+| 1 | 🌲 **Žaliasis Miškas** | Batutai, svyruojantys kirviai, paslėpti kambariai | 🌳 **Didžiulis Miško Medis** | 20 HP |
+| 2 | 💎 **Kristalų Urvai** | Greitai trupantys kristalai po kojomis, Šikšnosparniai, Golemai | 🐉 **Krištolinis Slibinas** | 22 HP |
+| 3 | ❄️ **Ledo Karalystė** | Slidžios ledo platformos, Sniego seniai, Pingvinai | ☃️ **Sniego Karalius** | 25 HP |
+| 4 | 🌋 **Lavos Ugnikalnis** | Kunkuliuojančios lavos duobės (`-1 ❤️` ir atmetimas), Elementaliai | 👹 **Ugnies Demonas** | 28 HP |
+| 5 | 🚀 **Kosmoso Stotis** | Maža gravitacija (**1.5× aukštesnis šuolis**), Ateiviai, UFO | 🛸 **Ateivių Motininis Laivas** | 30 HP |
+
+### Įranga, parduotuvė ir tobulinimai
+- **56 įrangos daiktai** (15 ginklų, 12 šarvų, 12 šalmų/kepurių, 10 skydų, 7 apsiaustai) ir **15 vietų kuprinė** (`BACKPACK_CAPACITY = 15`).
+- **6 herojaus statų tobulinimai** parduotuvėje:
+  - 👟 Bėgimo Greitis (`160 🪙`), 🦘 Šuolio Spyruoklės (`200 🪙`), ❤️ Gyvybės Širdelės (`260 🪙`), 🧲 Monetų Magnetas (`175 🪙`), 📘 Matematikos Išmintis (`220 🪙`), ⚡ Žaibo Pagalba 50/50 (`240 🪙`).
+
+### Paslaptys, Boso rinkiniai ir Spalvų sinergijos
+1. **Slaptas bonus kambarys (18 % šansas kiekviename lygyje):** prieš pat boso areną gali atsirasti slaptas įėjimas vienu iš 3 būdų:
+   - `high_arch` – labai aukštai esanti arka (reikia dvigubo arba patobulinto šuolio);
+   - `hidden_wall_door` – paslėptos durys sienoje;
+   - `ancient_pipe` – senovinis vamzdis.
+2. **3 Boso rinkiniai (*Item Sets*, 4/4 dalys suteikia rinkinio aurą ir bonusą):**
+   - 🛡️ **Geležinio Karžygio Rinkinys** (`+1 ❤️` ir `+1 ⚔️` žalos);
+   - 🔥 **Ugnies Drakono Rinkinys** (`+2 ❤️` ir `+2 ⚔️` žalos, šarvai sugeria ½ žalos);
+   - 🌌 **Audros ir Galaktikos Rinkinys** (`+3 ❤️` ir `+3 ⚔️` žalos, „Ekskaliburas“ 4 DMG, Galaktikos šarvai 7 ❤️ + ½ žalos).
+3. **5 „Mados Sielos“ spalvų sinergijos** (uždėjus vientisos spalvos įrangą):
+   - 🔥 Raudona: `+1 ⚔️` DMG;
+   - ✨ Auksinė: `+10 % 🪙` monetų;
+   - 🥷 Tamsi/Juoda: greitas pasilenkimas;
+   - 🍃 Žalia: `+1 ❤️` širdelė;
+   - ❄️ Mėlyna: `+1 🫧` papildoma apsauga.
+
+### Edukacinių vartų ir taimerio elgesys
+- **Prieš lygį:** `requireGate(..., 3, 'Pasirengimas <N> lygiui')` (3 privalomi uždaviniai).
+- **Po lygio / išėjus į meniu:** `requireGate(..., 3, 'Pergalės vartai / Pamoka po lygio / Lygio užbaigimas')`.
+- Papildomai kovose / skryniose naudojamas vidinis **`mathEngine.js`** („Shuffle Bag“ algoritmas – po **28 unikalius užduočių tipus** 1 ir 3 klasei, nesikartojančius kol neišnaudojamas visas krepšelis).
+
+---
+
+## 2. 🏎️ Bulių Kautynių Lenktynės (`games/lenktynes/`)
+
+### Tikslas ir valdymas
+2D iš viršaus (*top-down*) kovinės lenktynės, kuriose reikia ne tik aplenkti varžovus, bet ir taranuoti bei susprogdinti priešininkų bolidus, uždirbti monetų ir tobulinti mašiną garaže.
+- **Kompiuteris:** vairavimas `↑ ↓ ← →` arba `W A S D`; pagrindinis stogo ginklas `Space`; antrinis vienkartinis super-ginklas `Shift` arba `Enter`.
+- **Telefonas / planšetė:** ekraninis vairalazdės / mygtukų valdymas ir ginklų mygtukai.
+
+### Trasos ir biomai
+
+| Trasa | Atrakinimo kaina | Ypatumai |
+|:---|---:|:---|
+| 🏙️ **Miestas / Klasikinis Žiedas** | `0 🪙` | Klasikinis Grand Prix žiedas, S-vingiai, greičio tramplinai tiesiosiose, purvo kirtimas per parką. |
+| ❄️ **Žiema / Ledo Zigzagas** | `2000 🪙` | Slidi ledo trasa, aštrūs 90°/180° posūkiai, tramplinai ir pusnių kirtimai. |
+| 🏜️ **Dykuma / Bulių Aštuoniukė** | `3000 🪙` | Aštuoniukės formos trasa su pavojingu **susikirtimu centre**, tramplinu virš susikirtimo ir kopomis. |
+| 🎲 **Atsitiktinė Trasa (Random)** | `0 🪙` | Atsitiktinai parenka iš jau atrakintų biomų ir geometrijų. |
+
+### Garažas: Kėbulai, Bamperiai, 7 Ginklai ir Padangos (iki 50 lygio!)
+Visas detales galima kelti iki **50 lygio (`MAX_PART_LEVEL = 50`)**, taip pat yra 4 bendri mikro-tobulinimai (Variklis `120 🪙`, Šarvai `110 🪙`, Taranas `130 🪙`, Ginklai `140 🪙`, max 50 lygis).
+
+- **3 Kėbulai:**
+  1. `Lengvasis Bagis (Buggy)` (`0 🪙`) – 85 HP, nepraranda greičio purve (*Off-road*).
+  2. `Sportinė Mašina` (`1600 🪙` / `640 🪙`) – 75 HP, **+18 % greičio ant asfalto**, slysta purve.
+  3. `Šarvuotas Sunkvežimis` (`2800 🪙` / `1120 🪙`) – **220 HP** ir net **×3 TARANAVIMO ŽALA**.
+- **4 Bamperiai:** Gamyklinis (`0 🪙`), Sniego Valytuvas (`550 🪙`), Plieniniai Spygliai (`950 🪙`), Traukinio Taranas (`1650 🪙`).
+- **7 Stogo ginklai:**
+  1. Kulkosvaidis (`500 🪙`), 2. Šratinis (`750 🪙`, 5 šratai), 3. Liepsnasvaidis (`950 🪙`), 4. Tepalo Bala (`650 🪙`), 5. Sprogstamosios Minos (`1150 🪙`), 6. Plazminis Lazeris (`1450 🪙`), 7. Raketsvaidis (`1800 🪙`, AoE sprogimas).
+- **4 Padangos:** Universali guma (`0 🪙`), Lenktyninės „Slick“ (`650 🪙`), Dygliuotos „Off-Road“ (`750 🪙`), **Gladiatoriaus ratlankiai su ašmenimis** (`1250 🪙`, pjauna šonais privažiavus!).
+
+### Paslaptys ir gudrybės
+- **−60 % Mechaniko iššūkio nuolaida (`PitStopMath`):** pirkdamas dalį ar tobulinimą vaikas gali rinktis pilną kainą arba paspausti **„Mechaniko iššūkį“** – teisingai išsprendus 1 uždavinį iš 5 tipų (lygtis su `?`, daugyba/dalyba, 2 veiksmų grandinėlė, tekstinis uždavinys, palyginimas), detalė kainuoja **60 % pigiau**! Sprendžiant taimeris stabdomas (`lenktynes_garage_math`).
+- **Pozicinės paslapčių dėžės trasoje:** važiuojantys 1–2 vietoje gauna įprastus ginklus (`🛢️ Tepalo bala` arba `💣 Mina`), o atsiliekantys **3+ vietoje – Super Ginklus**: `🎯 Raketą-Persekėtoją` arba `🛡️ Tanko režimą` (5 sek. **2× greitis ir visiškas nepažeidžiamumas**, tuo pat metu toliau šaudant `Space`).
+
+### Edukaciniai vartai
+- Prieš lenktynes (`Pasirengimas lenktynėms`): **3 uždaviniai**.
+- Po lenktynių (`Lenktynių užbaigimas`): **3 uždaviniai**.
+- Bolido remontas garaže: **3 uždaviniai**.
+- Pasirinkus vairuotoją iškart patikrinama `enforcePendingDebt`.
+
+---
+
+## 3. 🧪 Proto Laboratorija (`games/logika/`)
+
+### Tikslas ir struktūra
+Galvosūkių ir inžinerinės logikos laboratorija su **12 skirtingų žaidimų zonų**. Kiekvienoje zonoje yra po **10 lygių 1 klasei** ir **10 lygių 3 klasei** – iš viso **120 + 120 = 240 unikalių lygių**.
+
+| # | Zona | Mechanika |
+|:-:|:---|:---|
+| 1 | 🔩 **Kaiščių bokštas** | Ištrauk kaiščius teisinga tvarka, kad skystis/energija aplenktų lavą. |
+| 2 | 🤖 **Robo sandėlis** | *Sokoban* dėžių stūmimas į tikslines vietas (su vienkrypčiais vartais/ledu). |
+| 3 | 🔦 **Lazerių salė** | Veidrodžių sukimas, kad lazerio spindulys uždegtų visus taikinius. |
+| 4 | 🚂 **Grandinių dirbtuvės** | Bėgių ir elektros grandinių sujungimas, kad traukinys pasiektų tikslą. |
+| 5 | ⚖️ **Kosminės svarstyklės** | Vizuali lygybių ir svorių pusiausvyros dedukcija. |
+| 6 | 🧩 **IQ šifrų kompiuteris** | Loginės figūrų matricos ir atminties šifrai. |
+| 7 | 🧑‍💻 **Algoritmų trasa** | Robotuko programavimas komandų blokeliais ir ciklais (*loops*). |
+| 8 | ⚙️ **Krumpliaračių variklis** | Krumpliaračių dydžių, sukimosi krypčių ir diržinių perdavimų dėlionė. |
+| 9 | 🧊 **Gravitacijos labirintas** | Slydimas ledu iki sienos, portalai ir prarajos. |
+| 10 | 🔢 **Skaičių kryžiažodžiai** | Skaičių kryžiažodžiai ir magiškieji trikampiai. |
+| 11 | 🌉 **Energijos tiltai** | Dedukciniai salų tinklai (*Hashi* taisyklės). |
+| 12 | 🧪 **Kolbų laboratorija** | Spalvotų skysčių perpylimo ir rūšiavimo uždaviniai. |
+
+### Paslaptis: 24 Išradimų lentyna (`inventions.js`)
+Kiekviena zona turi **2 unikalius išradimus**:
+- **🥈 Sidabrinis išradimas** atsirakina išsprendus **5 iš 10** zonos lygių.
+- **🥇 Auksinis išradimas** atsirakina išsprendus visus **10 iš 10** zonos lygių.
+
+| Zona | 🥈 Sidabrinis išradimas (5/10) | 🥇 Auksinis išradimas (10/10) |
+|:---|:---|:---|
+| 1. Kaiščių bokštas | 🧯 Hidro-sklendės valdiklis | ⛲ Slėgio fontanas |
+| 2. Robo sandėlis | 🦾 Magnetinis stumtuvas | 🛸 Antigravitacinis krautuvas |
+| 3. Lazerių salė | 🪞 Krištolo prizmė | 🛡️ Lazerinis skydas |
+| 4. Grandinių dirbtuvės | 🔌 Turbo sujungiklis | 🚄 Hiper-ekspreso relė |
+| 5. Kosminės svarstyklės | 🪨 Tikslumo etalonas | 🪐 Planetų svėriklis |
+| 6. IQ šifrų kompiuteris | 🔐 Šifrų dekoderis | 🧠 Kvantinis superkompiuteris |
+| 7. Algoritmų trasa | 📟 Ciklų procesorius | 🛰️ Autonominis pilotas |
+| 8. Krumpliaračių variklis | ⛓️ Titaninis diržas | ♾️ Amžinasis variklis |
+| 9. Gravitacijos labirintas | 🧭 Ledo stabilizatorius | 🌀 Gravitacijos generatorius |
+| 10. Skaičių kryžiažodžiai | 📐 Magiškasis trikampis | 🧮 Auksinis abakas |
+| 11. Energijos tiltai | 🗼 Plazmos pilonas | 🌌 Žvaigždžių tinklo šerdis |
+| 12. Kolbų laboratorija | 🫧 Spalvų sklendė | ⚗️ Alchemiko kolba |
+
+### Edukaciniai vartai
+- Atrakinant naują lygį (`Lygio atrakinimas`): **1 uždavinys**.
+- Užbaigus / perkrovus lygį (`Lygio užbaigimas`): **1 uždavinys**.
+- Pasirinkus profilį iškviečiama `enforcePendingDebt`.
+
+---
+
+## 4. 🏰 Bubių Tvirtovė (`games/gynyba/`)
+
+### Tikslas ir valdymas
+Strateginė bokštelių gynyba, kurioje vaikas stato ir tobulina bokštelius ant žemėlapio aikštelių, gina Bubių tvirtovę nuo bangų ir renka žvaigždutes. Parduodant bokštelį grąžinama **75 %** kainos (`SELL_REFUND_RATE = 0.75`). Kiekvienam bokšteliui galima parinkti 1 iš 4 taikymo prioritetų: **🥇 Pirmas**, **💪 Stipriausias**, **🐢 Paskutinis**, **🎯 Arčiausias**.
+
+### 8 Kampanijos zonos ir 30 lygių
+
+| Zona | Pavadinimas | Lygiai | Bangų skaičius | Keliai |
+|:-:|:---|---:|---:|---:|
+| 1 | 🏡 Bubių kiemas ir šiltnamis | 1–3 | 8–10 | 1 |
+| 2 | ⛰️ Bubių piliakalnis ir tvenkinys | 4–6 | 10–11 | 1 |
+| 3 | 🌲 Kurtuvėnų girios takas | 7–9 | 12–13 | 2 |
+| 4 | 🎵 Dagilėlio muzikos aikštė | 10–12 | 13–14 | 2 |
+| 5 | 🛰️ Saulės bokštas ir ateities bazė | 13–15 | 15–16 | 2 |
+| 6 | 🌿 Mūšos tyrelio pelkynas | 16–20 | 14–16 | 1–2 |
+| 7 | 🪨 Karpėnų klinčių karjeras | 21–25 | 15–17 | 1–2 |
+| 8 | ☀️ Kosminė Saulės Jėgainė | 26–30 | 16–20 | 2–3 |
+
+### 6 Bokšteliai ir 12 Tier-4 Evoliucijų
+
+| Bokštelis | Kaina | Žalos tipas | Skraidantys / Camo | Tier-4 Evoliucija A | Tier-4 Evoliucija B |
+|:---|---:|:---|:---:|:---|:---|
+| ☀️ **Saulės Lazeris** | `75` | Energija (iki 2.5× ramp) | ✈️ Taip / ❌ Ne | 🔥 **Plazmos Degiklis** (`205`): priešas mirdamas sprogsta banga | 🌈 **Prizmės Švyturys** (`215`): degina iki 3 priešų vienu metu |
+| 🎵 **„Dagilėlio“ Garso Bokštas** | `90` | Garsas (+15 % greičio aura) | ✈️ Taip / ❌ Ne | 🎶 **Choro Harmonija** (`205`): +30 % šaudymo greičio aura | 🔊 **Boso Smūgis** (`220`): apsvaigina (0.65s) ir atstumia atgal |
+| 🛸 **Dronų Angaras** | `95` | Fizinė | ✈️ Taip / 👁️ **Taip** | 📡 **Žvalgas-Skeneris** (`200`): didelis radaras +20 % žalos | 🚀 **Raketinis Dronas** (`225`): sekimo raketos su sprogimu |
+| 🤖 **Robotų-Vejapjovių Barakai** | `100` | Fizinė (tik žemė) | ❌ Ne / ❌ Ne | 🛡️ **Šarvuoti Sargai** (`220`): 3 robotai po 480 HP, 35 % šarvų | ⚡ **Elektros Pjovėjai** (`225`): aukštos įtampos aura aplinkiniams |
+| 🫐 **Šilauogių Katapulta** | `105` | Fizinė (ploto žala, lėtina) | ❌ Ne / ❌ Ne | ❄️ **Arktinė Patranka** (`225`): kas 3-ias šūvis užšaldo 1.7s | 🫐 **Dviguba Svaidyklė** (`230`): iššauna 3 bombas vienu metu |
+| 🔋 **Saulės Baterijų Stotis** | `85` | Ekonomika + Nuotolis (+12 %) | ✈️ Taip / ❌ Ne | 🏭 **10 kW Elektrinė** (`205`): +60 🪙 kas 6s ir +15 % nuotolio aura | 🌩️ **Super-Akumuliatorius** (`220`): kas 12s 420 žaibas į stipriausią |
+
+### Visi 12 priešų tipų ir kontratakos
+
+| Priešas | HP | Savybės ir imunitetai | Kaip įveikti (Kontrataka) |
+|:---|---:|:---|:---|
+| 🐌 Sodo Šliužas | 94 | Atsparus sulėtinimui | Naudok Saulės Lazerį arba Barakus |
+| 🦔 Skubantis Ežys | 38 | Labai greitas (`132`) | Sustabdyk Barakais arba Katapulta |
+| 🪲 Šarvuotas Vabalas | 124 | **70 % fizinių šarvų** | Būtinas Saulės Lazeris arba Garso Bokštas |
+| 🪞 Veidrodinis Kristalas | 145 | **80 % energijos atsparumas** | Katapulta, Barakai arba Dronai (fizinė žala!) |
+| 💚 Gamtos Gydytojas | 138 | Kas 3.5s gydo (+12 % HP, bosams +3 %) | Taikymas **„Stipriausias“** |
+| 👤 Miško Šešėlis (Camo) | 68 | **Nematomas** be radaro | Būtinas Dronų Angaro radaras |
+| 🐝 Širšių Būrys (Flying) | 66 | **Skrenda** virš kelio | Dronai, Saulės Lazeris arba Garso Bokštas |
+| 🐾 Kurmis-Tunelininkas | 136 | Ties 50 % HP 2s paneria po žeme | Laikyk ugnį toliau trasoje |
+| 🌿 Piktžolių Golemas | 245 | Mirdamas suskyla į 2 šliužus (`2 ❤️`) | Ploto žala (Katapulta / Plazma) |
+| 👺 Triukšmo Goblinas | 124 | Slopina bokštelių greitį (`-25 %`) | Taikymas **„Stipriausias“** |
+| 💥 Sprogstantis Vabalas | 102 | Mirdamas 2.2s sustabdo robotus-vejapjoves | Naikink iš tolo Katapulta / Lazeriu |
+| 🦅 Kibernetinis Varnas | 118 | **Skrenda** + **70 % fizinių šarvų** (`2 ❤️`) | Saulės Lazeris arba Garso Bokštas |
+
+### Visi 8 Zonos Bosai + 30 lygio Dvigubas Bosas
+
+| Zona / Lygis | Bosas | HP | Šarvai / Atsparumai | Ypatingoji mechanika |
+|:---:|:---|---:|:---|:---|
+| Z1 / 3 lygis | 🐌 **Milžiniškas Šliužų Karalius** | 4 140 | 25 % šarvų | Ties 50 % HP gauna skydą, pagreitėja ir paleidžia šliužų būrį |
+| Z2 / 6 lygis | ⛏️ **Geležinis Kurmis** | 5 040 | 60 % šarvų | Ties 50 % HP paneria ir išlenda toliau su kurmiais |
+| Z3 / 9 lygis | 🌑 **Girios Šešėlių Valdovas** | 10 350 | 35 % šarvų, 25 % energ. | Tampa **nematomas** (būtini Dronai!), ties 50 % HP kviečia Gydytoją |
+| Z4 / 12 lygis | 🎺 **Klaidingų Natų Baubas** | 9 900 | 40 % šarvų, 15 % energ. | Užtildo artimiausius bokštus (ties 50 % HP – net 2 bokštus 4 sek.) |
+| Z5 / 15 lygis | 🤖 **Kibernetinis Mega-Bosukas** | 13 950 | 55 % šarvų, 15 % energ. | Atsinaujinantis skydas, ties 50 % HP – elitinis būrys |
+| Z6 / 20 lygis | 🌿 **Pelkių Valdovas** | 11 700 | 35 % šarvų, 20 % energ. | Slepiasi rūke (*Camo*) ir kviečia Gamtos Gydytojus |
+| Z7 / 25 lygis | 🪨 **Klinčių Kolosas** | 9 900 | **Kas 8s keičia skydą!** | Maino **75 % fizinių šarvų** ↔ **80 % veidrodžio** (derink Lazerį + Katapultą) |
+| Z8 / 30 lygis (1) | 🦾 **Geležinis Mega-Titanas** | 4 230 | 65 % šarvų, 10 % energ. | Storas šarvas ir atsinaujinantis skydas – koncentruok Lazerius |
+| Z8 / 30 lygis (2) | 👁️ **Šešėlių Architektas** | 4 140 | 55 % energ. atsparumas | Antrasis bosas 30 lygyje: tampa *Camo* ir užtildo bokštus – mušk Dronais ir Katapultomis |
+
+### Žvaigždučių technologijų medis, Veterano režimas ir Išmanusis tobulinimas
+- **7 technologijų medžio šakos** (už kampanijoje surinktas ⭐ žvaigždutes):
+  1. ☀️ Saulės efektyvumas (`[2, 3, 5]` ⭐) – +10/+20/+30 % pradinio aukso;
+  2. 🤖 Tvirtesni barakai (`[2, 4, 6]` ⭐) – +25/+45/+65 % vejapjovių HP;
+  3. 🎵 Geresnė akustika (`[2, 4, 6]` ⭐) – +15/+25/+35 % Garso bokšto nuotolio;
+  4. 🚁 Dronų turbina (`[2, 4, 6]` ⭐) – +20/+35/+50 % dronų greičio;
+  5. ❤️ Avarinė baterija (`[3, 6]` ⭐) – +5 / +10 širdelių įprastame režime (iki 30 ❤️);
+  6. 🔆 Lazerio lęšiai (`[4, 6, 8]` ⭐) – +10/+20/+30 % Lazerio žalos;
+  7. 🫐 Sunkios šilauogės (`[4, 6, 8]` ⭐) – +10/+20/+30 % Katapultos sprogimo žalos.
+- **💀 Veterano režimas:** atrakinamas perėjus lygį – tik **10 širdelių** (vietoje 20), priešai turi **×1.35 HP**, o už pergalę įrašomas Veterano medalis.
+- **🧠 Išmanusis tobulinimas (`smart_upgrade`):** bokštelį galima patobulinti su nuolaida išsprendus neuždaromą užduotį (taimeris sustabdomas).
+- **Edukaciniai vartai:** 3 uždaviniai prieš pradedant lygį (`requireGate`), 3 uždaviniai po pergalės/pralaimėjimo arba išėjimo. Aktyvios kovos metu įjungtas `setActiveGameplay(true)`.
+
+---
+
+## 5. ⚡ Antigravitacijos Pinbolas (`games/pinbolas/`)
+
+### Tikslas ir valdymas
+2.5D kelių (3) aukštų pinbolas su tiksliu 10× sub-step fizikos varikliu, stumiančiomis mentelėmis, stiklinėmis rampomis ir LED taškine švieslente (DMD).
+- **Kompiuteris:** kairės 3 mentelės `←` arba `A`; dešinės 3 mentelės `→` arba `D`; paleidiklis (*Plunger*) `Space` arba `↓`; lengvas stalo krustelėjimas (*Nudge* su *Tilt* ribojimu) `↑` arba `Shift`.
+- **Telefonas / planšetė:** prisitaikantis `100dvh` ekranas su patogiais liečiamais kairės/dešinės mentelių laukais ir *Launch / Nudge* mygtukais.
+
+### 3 unikalūs 3 aukštų stalai
+
+| Stalas | Atrakinimas | Sudėtingumas | 4 Misijų grandinė + Bosas | Slaptas kambarys |
+|:---|:---|:---:|:---|:---|
+| 1. **Antigravitacijos Stotis** (`station.js`) | Atrakintas iškart (`0` tšk.) | ★☆☆ Lengvas | 1) Energijos taikiniai / `A-N-T-I`; 2) 2× stiklinė rampa į 3 a.; 3) Nulinės gravitacijos portalas; 4) **Plazmos Reaktorius** (6 smūgiai) → *Wizard Mode* | **Nulinės Gravitacijos Reaktorius** (25 s, 0 gravitacija, magnetiniai impulsai mentelėmis, 8 kristalai) |
+| 2. **Bubių Išradėjo Dirbtuvės** (`workshop.js`) | `3000` bendrų taškų ARBA **1 misija** | ★★☆ Vidutinis | 1) Krumpliaračiai / `B-U-B-I-A-I`; 2) 2× varinių vamzdžių rampa; 3) Požeminio rūsio liukas; 4) **Geležinis Golemas** (pro besisukantį skydą, 6 smūgiai) → *Wizard Mode* | **Slaptasis Krumpliaračių Seifas** (30 s, **2 kamuoliukai vienu metu**, 12 auksinių skrynios taikinių) |
+| 3. **Kvantinis Miestas** (`cybercity.js`) | `6000` bendrų taškų ARBA **1 misija** | ★★★ Meistras | 1) Neoniniai taikiniai / `C-Y-B-E-R`; 2) 3× kryžminės stiklinės rampos; 3) Glitch portalas; 4) **Kibernetinė Sfera** (pro lazerinius barjerus, 6 smūgiai) → *Wizard Mode* | **Kvantinis Labirintas** (25 s, **apversta gravitacija keičiasi kas 6 s**, ×5 kvantiniai kristalai) |
+
+### 5–10 klausimų „Galių Viktorina“ (`power-quiz.js`)
+Paleidžiama įkritus į šviečiančią **⚡ Galių Viktorinos** angą (po to anga 25 sek. persikrauna). Atidarius viktoriną taimeris **iškart sustabdomas** (`setTaskPaused(true, 'pinball_quiz')`).
+- **Progresuojanti struktūra:**
+  - Išsprendus **bent 4 iš 5** klausimų → atsirakina pasirinkta **1-ojo lygio Kamuoliuko Galia** arba mygtukas **„🔥 Tęsti iki 10 klausimų dėl Legendinio Super-Multiball!“**.
+  - Pasiekus **bent 8 iš 10** teisingų → atrakinamas **Legendinis Vaivorykštės Super-Multiball**!
+- **4 klausimų formatai:** skaičiaus/laikrodžio įvedimas klaviatūra, žodžio/palyginimo įrašymas (toleruojamos lietuviškos raidės), vizualinė/atitikimo užduotis, pasirinkimo variantai.
+
+### 5 Kamuoliuko Galios ir 4 Kamuoliuko Apvalkalai
+- **Galios:** 🔥 Ugnies (`×2` taškai, `2×` žala Bosui, 35 s), 🧲 Magnetinis (traukia link aktyvių rampų, 35 s), ⚡ Žaibo (bamperio žaibas į 2 kaimynus, 35 s), 🛡️ Skydo (energijos barjeras tarp apatinių mentelių, 30 s), 🌈 **Vaivorykštės Super-Multiball** (3 spalvoti kamuoliukai, `×3` taškai, 15 s automatinis *Ball Save*, 40 s).
+- **Atrakinami apvalkalai (už sukauptus bendrus taškus):** `⚪ Chromas` (`0`), `🟡 Auksas` (`2500`), `💎 Kosminis Krištolas` (`6000`), `🟣 Neoninis Plienas` (`12000`).
+- **TOP 5 ir kolekcija:** kiekvienam stalui ir profiliui saugomi TOP 5 rekordai bei ženkliukai (įvykdytos misijos `0–4`, rastas slaptas kambarys, įveiktas bosas).
+
+### Edukaciniai vartai
+- Paleidžiant stalą (`Pinbolo paleidimas`): **3 privalomi uždaviniai**.
+- Pasibaigus 3 kamuoliukams arba išėjus į meniu po pirmo šūvio (`Rezultato įrašymas`): **3 privalomi uždaviniai**.
+- Žaidimo metu įjungtas `setActiveGameplay(true)` (leidžiama ramiai užbaigti pradėtą kamuoliuką, jei pasibaigia 20 min.).
+
+---
+
+## 6. 🎓 Klausimynų ir sunkumo matrica
+
+### 6.1. Bendrasis portalo užduočių bankas (`shared/edu-bank.js`)
+Kiekviename užduočių rinkinyje automatiškai palaikoma proporcija **~80 % matematika (`mathRatio: 0.8`) ir ~20 % bendraloginiai / pasaulio pažinimo klausimai**. Dauguma uždavinių turi dinamiškas **SVG iliustracijas** (laikrodis, banknotai/monetos, figūros, svarstyklės, stačiakampis, trupmenos pyragas, kompasas).
+
+#### 🟢 Linas — 1 klasė (13 kategorijų)
+
+| Domenas | ID | Tema | Sunkumas ir pavyzdžiai |
+|:---|:---|:---|:---|
+| 📐 Matematika (80 %) | `clock` | **Laikrodis** | Valandos ir pusvalandžiai ant analoginio ciferblato (pvz., *Kiek rodo laikrodis: 3 val. ar pusė keturių?*) |
+| 📐 Matematika | `money` | **Eurai ir grąža** | Monetų ir banknotų skaičiavimas, grąža iki 20 € (*Prekė kainuoja 16 €, sumokėjai 20 € – kiek grąžos?*) |
+| 📐 Matematika | `inequality` | **Nelygybės** | Krokodilo ženklai `<`, `>`, `=` lyginant skaičius ir paprastus reiškinius iki 20 |
+| 📐 Matematika | `missing` | **Trūkstamas skaičius** | Nežinomas dėmuo ar atėminys (`? + 5 = 12`, `14 - ? = 6`) |
+| 📐 Matematika | `sequence` | **Skaičių sekos** | Didėjančios ir mažėjančios sekos kas 1, 2, 3 (`11, 8, 5, ?`) |
+| 📐 Matematika | `geometry` | **Geometrija** | Trikampio, kvadrato, stačiakampio, skritulio pažinimas, kampų skaičiavimas (SVG) |
+| 📐 Matematika | `double_half_scale` | **Dvigubai, pusė ir svarstyklės** | Skaičių padvigubinimas/pusė, vizualinės svarstyklės pusiausvyrai |
+| 📐 Matematika | `word_problem` | **Tekstinis uždavinys** | 1 veiksmo trumpi žodiniai uždaviniai su obuoliais, paukščiais, balionais |
+| 📐 Matematika | `calendar` | **Kalendorius ir laikas** | Savaitės dienos, mėnesių tvarka, metų laikai |
+| 🌍 Bendrieji (20 %) | `verbal_logic` | **Žodinė logika** | Kas netinka eilėje, priešingi žodžiai (antonimai), mįslės |
+| 🌍 Bendrieji | `nature` | **Gamta ir aplinka** | Gyvūnai, paukščiai, augalai, metų laikų požymiai Lietuvoje |
+| 🌍 Bendrieji | `safety` | **Saugumas ir kasdienybė** | Šviesoforo spalvos, saugus elgesys namuose ir gatvėje |
+| 🌍 Bendrieji | `music_english` | **Muzika ir anglų k.** | Pagrindiniai anglų k. žodžiai (spalvos, gyvūnai, skaičiai) ir muzikos instrumentai |
+
+#### 🔵 Lukas — 3 klasė (13 kategorijų)
+
+| Domenas | ID | Tema | Sunkumas ir pavyzdžiai |
+|:---|:---|:---|:---|
+| 📐 Matematika (80 %) | `clock_time` | **Laikrodis ir laikas** | Tikslios minutės, popietinis laikas (24 val. formatas), trukmės skaičiavimas (SVG) |
+| 📐 Matematika | `units` | **Matavimo vienetai** | `mm`, `cm`, `dm`, `m`, `km`, `g`, `kg`, `l` vertimai ir palyginimai |
+| 📐 Matematika | `perimeter_area` | **Perimetras ir plotas** | Stačiakampio ir kvadrato perimetras `P` ir plotas `S` su brėžiniu (SVG) |
+| 📐 Matematika | `fractions` | **Trupmenos** | Nuspalvintos dalies atpažinimas skritulyje (`3/4`, `2/5`) ir dalies radimas (SVG) |
+| 📐 Matematika | `order_of_ops` | **Veiksmų tvarka** | Daugyba/dalyba prieš sudėtį/atimtį, skliausteliai (`9 × 6 + 17 = ?`) |
+| 📐 Matematika | `division_remainder` | **Dalyba su liekana** | Dalyba su liekana (`37 ÷ 7` → liekana `2`) ir dalumo požymiai |
+| 📐 Matematika | `sequences_equations` | **Sekos ir lygtys** | Sudėtingesnės sekos, lygtys su nežinomu dauginamuoju/dalikliu |
+| 📐 Matematika | `word_problem_2step` | **Dviejų veiksmų uždavinys** | Kasdieniai tekstiniai uždaviniai, reikalaujantys 2 nuoseklių veiksmų |
+| 📐 Matematika | `compass` | **Kompasas ir kryptys** | Šiaurė, Pietūs, Rytai, Vakarai ir tarpinės kryptys (`ŠR`, `PV`) su SVG kompasu |
+| 🌍 Bendrieji (20 %) | `deduction_analogies` | **Logika ir analogijos** | Žodžių sąsajos (*Žiema : šalta = vasara : ?*), loginė dedukcija |
+| 🌍 Bendrieji | `geography_nature` | **Lietuva, geografija ir gamta** | Lietuvos upės, miestai, žemynai, gamtos dėsniai |
+| 🌍 Bendrieji | `music_english_3` | **Muzika ir anglų k.** | Angliškos frazės (*How old are you?*), natos, instrumentų šeimos |
+| 🌍 Bendrieji | `digital_safety` | **Skaitmeninis saugumas ir sveikata** | Slaptažodžių sauga, elgesys internete, sveikos gyvensenos įpročiai |
+
+### 6.2. Žaidimų vidinės viktorinos
+- **Skaičių Karalystė (`games/math-rpg/js/mathEngine.js`):** „Shuffle Bag“ su 28 šablonais 1 klasei ir 28 šablonais 3 klasei (įtraukiant romėniškus skaitmenis, apvalinimą, magiškus kvadratus 3 kl.).
+- **Bulių Kautynių Lenktynės (`games/lenktynes/math.js`):** `PitStopMath` mechaniko iššūkis su 5 tipais (`missing_equation`, `mul_div`, `two_step`, `word_problem`, `compare`).
+- **Bubių Tvirtovė (`games/gynyba/js/edu_tasks.js`):** interaktyvūs uždaviniai *Išmaniajam tobulinimui*.
+- **Antigravitacijos Pinbolas (`games/pinbolas/js/power-quiz.js`):** 5–10 klausimų progresuojanti Galių Viktorina su įrašomais atsakymais ir tolerantišku lietuviškų raidžių normalizavimu (`ą→a`, `č→c` ir t. t.).
