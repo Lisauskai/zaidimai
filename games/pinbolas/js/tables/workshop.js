@@ -203,10 +203,10 @@ export const WORKSHOP_TABLE = {
       { id: 'wdt_1', groupId: 'gear_bank_1', x1: 635, y1: 1275, x2: 653, y2: 1317, score: 160, groupBonus: 600, color: '#fbbf24' },
       { id: 'wdt_2', groupId: 'gear_bank_1', x1: 653, y1: 1323, x2: 671, y2: 1365, score: 160, groupBonus: 600, color: '#fbbf24' },
       { id: 'wdt_3', groupId: 'gear_bank_1', x1: 671, y1: 1371, x2: 689, y2: 1413, score: 160, groupBonus: 600, color: '#fbbf24' },
-      // 1 aukštas kairėje šalia RAMPA 1 IN: 3 varinių taikinių bankas
-      { id: 'wdt_4', groupId: 'gear_bank_2', x1: 188, y1: 1345, x2: 214, y2: 1372, score: 170, groupBonus: 600, color: '#38bdf8' },
-      { id: 'wdt_5', groupId: 'gear_bank_2', x1: 218, y1: 1377, x2: 244, y2: 1404, score: 170, groupBonus: 600, color: '#38bdf8' },
-      { id: 'wdt_6', groupId: 'gear_bank_2', x1: 248, y1: 1409, x2: 274, y2: 1436, score: 170, groupBonus: 600, color: '#38bdf8' }
+      // 1 aukštas kairėje šalia RAMPA 1 IN: 3 varinių taikinių bankas (pastumtas dešiniau/žemiau >= 106 px šūvio koridoriui)
+      { id: 'wdt_4', groupId: 'gear_bank_2', x1: 218, y1: 1372, x2: 244, y2: 1399, score: 170, groupBonus: 600, color: '#38bdf8' },
+      { id: 'wdt_5', groupId: 'gear_bank_2', x1: 248, y1: 1404, x2: 274, y2: 1431, score: 170, groupBonus: 600, color: '#38bdf8' },
+      { id: 'wdt_6', groupId: 'gear_bank_2', x1: 278, y1: 1436, x2: 304, y2: 1463, score: 170, groupBonus: 600, color: '#38bdf8' }
     ],
 
     rollovers: [

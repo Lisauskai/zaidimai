@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – STERN / DEMON'S TILT 2D RENDERER ====================
 import { FLOORS } from './camera.js?v=20261208b';
 import { getBallSkin } from './powers.js?v=20261207q';
-import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261208e';
+import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261208f';
 
 const MAX_PARTICLES = 160;
 
@@ -524,9 +524,7 @@ export class PinballRenderer {
     const col = isStrobe ? '#fde047' : this.lightShow.color || physics.table?.theme?.accent || '#38bdf8';
     const domes = [
       [54, 72],
-      [laneLeft - 28, 72],
-      [54, h - 212],
-      [laneLeft - 28, h - 212]
+      [laneLeft - 28, 72]
     ];
 
     for (const [fx, fy] of domes) {

@@ -804,16 +804,16 @@ function paintLowerApron(ctx, physics) {
 
   ctx.save();
 
-  // Kairysis dekoratyvinis Apron sparnas (pakeltas ir išplėstas, kad kortelė pilnai tilptų viduje)
-  const leftGrad = ctx.createLinearGradient(24, h - 84, playCenterX - 122, h);
+  // Kairysis dekoratyvinis Apron sparnas (išplėstas į vidų, kad lentelė niekada nesiektų išorinių kabinos kampų)
+  const leftGrad = ctx.createLinearGradient(24, h - 88, playCenterX - 118, h);
   leftGrad.addColorStop(0, '#334155');
   leftGrad.addColorStop(0.5, '#1e293b');
   leftGrad.addColorStop(1, '#0f172a');
   ctx.fillStyle = leftGrad;
   ctx.beginPath();
-  ctx.moveTo(24, h - 84);
-  ctx.lineTo(214, h - 64);
-  ctx.lineTo(playCenterX - 122, h);
+  ctx.moveTo(24, h - 88);
+  ctx.lineTo(Math.round(playCenterX - 126), h - 82);
+  ctx.lineTo(Math.round(playCenterX - 118), h);
   ctx.lineTo(24, h);
   ctx.closePath();
   ctx.fill();
@@ -821,16 +821,16 @@ function paintLowerApron(ctx, physics) {
   ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  // Dešinysis dekoratyvinis Apron sparnas (pakeltas ir išplėstas)
-  const rightGrad = ctx.createLinearGradient(laneRight, h - 84, playCenterX + 122, h);
+  // Dešinysis dekoratyvinis Apron sparnas (išplėstas į vidų)
+  const rightGrad = ctx.createLinearGradient(laneRight, h - 88, playCenterX + 118, h);
   rightGrad.addColorStop(0, '#334155');
   rightGrad.addColorStop(0.5, '#1e293b');
   rightGrad.addColorStop(1, '#0f172a');
   ctx.fillStyle = rightGrad;
   ctx.beginPath();
-  ctx.moveTo(laneRight, h - 84);
-  ctx.lineTo(laneRight - 252, h - 64);
-  ctx.lineTo(playCenterX + 122, h);
+  ctx.moveTo(laneRight, h - 88);
+  ctx.lineTo(Math.round(playCenterX + 126), h - 82);
+  ctx.lineTo(Math.round(playCenterX + 118), h);
   ctx.lineTo(laneRight, h);
   ctx.closePath();
   ctx.fill();
@@ -838,41 +838,45 @@ function paintLowerApron(ctx, physics) {
   ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  // Kairė instrukcijų kortelė (+35 px link centro, -14 px į viršų — jokio kampų nukirtimo!)
-  const lxBox = 81;
-  const lyBox = h - 60;
-  ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
-  rRect(ctx, lxBox, lyBox, 128, 32, 6);
+  // Kairė instrukcijų kortelė (giliai į vidų ir aukštyn — 100 % rėmelyje visuose 3 pločiuose)
+  const lwBox = 116;
+  const lxBox = Math.round(playCenterX - 246);
+  const lyBox = h - 76;
+  const lhBox = 26;
+  ctx.fillStyle = 'rgba(2, 6, 23, 0.94)';
+  rRect(ctx, lxBox, lyBox, lwBox, lhBox, 5);
   ctx.fill();
   ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
   ctx.lineWidth = 1.2;
   ctx.stroke();
   ctx.fillStyle = '#e2e8f0';
-  ctx.font = '800 9px Outfit, sans-serif';
+  ctx.font = '800 8.5px Outfit, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('BOSAS.EU • 3 BALLS', lxBox + 64, lyBox + 12);
+  ctx.fillText('BOSAS.EU • 3 BALLS', lxBox + lwBox * 0.5, lyBox + 10);
   ctx.fillStyle = primary;
-  ctx.fillText(floorLabel, lxBox + 64, lyBox + 24);
+  ctx.fillText(floorLabel, lxBox + lwBox * 0.5, lyBox + 21);
 
-  // Dešinė stalo pavadinimo lentelė (+35 px link centro, -14 px į viršų)
-  const rwBox = 180;
-  const rxBox = laneRight - rwBox - 65;
-  ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
-  rRect(ctx, rxBox, lyBox, rwBox, 32, 6);
+  // Dešinė stalo pavadinimo lentelė (giliai į vidų ir aukštyn — 100 % rėmelyje)
+  const rwBox = 156;
+  const rxBox = Math.round(playCenterX + 130);
+  const ryBox = h - 76;
+  const rhBox = 26;
+  ctx.fillStyle = 'rgba(2, 6, 23, 0.94)';
+  rRect(ctx, rxBox, ryBox, rwBox, rhBox, 5);
   ctx.fill();
   ctx.strokeStyle = `${accent}99`;
   ctx.lineWidth = 1.2;
   ctx.stroke();
   ctx.fillStyle = '#fde68a';
-  ctx.font = '800 10px Fredoka, Outfit, sans-serif';
+  ctx.font = '800 9px Fredoka, Outfit, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(tableName.slice(0, 22), rxBox + rwBox * 0.5, lyBox + 12);
+  ctx.fillText(tableName.slice(0, 22), rxBox + rwBox * 0.5, ryBox + 10);
   ctx.fillStyle = '#94a3b8';
-  ctx.font = '700 8px Outfit, sans-serif';
-  ctx.fillText('QUIZ POWER EDITION', rxBox + rwBox * 0.5, lyBox + 24);
+  ctx.font = '700 7.5px Outfit, sans-serif';
+  ctx.fillText('QUIZ POWER EDITION', rxBox + rwBox * 0.5, ryBox + 21);
 
-  drawScrew(ctx, 50, h - 66, 3);
-  drawScrew(ctx, laneRight - 28, h - 66, 3);
+  drawScrew(ctx, 42, h - 72, 3);
+  drawScrew(ctx, laneRight - 20, h - 72, 3);
   ctx.restore();
 }
 

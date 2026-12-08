@@ -262,15 +262,20 @@ export const VOLCANO_TABLE = {
         color: '#f97316',
         width: 48,
         score: 420,
-        entry: { x: 645, y: 1085, radius: 34, minSpeed: 225, dirX: 0.2, dirY: -0.98 },
-        exit: { x: 520, y: 440, radius: 34, dirX: -0.35, dirY: 0.94 },
+        entry: { x: 645, y: 1085, radius: 34, minSpeed: 225, dirX: 0.15, dirY: -0.99 },
+        exit: { x: 148, y: 492, radius: 36, dirX: 0.16, dirY: 0.99 },
         points: [
-          { x: 645, y: 1090 },
-          { x: 718, y: 920 },
-          { x: 740, y: 730 },
-          { x: 792, y: 510 },
-          { x: 760, y: 390 },
-          { x: 520, y: 440 }
+          { x: 645, y: 1085 },
+          { x: 672, y: 945 },
+          { x: 668, y: 800 },
+          { x: 635, y: 660 },
+          { x: 582, y: 535 },
+          { x: 515, y: 438 },
+          { x: 425, y: 382 },
+          { x: 325, y: 365 },
+          { x: 232, y: 382 },
+          { x: 168, y: 428 },
+          { x: 148, y: 492 }
         ]
       }
     ],
