@@ -316,10 +316,10 @@ export class PinballPhysics {
     this.bounceFloor = rawBF
       ? {
           y: Number(rawBF.y) || this.height - 68,
-          x1: Number(rawBF.x1) || this.wallLeft + 6,
-          x2: Number(rawBF.x2) || this.width - this.wallLeft - 6,
-          minSpeedY: Number(rawBF.minSpeedY) || 980,
-          maxSpeedY: Number(rawBF.maxSpeedY) || 1120,
+          x1: Number(rawBF.x1 ?? rawBF.xMin) || 245,
+          x2: Number(rawBF.x2 ?? rawBF.xMax) || 555,
+          minSpeedY: Number(rawBF.minSpeedY) || 1080,
+          maxSpeedY: Number(rawBF.maxSpeedY) || 1180,
           color: rawBF.color || '#38bdf8',
           label: rawBF.label || '⚡ ENERGIJOS BATUTAS ⚡',
           flash: 0,
@@ -348,6 +348,23 @@ export class PinballPhysics {
       charging: false
     };
     this.playCenterX = this.hasPlunger ? (this.wallLeft + this.plunger.laneLeft) * 0.5 : this.width * 0.5;
+
+    this.boostPads = (geo.boostPads || []).map((bp, idx) => ({
+      id: bp.id || `boost_${idx}`,
+      x: Number(bp.x) || this.playCenterX,
+      y: Number(bp.y) || this.height * 0.72,
+      radius: Number(bp.radius) || 34,
+      boostVy: Number(bp.boostVy) || -1320,
+      vxDamp: Number.isFinite(bp.vxDamp) ? bp.vxDamp : 0.45,
+      maxTriggerVy: Number.isFinite(bp.maxTriggerVy) ? bp.maxTriggerVy : 180,
+      cooldownTime: Number(bp.cooldownTime) || 0.45,
+      score: Number(bp.score) || 350,
+      color: bp.color || '#22d3ee',
+      label: bp.label || 'TURBO',
+      layer: bp.layer ?? 0,
+      cooldown: 0,
+      flash: 0
+    }));
 
     this.ramps = (geo.ramps || []).map((r) => {
       const rawDx = r.entry?.dirX ?? 0;
@@ -1279,6 +1296,8 @@ export class PinballPhysics {
       bandAnchorY: spawnY,
       bandStuckTime: 0,
       bounceHistory: [],
+      slingshotWindowHits: [],
+      bounceFloorImmunity: 0,
       _wallHitThisSub: false,
       _lockedConsumed: false,
       capturedBy: null,
@@ -1350,6 +1369,7 @@ export class PinballPhysics {
         ball.bandAnchorY = ball.y;
         ball.bandStuckTime = 0;
         ball.bounceHistory = [];
+        ball.slingshotWindowHits = [];
         launched = true;
         this._emit({ type: 'plunger_launch', ballId: ball.id, power, speed: launchSpeed });
       }
@@ -1707,6 +1727,7 @@ export class PinballPhysics {
       const key = `${f.id}_${ball.id}`;
       if (-rvn > 90 && !this._flipperHitCooldowns.has(key)) {
         ball.bounceHistory = [];
+        ball.slingshotWindowHits = [];
         this._flipperHitCooldowns.set(key, 0.08);
         this._emit({
           type: 'flipper_hit',
@@ -2067,6 +2088,9 @@ export class PinballPhysics {
       if (ball.rampReenterCooldown > 0) {
         ball.rampReenterCooldown = Math.max(0, ball.rampReenterCooldown - subDt);
       }
+      if (ball.bounceFloorImmunity > 0) {
+        ball.bounceFloorImmunity = Math.max(0, ball.bounceFloorImmunity - subDt);
+      }
       ball.rampTime = ball.layer === 1 ? (ball.rampTime || 0) + subDt : 0;
 
       ball.prevX = ball.x;
@@ -2094,6 +2118,9 @@ export class PinballPhysics {
 
       ball.x += ball.vx * subDt;
       ball.y += ball.vy * subDt;
+      if (ball.y < this.height * 0.58 && ball.slingshotWindowHits?.length > 0) {
+        ball.slingshotWindowHits = [];
+      }
 
       // Spyruoklės stūmoklis
       if (
@@ -2160,27 +2187,42 @@ export class PinballPhysics {
       }
 
       // Mentelės (tikrinama tiek prieš judėjimą, tiek su swept CCD + galutiniu kampu)
-      for (const f of this.flippers) {
-        if (f.layer !== ball.layer) continue;
-        if (Math.abs(f.angle - f.prevAngle) > 1e-5) {
-          this._collideFlipperCapsule(ball, f, f.prevAngle, subDt);
+      if (!(ball.bounceFloorImmunity > 0 && ball.vy < 0)) {
+        for (const f of this.flippers) {
+          if (f.layer !== ball.layer) continue;
+          if (Math.abs(f.angle - f.prevAngle) > 1e-5) {
+            this._collideFlipperCapsule(ball, f, f.prevAngle, subDt);
+          }
+          this._collideFlipper(ball, f, subDt);
         }
-        this._collideFlipper(ball, f, subDt);
       }
 
-      // Momentinis slaptųjų kambarių dugno batutas (jokio riedėjimo dugne!)
+      // Momentinis slaptųjų kambarių dugno batutas (tik centrinis tarpas 245..555 + kišenių saugiklis!)
       if (this.bounceFloor && ball.layer === 0 && !ball.capturedBy) {
         const bf = this.bounceFloor;
-        if (ball.y >= bf.y && ball.x >= bf.x1 - ball.r && ball.x <= bf.x2 + ball.r && ball.vy > -120) {
+        const outsideGapTrap = ball.y > 930 && (ball.x < bf.x1 || ball.x > bf.x2);
+        const normalHit =
+          ball.y >= bf.y &&
+          ball.x >= bf.x1 - ball.r &&
+          ball.x <= bf.x2 + ball.r &&
+          ball.vy > -120;
+        if (outsideGapTrap || normalHit) {
+          if (outsideGapTrap) {
+            ball.x = this.width * 0.5;
+            ball.y = 965;
+          }
           const launchVy = -(bf.minSpeedY + Math.random() * Math.max(0, bf.maxSpeedY - bf.minSpeedY));
-          const target = this._pickBounceFloorTarget(ball);
-          const estT = Math.max(0.25, (ball.y - target.y) / Math.abs(launchVy));
-          ball.vx = clamp((target.x - ball.x) / estT, -420, 420) + (Math.random() - 0.5) * 90;
+          const centerPull = clamp((this.width * 0.5 - ball.x) * 0.75, -80, 80);
+          const spreadSign = Math.random() < 0.5 ? -1 : 1;
+          const spread = spreadSign * (65 + Math.random() * 70);
+          ball.vx = clamp(centerPull + spread, -140, 140);
           ball.vy = launchVy;
-          ball.y = bf.y - 3;
+          ball.y = Math.min(ball.y, bf.y - 3);
+          ball.bounceFloorImmunity = 0.12;
           ball.stuckTime = 0;
           ball.bandStuckTime = 0;
           ball.bounceHistory = [];
+          ball.slingshotWindowHits = [];
           bf.flash = 1.0;
           bf.lastHitX = ball.x;
           this._emit({
@@ -2188,6 +2230,33 @@ export class PinballPhysics {
             x: ball.x,
             y: bf.y,
             color: bf.color,
+            ballId: ball.id
+          });
+        }
+      }
+
+      // Vienpusiai plazmos greitintuvai (Boost Pads – tik kylant aukštyn arba skersai!)
+      for (const bp of this.boostPads) {
+        if (ball.layer !== bp.layer || bp.cooldown > 0 || ball.capturedBy) continue;
+        if (ball.vy >= bp.maxTriggerVy) continue;
+        const dx = ball.x - bp.x;
+        const dy = ball.y - bp.y;
+        const triggerR = bp.radius + ball.r * 0.4;
+        if (dx * dx + dy * dy <= triggerR * triggerR) {
+          ball.vy = Math.min(ball.vy, bp.boostVy);
+          ball.vx *= bp.vxDamp;
+          ball.stuckTime = 0;
+          ball.bandStuckTime = 0;
+          bp.cooldown = bp.cooldownTime;
+          bp.flash = 1.0;
+          this._emit({
+            type: 'boost_pad',
+            id: bp.id,
+            x: bp.x,
+            y: bp.y,
+            score: bp.score,
+            color: bp.color,
+            label: bp.label,
             ballId: ball.id
           });
         }
@@ -2209,12 +2278,17 @@ export class PinballPhysics {
       }
 
       // Iššokantis apsauginis centrinis stulpelis (Center Post)
-      if (this.centerPost && this.centerPost.active && ball.layer === this.centerPost.layer) {
+      if (
+        this.centerPost &&
+        this.centerPost.active &&
+        ball.layer === this.centerPost.layer &&
+        !(ball.bounceFloorImmunity > 0 && ball.vy < 0)
+      ) {
         const cp = this.centerPost;
         const hit = this._collideCircleBody(ball, cp.x, cp.y, cp.radius, 0.88, cp.impulse);
         if (hit) {
           if (hit.ny < 0.35) {
-            ball.vy = Math.min(ball.vy, -360);
+            ball.vy = Math.min(ball.vy, -Math.max(360, cp.impulse * 0.92));
           }
           cp.flash = 1;
           if (cp.hitCooldown <= 0) {
@@ -2647,45 +2721,78 @@ export class PinballPhysics {
         }
       }
 
-      // Slingshots (su įstrižai į viršų nukreipta jėga, ±5° / ±6% variacija ir 4 smūgių Loop Breaker)
+      // Slingshots (kylantis įstrižas atmušimas ny <= -0.74 ir 3 smūgių / 4.0 s Loop Breaker be klaidingų nusinulinimų)
       for (const s of this.slingshots) {
         if (s.layer !== ball.layer) continue;
         this._collideSegment(ball, s.p0.x, s.p0.y, s.p1.x, s.p1.y, 0.72, 0.02, (impact, nx, ny) => {
           if (!this.tilted && s.cooldown <= 0 && impact > 45) {
             const outwardDot = nx * s.activeNormal.x + ny * s.activeNormal.y;
             if (outwardDot > 0.35) {
-              let dirX = s.activeNormal.x;
-              let dirY = s.activeNormal.y;
-              if (dirY > -0.66) {
-                dirY = -0.68;
-                const dLen = Math.hypot(dirX, dirY) || 1;
-                dirX /= dLen;
-                dirY /= dLen;
-              }
+              const midX = (s.p0.x + s.p1.x) * 0.5;
+              const inwardSign = midX < this.playCenterX ? 1 : -1;
+              let dirX = Math.abs(s.activeNormal.x) * inwardSign;
+              let dirY = Math.min(s.activeNormal.y, -0.76);
+              const dLen = Math.hypot(dirX, dirY) || 1;
+              dirX /= dLen;
+              dirY /= dLen;
+
               const jittered = this._applyBounceJitter(dirX, dirY, s.impulse);
-              const loopRes = this._registerBounceAndCheckLoop(
-                ball,
-                'slingshot',
-                s.id,
-                jittered.nx,
-                jittered.ny,
-                jittered.impulse
+              if (jittered.ny > -0.74) {
+                jittered.ny = -0.74;
+                jittered.nx = inwardSign * Math.sqrt(1 - 0.74 * 0.74);
+              } else {
+                const jLen = Math.hypot(jittered.nx, jittered.ny) || 1;
+                jittered.nx /= jLen;
+                jittered.ny /= jLen;
+              }
+
+              if (!Array.isArray(ball.slingshotWindowHits)) ball.slingshotWindowHits = [];
+              ball.slingshotWindowHits = ball.slingshotWindowHits.filter(
+                (t) => this.simTime - t <= 4.0
               );
-              const tx = -loopRes.ny;
-              const ty = loopRes.nx;
-              const vt = loopRes.triggered ? 0 : (ball.vx * tx + ball.vy * ty) * 0.18;
-              ball.vx = loopRes.nx * loopRes.impulse + tx * vt;
-              ball.vy = loopRes.ny * loopRes.impulse + ty * vt;
-              s.flash = 1;
-              s.cooldown = 0.1;
-              this._emit({
-                type: 'slingshot',
-                id: s.id,
-                score: s.score,
-                x: (s.p0.x + s.p1.x) * 0.5,
-                y: (s.p0.y + s.p1.y) * 0.5,
-                ballId: ball.id
-              });
+              ball.slingshotWindowHits.push(this.simTime);
+
+              if (ball.slingshotWindowHits.length >= 3) {
+                ball.slingshotWindowHits = [];
+                ball.bounceHistory = [];
+                const toCenterVx = clamp((this.playCenterX - ball.x) * 1.1, -240, 240);
+                ball.vx = toCenterVx + (Math.random() - 0.5) * 280;
+                ball.vy = -1260;
+                s.flash = 1;
+                s.cooldown = 0.1;
+                this._emit({
+                  type: 'slingshot',
+                  id: s.id,
+                  score: s.score,
+                  x: midX,
+                  y: (s.p0.y + s.p1.y) * 0.5,
+                  ballId: ball.id
+                });
+                this._emit({
+                  type: 'loop_breaker',
+                  kind: 'slingshot',
+                  id: s.id,
+                  ballId: ball.id,
+                  x: ball.x,
+                  y: ball.y
+                });
+              } else {
+                const tx = -jittered.ny;
+                const ty = jittered.nx;
+                const vt = (ball.vx * tx + ball.vy * ty) * 0.18;
+                ball.vx = jittered.nx * jittered.impulse + tx * vt;
+                ball.vy = jittered.ny * jittered.impulse + ty * vt;
+                s.flash = 1;
+                s.cooldown = 0.1;
+                this._emit({
+                  type: 'slingshot',
+                  id: s.id,
+                  score: s.score,
+                  x: midX,
+                  y: (s.p0.y + s.p1.y) * 0.5,
+                  ballId: ball.id
+                });
+              }
             }
           }
         });
@@ -2848,6 +2955,7 @@ export class PinballPhysics {
             ball.bandAnchorY = ball.y;
             ball.bandStuckTime = 0;
             ball.bounceHistory = [];
+            ball.slingshotWindowHits = [];
             this._emit({
               type: 'teleport',
               fromId: tp.id,
@@ -2880,6 +2988,7 @@ export class PinballPhysics {
           ball.bandAnchorY = ball.y;
           ball.bandStuckTime = 0;
           ball.bounceHistory = [];
+          ball.slingshotWindowHits = [];
 
           if (sh.mode === 'quiz') {
             if (sh.quizCooldown > 0) {
@@ -3025,6 +3134,7 @@ export class PinballPhysics {
           ball.bandAnchorY = ball.y;
           ball.bandStuckTime = 0;
           ball.bounceHistory = [];
+          ball.slingshotWindowHits = [];
           this._emit({
             type: 'kicker_capture',
             id: k.id,
@@ -3060,6 +3170,7 @@ export class PinballPhysics {
           ball.bandAnchorY = wr.y;
           ball.bandStuckTime = 0;
           ball.bounceHistory = [];
+          ball.slingshotWindowHits = [];
           this._emit({
             type: 'warp_ring_capture',
             id: wr.id,
@@ -3207,6 +3318,7 @@ export class PinballPhysics {
                 ball.rampTime = 0;
                 ball.rampEntrySpeed = vAlong;
                 ball.bounceHistory = [];
+                ball.slingshotWindowHits = [];
                 ramp.flash = 1;
                 this._emit({
                   type: 'ramp_enter',
@@ -3526,6 +3638,10 @@ export class PinballPhysics {
       if (kb.flash > 0) kb.flash = Math.max(0, kb.flash - dt * 4);
       if (kb.cooldown > 0) kb.cooldown = Math.max(0, kb.cooldown - dt);
     }
+    for (const bp of this.boostPads) {
+      if (bp.flash > 0) bp.flash = Math.max(0, bp.flash - dt * 3.5);
+      if (bp.cooldown > 0) bp.cooldown = Math.max(0, bp.cooldown - dt);
+    }
     for (const g of this.gears) {
       if (g.flash > 0) g.flash = Math.max(0, g.flash - dt * 4);
       if (g.hitCooldown > 0) g.hitCooldown = Math.max(0, g.hitCooldown - dt);
@@ -3688,6 +3804,7 @@ export class PinballPhysics {
               ball.bandAnchorY = ball.y;
               ball.bandStuckTime = 0;
               ball.bounceHistory = [];
+              ball.slingshotWindowHits = [];
               this._emit({
                 type: 'auto_unstuck',
                 reason: 'point_stuck',
@@ -3718,6 +3835,7 @@ export class PinballPhysics {
               ball.bandAnchorY = ball.y;
               ball.bandStuckTime = 0;
               ball.bounceHistory = [];
+              ball.slingshotWindowHits = [];
               this._emit({
                 type: 'auto_unstuck',
                 reason: 'horizontal_band',

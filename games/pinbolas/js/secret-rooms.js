@@ -1,17 +1,25 @@
 // ==================== 6 UNIKALIŲ SLAPTŲ KAMBARIŲ ARENOS ====================
-import { PinballPhysics, createFlipperGuideWall } from './physics.js?v=20261208i';
+import { PinballPhysics, createFlipperGuideWall } from './physics.js?v=20261208k';
 
-function createClosedRoomWalls(flippers, borderColor, floorColor, bottomY = 995) {
+function createClosedRoomWalls(flippers, borderColor, floorColor, bottomY = 995, roomHeight = 1050) {
+  const fl = flippers[0];
+  const fr = flippers[1];
+  const flR = fl.baseRadius ?? 14;
+  const frR = fr.baseRadius ?? 14;
   return [
     { x1: 24, y1: 105, x2: 115, y2: 24, restitution: 0.72, color: borderColor },
     { x1: 115, y1: 24, x2: 685, y2: 24, restitution: 0.72, color: borderColor },
     { x1: 685, y1: 24, x2: 776, y2: 105, restitution: 0.72, color: borderColor },
     { x1: 776, y1: 105, x2: 776, y2: bottomY + 15, restitution: 0.72, color: borderColor },
     { x1: 24, y1: 105, x2: 24, y2: bottomY + 15, restitution: 0.72, color: borderColor },
-    createFlipperGuideWall(flippers[0], 24, { restitution: 0.45, color: floorColor }),
-    createFlipperGuideWall(flippers[1], 776, { restitution: 0.45, color: floorColor }),
-    { x1: 24, y1: bottomY, x2: 400, y2: 1022, restitution: 0.96, color: floorColor },
-    { x1: 400, y1: 1022, x2: 776, y2: bottomY, restitution: 0.96, color: floorColor }
+    createFlipperGuideWall(fl, 24, { restitution: 0.45, color: floorColor }),
+    createFlipperGuideWall(fr, 776, { restitution: 0.45, color: floorColor }),
+    // Sandarios šoninės užtvaros nuo mentelių ašių apačios iki pat dugno (uždaro kampines kišenes!)
+    { x1: fl.x, y1: fl.y + flR, x2: 245, y2: roomHeight, restitution: 0.55, color: floorColor },
+    { x1: fr.x, y1: fr.y + frR, x2: 555, y2: roomHeight, restitution: 0.55, color: floorColor },
+    // Centrinio tarpo dugno atmušimo V-linija (245..555)
+    { x1: 245, y1: bottomY, x2: 400, y2: 1022, restitution: 0.96, color: floorColor },
+    { x1: 400, y1: 1022, x2: 555, y2: bottomY, restitution: 0.96, color: floorColor }
   ];
 }
 
@@ -65,14 +73,14 @@ function createZeroGReactorDef() {
       plunger: null,
       bounceFloor: {
         y: 982,
-        x1: 30,
-        x2: 770,
-        minSpeedY: 980,
-        maxSpeedY: 1120,
+        x1: 245,
+        x2: 555,
+        minSpeedY: 1080,
+        maxSpeedY: 1180,
         color: '#22d3ee',
         label: '⚡ PLAZMOS BATUTAS ⚡'
       },
-      walls: createClosedRoomWalls(zgFlippers, '#38bdf8', '#22d3ee', 995),
+      walls: createClosedRoomWalls(zgFlippers, '#38bdf8', '#22d3ee', 995, 1050),
       bumpers: [
         { id: 'zgb_tl', x: 150, y: 165, radius: 32, impulse: 680, score: 200, color: '#22d3ee', label: '200' },
         { id: 'zgb_tr', x: 650, y: 165, radius: 32, impulse: 680, score: 200, color: '#22d3ee', label: '200' },
@@ -154,26 +162,14 @@ function createGearVaultDef() {
       plunger: null,
       bounceFloor: {
         y: 982,
-        x1: 30,
-        x2: 770,
-        minSpeedY: 980,
-        maxSpeedY: 1120,
+        x1: 245,
+        x2: 555,
+        minSpeedY: 1080,
+        maxSpeedY: 1180,
         color: '#fde047',
         label: '⚙️ SEIFO BATUTAS ⚙️'
       },
-      walls: [
-        { x1: 24, y1: 100, x2: 110, y2: 24, restitution: 0.6, color: '#f59e0b' },
-        { x1: 110, y1: 24, x2: 690, y2: 24, restitution: 0.6, color: '#f59e0b' },
-        { x1: 690, y1: 24, x2: 776, y2: 100, restitution: 0.6, color: '#f59e0b' },
-        { x1: 776, y1: 100, x2: 776, y2: 1010, restitution: 0.6, color: '#f59e0b' },
-        { x1: 24, y1: 100, x2: 24, y2: 1010, restitution: 0.6, color: '#f59e0b' },
-        // Kreiptuvai į 2 menteles (tiksli liestinė)
-        createFlipperGuideWall(vaultFlippers[0], 24, { restitution: 0.45, color: '#fbbf24' }),
-        createFlipperGuideWall(vaultFlippers[1], 776, { restitution: 0.45, color: '#fbbf24' }),
-        // Uždara dugno atšokimo juosta (be kamuoliuko praradimo!)
-        { x1: 24, y1: 995, x2: 400, y2: 1020, restitution: 0.95, color: '#fde047' },
-        { x1: 400, y1: 1020, x2: 776, y2: 995, restitution: 0.95, color: '#fde047' }
-      ],
+      walls: createClosedRoomWalls(vaultFlippers, '#f59e0b', '#fde047', 995, 1050),
       flippers: vaultFlippers,
       bumpers: [
         { id: 'gvb_l', x: 235, y: 420, radius: 28, impulse: 740, score: 180, color: '#f59e0b', label: '180' },
@@ -243,31 +239,20 @@ function createCoralCaveDef() {
       plunger: null,
       bounceFloor: {
         y: 982,
-        x1: 30,
-        x2: 770,
-        minSpeedY: 1020,
-        maxSpeedY: 1120,
+        x1: 245,
+        x2: 555,
+        minSpeedY: 1080,
+        maxSpeedY: 1180,
         color: '#2dd4bf',
         label: '🌊 GEIZERIO BATUTAS 🌊'
       },
-      walls: [
-        { x1: 24, y1: 110, x2: 120, y2: 24, restitution: 0.72, color: '#2dd4bf' },
-        { x1: 120, y1: 24, x2: 680, y2: 24, restitution: 0.72, color: '#2dd4bf' },
-        { x1: 680, y1: 24, x2: 776, y2: 110, restitution: 0.72, color: '#2dd4bf' },
-        { x1: 776, y1: 110, x2: 776, y2: 990, restitution: 0.72, color: '#2dd4bf' },
-        { x1: 24, y1: 110, x2: 24, y2: 990, restitution: 0.72, color: '#2dd4bf' },
-        createFlipperGuideWall(coralFlippers[0], 24, { restitution: 0.45, color: '#38bdf8' }),
-        createFlipperGuideWall(coralFlippers[1], 776, { restitution: 0.45, color: '#38bdf8' }),
-        // Uždara koralinio dugno atšokimo juosta
-        { x1: 24, y1: 990, x2: 400, y2: 1020, restitution: 0.94, color: '#67e8f9' },
-        { x1: 400, y1: 1020, x2: 776, y2: 990, restitution: 0.94, color: '#67e8f9' }
-      ],
+      walls: createClosedRoomWalls(coralFlippers, '#2dd4bf', '#67e8f9', 990, 1050),
       flippers: coralFlippers,
       bumpers: [
         { id: 'ccb_1', x: 255, y: 525, radius: 26, impulse: 700, score: 200, color: '#f472b6', label: '×5' },
         { id: 'ccb_2', x: 545, y: 525, radius: 26, impulse: 700, score: 200, color: '#f472b6', label: '×5' },
         { id: 'ccb_3', x: 400, y: 315, radius: 25, impulse: 700, score: 200, color: '#2dd4bf', label: '×5' },
-        { id: 'ccb_4', x: 400, y: 565, radius: 25, impulse: 700, score: 200, color: '#38bdf8', label: '×5' }
+        { id: 'ccb_4', x: 400, y: 515, radius: 25, impulse: 700, score: 200, color: '#38bdf8', label: '×5' }
       ],
       crystals: pearls
     }
@@ -329,14 +314,14 @@ function createAsteroidShooterDef() {
       plunger: null,
       bounceFloor: {
         y: 982,
-        x1: 30,
-        x2: 770,
-        minSpeedY: 980,
-        maxSpeedY: 1120,
+        x1: 245,
+        x2: 555,
+        minSpeedY: 1080,
+        maxSpeedY: 1180,
         color: '#a78bfa',
         label: '☄️ LAZERIO BATUTAS ☄️'
       },
-      walls: createClosedRoomWalls(astFlippers, '#38bdf8', '#a78bfa', 995),
+      walls: createClosedRoomWalls(astFlippers, '#38bdf8', '#a78bfa', 995, 1050),
       flippers: astFlippers,
       bumpers: [
         { id: 'astb_l', x: 96, y: 610, radius: 26, impulse: 680, score: 250, color: '#f472b6', label: '250' },
@@ -379,14 +364,14 @@ function createTrainTunnelDef() {
       plunger: null,
       bounceFloor: {
         y: 982,
-        x1: 30,
-        x2: 770,
-        minSpeedY: 980,
-        maxSpeedY: 1120,
+        x1: 245,
+        x2: 555,
+        minSpeedY: 1080,
+        maxSpeedY: 1180,
         color: '#fbbf24',
         label: '⚡ BĖGIŲ BATUTAS ⚡'
       },
-      walls: createClosedRoomWalls(trainFlippers, '#f59e0b', '#fde047', 995),
+      walls: createClosedRoomWalls(trainFlippers, '#f59e0b', '#fde047', 995, 1050),
       flippers: trainFlippers,
       bumpers: [
         { id: 'ttb_l', x: 115, y: 735, radius: 28, impulse: 760, score: 300, color: '#f59e0b', label: 'BUFERIS' },
@@ -488,14 +473,14 @@ function createLavaMinecartsDef() {
       plunger: null,
       bounceFloor: {
         y: 982,
-        x1: 30,
-        x2: 770,
-        minSpeedY: 980,
-        maxSpeedY: 1120,
+        x1: 245,
+        x2: 555,
+        minSpeedY: 1080,
+        maxSpeedY: 1180,
         color: '#f97316',
         label: '🌋 MAGMOS BATUTAS 🌋'
       },
-      walls: createClosedRoomWalls(mineFlippers, '#f97316', '#fbbf24', 995),
+      walls: createClosedRoomWalls(mineFlippers, '#f97316', '#fbbf24', 995, 1050),
       flippers: mineFlippers,
       centerPost: {
         id: 'lm_bridge_post',
@@ -505,7 +490,7 @@ function createLavaMinecartsDef() {
         active: true,
         duration: 999,
         chargeGoal: 1,
-        impulse: 640,
+        impulse: 1080,
         score: 150,
         color: '#fbbf24'
       },

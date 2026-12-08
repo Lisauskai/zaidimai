@@ -1,12 +1,12 @@
 // ==================== 1 STALAS: „KOSMINĖ STOTIS“ (2 AUKŠTŲ PLATUS WIDEBODY GREITKELIS • 880×1650) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261208i';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261208k';
 
 const cabinet = createStandardCabinet('#38bdf8', 880, 1650);
 
 const flippers = [
-  // 1 AUKŠTAS (2 greitos plačiosios mentelės)
-  { id: 's_f1_l', side: 'left', floor: 1, x: 274, y: 1485, length: 118, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.56, upSpeed: 26, downSpeed: 18, restitution: 0.78, color: '#38bdf8' },
-  { id: 's_f1_r', side: 'right', floor: 1, x: 550, y: 1485, length: 118, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 26, downSpeed: 18, restitution: 0.78, color: '#38bdf8' },
+  // 1 AUKŠTAS (2 greitos plačiosios mentelės, +8% šūvio galia)
+  { id: 's_f1_l', side: 'left', floor: 1, x: 274, y: 1485, length: 118, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.56, upSpeed: 28, downSpeed: 18, restitution: 0.84, color: '#38bdf8' },
+  { id: 's_f1_r', side: 'right', floor: 1, x: 550, y: 1485, length: 118, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 28, downSpeed: 18, restitution: 0.84, color: '#38bdf8' },
   // 2 AUKŠTAS (dešinioji greitoji mentelė skersiniam šūviui tiesiai į kairiąją Lock kapsulę!)
   { id: 's_f2_r', side: 'right', floor: 2, x: 696, y: 885, length: 114, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.45, activeAngle: Math.PI + 0.55, upSpeed: 27, downSpeed: 18, restitution: 0.78, color: '#a78bfa' }
 ];
@@ -292,6 +292,23 @@ export const STATION_TABLE = {
         layer: 0,
         label: 'WARP LAUKAS (0.27G)',
         color: 'rgba(56, 189, 248, 0.1)'
+      }
+    ],
+
+    // Centrinis Turbo Plazmos Greitintuvas ant geltonos žvaigždės (tik kylant aukštyn arba skersai!)
+    boostPads: [
+      {
+        id: 's_turbo_plasma',
+        x: 412,
+        y: 1185,
+        radius: 34,
+        boostVy: -1320,
+        vxDamp: 0.45,
+        maxTriggerVy: 180,
+        cooldownTime: 0.45,
+        score: 350,
+        color: '#22d3ee',
+        label: 'TURBO'
       }
     ],
 

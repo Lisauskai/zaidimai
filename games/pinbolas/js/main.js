@@ -6,17 +6,17 @@ import {
 } from '../../../shared/playtime-timer.js?v=20261207g';
 import { PROFILES } from '../../../shared/edu-bank.js?v=20261207g';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261207g';
-import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261208i';
-import { PinballCamera, getFloorForY, getTableFloors } from './camera.js?v=20261208i';
-import { PinballRenderer } from './renderer.js?v=20261208j';
+import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261208k';
+import { PinballCamera, getFloorForY, getTableFloors } from './camera.js?v=20261208k';
+import { PinballRenderer } from './renderer.js?v=20261208k';
 import {
   TABLES,
   getTableById,
   getAccumulatedPoints,
   isTableUnlocked
-} from './tables/registry.js?v=20261208i';
+} from './tables/registry.js?v=20261208k';
 import { MissionManager } from './missions.js?v=20261208e';
-import { SecretRoomManager } from './secret-rooms.js?v=20261208i';
+import { SecretRoomManager } from './secret-rooms.js?v=20261208k';
 import { PowerManager, BALL_SKIN_LIST, BALL_SKINS } from './powers.js?v=20261207q';
 import { PowerQuizUI } from './power-quiz.js?v=20261207q';
 import { PinballAudio } from './audio.js?v=20261207n';
@@ -1074,6 +1074,14 @@ function handlePhysicsEvents(events) {
         renderer.addPopup(ev.x + 24, ev.y, 'KICKBACK!', '#7dd3fc');
         renderer.spawnBurst(ev.x + 20, ev.y, '#38bdf8', 12);
         audio.playKickback();
+        break;
+      case 'boost_pad':
+        addScore(ev.score, ev.x, ev.y, ev.color || '#22d3ee');
+        renderer.addPopup(ev.x, ev.y - 22, '⚡ TURBO!', ev.color || '#22d3ee', 1.15);
+        renderer.spawnShockwave(ev.x, ev.y, ev.color || '#22d3ee', 105);
+        renderer.spawnBurst(ev.x, ev.y, '#67e8f9', 14);
+        renderer.triggerLightShow('chase_up', ev.color || '#22d3ee', 0.55, ev.y);
+        audio.playRampWhoosh();
         break;
       case 'gear_hit':
         addScore(ev.score, ev.x, ev.y, '#fbbf24');

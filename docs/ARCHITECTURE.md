@@ -90,19 +90,19 @@ bosas.eu/
         │   └── table_volcano.svg
         └── js/
             ├── main.js         # Žaidimo ciklas, valdymas, 2× DPR 2D drobė, TOP 5, kolekcija (0/2–2/2), apvalkalai, pabaigos suvestinė
-            ├── physics.js      # 10× sub-step 2D fizikos variklis su sandariais kabinos kontūrais, ribų saugikliais ir movingToys
+            ├── physics.js      # 12× sub-step + swept CCD fizikos variklis su sandariais kabinos/kišenių kontūrais, boostPads, 3 smūgių slingshot kilpos apsauga ir movingToys
             ├── camera.js       # Sklandžiai 3 aukštus sekanti top-down 2D kamera su mini-žemėlapiu
             ├── art.js          # Didelio kontrasto stalo lentos menas, playfield_<id>.webp/.png ir secret_<roomId>.webp/.png (`zero_g_reactor`, `asteroid_shooter`, `gear_vault`, `train_tunnel`, `coral_cave`, `lava_minecarts`) kroviklis
-            ├── renderer.js     # Pagrindinis aukšto kontrasto 2D Canvas rendereris (Stern stiliaus mentelės, skaidrios akrilo rampos, chromuotas kamuoliukas)
+            ├── renderer.js     # Pagrindinis aukšto kontrasto 2D Canvas rendereris (Stern stiliaus mentelės, boostPads srovė, skaidrios akrilo rampos, chromuotas kamuoliukas)
             ├── missions.js     # 4 misijų grandinė + Wizard Mode + Bosai
-            ├── secret-rooms.js # 6 unikalūs slapti kambariai (po 2 kiekviename stale)
+            ├── secret-rooms.js # 6 unikalūs slapti kambariai (po 2 kiekviename stale: 1-asis per 3-iąją misiją ir žalią portalą, 2-asis 3× pataikius į movingToys)
             ├── powers.js       # 5 kamuoliuko galios + 4 kamuoliuko apvalkalai
             ├── power-quiz.js   # 5–10 klausimų „Galių Viktorina“ su įrašomais atsakymais
             ├── audio.js        # Web Audio API mechaniniai garsai + garvežio švilpukas, NSO ir patranka
             ├── dmd.js          # LED taškinė švieslentė (Dot-Matrix Display)
             └── tables/         # Modulinis stalų katalogas
                 ├── registry.js # Stalų registras
-                ├── station.js  # 1 stalas: Kosminė Stotis
+                ├── station.js  # 1 stalas: Kosminė Stotis (su centriniu Turbo Plazmos boostPad)
                 ├── workshop.js # 2 stalas: Bubių Išradėjo Dirbtuvės
                 └── volcano.js  # 3 stalas: Ugnikalnio Lobių Sala
 ```
@@ -243,7 +243,7 @@ Kadangi `shared/edu-gate.js` viduje importuoja:
 
 ### Kitos `?v=` versijos projektuose
 - Visi `/shared/` moduliai ir visų 5 žaidimų bei `/admin/` `/shared/*` importai sinchronizuoti su `?v=20261207g`.
-- `games/pinbolas/` ir `/admin/` atnaujinti atvaizdavimo, krovimo, stiliaus ir valdymo failai (`main.js`, `renderer.js`, `art.js`, `games/pinbolas/style.css`, `games/pinbolas/index.html`, `admin/admin.js`, `admin/index.html`, `DOC_CACHE_VER` bei `SKIN_ASSET_VER`) naudoja `?v=20261208j`; kiti `pinbolas` moduliai (`physics.js`, `camera.js`, `secret-rooms.js`, `tables/registry.js`, `tables/station.js`, `tables/workshop.js`, `tables/volcano.js`) naudoja `?v=20261208i` (`missions.js` – `?v=20261208e`; `admin/style.css` – `?v=20261208c`); likę `pinbolas` moduliai (`powers.js`, `power-quiz.js`) naudoja `?v=20261207q`, `audio.js` – `?v=20261207n`, `dmd.js` – `?v=20261207k`, o šakninis `style.css` – `?v=20261207e`. Pagrindinių 3 stalų iliustracijos saugomos optimizuotu `.webp` formatu (`/games/pinbolas/assets/playfield_*.webp`, `< 600 KB`), o visų 6 slaptųjų kambarių fonai – `800×1050` `.webp` formatu (`/games/pinbolas/assets/secret_*.webp`, `< 400 KB`).
+- `games/pinbolas/` ir `/admin/` atnaujinti fizikos, slaptųjų kambarių, kameros, atvaizdavimo, krovimo, stiliaus ir valdymo failai (`physics.js`, `camera.js`, `art.js`, `renderer.js`, `secret-rooms.js`, `main.js`, `tables/registry.js`, `tables/station.js`, `tables/workshop.js`, `tables/volcano.js`, `games/pinbolas/index.html`, `admin/admin.js`, `admin/index.html`, `DOC_CACHE_VER` bei `SKIN_ASSET_VER`) naudoja `?v=20261208k` (`games/pinbolas/style.css` – `?v=20261208j`; `missions.js` – `?v=20261208e`; `admin/style.css` – `?v=20261208c`); likę `pinbolas` moduliai (`powers.js`, `power-quiz.js`) naudoja `?v=20261207q`, `audio.js` – `?v=20261207n`, `dmd.js` – `?v=20261207k`, o šakninis `style.css` – `?v=20261207e`. Pagrindinių 3 stalų iliustracijos saugomos optimizuotu `.webp` formatu (`/games/pinbolas/assets/playfield_*.webp`, `< 600 KB`), o visų 6 slaptųjų kambarių fonai – `800×1050` `.webp` formatu (`/games/pinbolas/assets/secret_*.webp`, `< 400 KB`).
 - `games/gynyba/`: `balance.js`/`engine.js`/`renderer.js` naudoja `?v=20261121s`.
 - `games/logika/`: vidiniai galvosūkių moduliai naudoja `?v=20261113n`.
 - **Taisyklė keitimams:** keičiant bet kurio žaidimo vidinį JS ar CSS failą, būtina sinchroniškai pakelti to žaidimo failų `?v=` parametrą, kad GitHub Pages / Cloudflare CDN neliktų pasenusių naršyklės podėlio (*cache*) kopijų.

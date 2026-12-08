@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – STERN / DEMON'S TILT 2D RENDERER ====================
-import { FLOORS } from './camera.js?v=20261208i';
+import { FLOORS } from './camera.js?v=20261208k';
 import { getBallSkin } from './powers.js?v=20261207q';
-import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261208j';
+import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261208k';
 
 const MAX_PARTICLES = 160;
 
@@ -297,6 +297,7 @@ export class PinballRenderer {
     // 4. Stalo elementai (0 sluoksnis)
     const tableId = physics.table?.id || 'station';
     this._drawGravityZones(ctx, physics.gravityZones);
+    this._drawBoostPads(ctx, physics.boostPads);
     this._drawKickbacks(ctx, physics.kickbacks);
     this._drawMagnets(ctx, physics.magnets);
     this._drawPulseEffects(ctx, physics.pulseEffects, physics);
@@ -889,6 +890,84 @@ export class PinballRenderer {
         ctx.textAlign = 'center';
         ctx.fillText(gz.label, gz.x + gz.w * 0.5, gz.y + 22);
       }
+      ctx.restore();
+    }
+  }
+
+  _drawBoostPads(ctx, boostPads = []) {
+    if (!Array.isArray(boostPads) || boostPads.length === 0) return;
+    const pulse = 0.55 + 0.45 * Math.sin(this.time * 6.5);
+    const lift = (this.time * 28) % 14;
+
+    for (const bp of boostPads) {
+      const col = bp.color || '#22d3ee';
+      const flash = bp.flash || 0;
+      const r = bp.radius || 34;
+
+      ctx.save();
+      ctx.translate(bp.x, bp.y);
+
+      if (flash > 0.05) {
+        const sprite = this._getGlowSprite(col);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(0.95, flash * 0.85);
+        if (sprite) {
+          const gr = r * (1.8 + flash * 0.9);
+          ctx.drawImage(sprite, -gr, -gr, gr * 2, gr * 2);
+        } else {
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * (1.3 + flash * 0.5), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Kylanti plazmos srovė į viršų suveikus greitintuvui
+        const jetG = ctx.createLinearGradient(0, 12, 0, -130);
+        jetG.addColorStop(0, '#ffffff');
+        jetG.addColorStop(0.35, hexToRgba(col, 0.85));
+        jetG.addColorStop(1, 'rgba(34, 211, 238, 0)');
+        ctx.fillStyle = jetG;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.58, 8);
+        ctx.lineTo(r * 0.58, 8);
+        ctx.lineTo(r * 0.24, -128);
+        ctx.lineTo(-r * 0.24, -128);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Subtilus pusiau skaidrus žydras žiedas ant stalo
+      ctx.fillStyle = hexToRgba(col, 0.1 + flash * 0.26);
+      ctx.strokeStyle = hexToRgba(col, 0.48 + pulse * 0.32 + flash * 0.2);
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = hexToRgba('#ffffff', 0.25 + flash * 0.55);
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.72, -this.time * 2.2, -this.time * 2.2 + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Animuotos kylančios rodyklės ▲
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '800 13px Outfit, sans-serif';
+      for (let i = 0; i < 2; i++) {
+        const yy = 12 - i * 13 - lift * 0.55;
+        ctx.fillStyle = flash > 0.25 ? '#ffffff' : hexToRgba(col, 0.85 - i * 0.2);
+        ctx.fillText('▲', 0, yy);
+      }
+
+      ctx.fillStyle = flash > 0.2 ? '#ffffff' : '#bae6fd';
+      ctx.font = '800 8.5px Outfit, sans-serif';
+      ctx.fillText(bp.label || 'TURBO', 0, r - 9);
       ctx.restore();
     }
   }
@@ -1972,8 +2051,8 @@ export class PinballRenderer {
     ctx.fillStyle = '#ffffff';
     ctx.font = '800 12px Outfit, sans-serif';
     ctx.textAlign = 'center';
-    for (let i = 1; i <= 7; i++) {
-      const x = bf.x1 + ((bf.x2 - bf.x1) * i) / 8;
+    for (let i = 1; i <= 5; i++) {
+      const x = bf.x1 + ((bf.x2 - bf.x1) * i) / 6;
       ctx.fillText('▲', x, bf.y - 6 - lift * 0.6);
     }
 
@@ -1998,7 +2077,7 @@ export class PinballRenderer {
       ctx.fillStyle = '#e0f2fe';
       ctx.font = '800 11px Outfit, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(bf.label, (bf.x1 + bf.x2) * 0.5, bf.y + 18);
+      ctx.fillText(bf.label, (bf.x1 + bf.x2) * 0.5, bf.y + 18, Math.max(120, bf.x2 - bf.x1 - 24));
     }
     ctx.restore();
   }
@@ -3276,19 +3355,58 @@ export class PinballRenderer {
     }
   }
 
+  _fitTextToWidth(ctx, text, maxW) {
+    const str = String(text || '');
+    if (!Number.isFinite(maxW) || maxW <= 0 || ctx.measureText(str).width <= maxW) {
+      return str;
+    }
+    let lo = 0;
+    let hi = str.length;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (ctx.measureText(`${str.slice(0, mid)}…`).width <= maxW) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return lo > 0 ? `${str.slice(0, lo)}…` : '…';
+  }
+
   _drawSecretRoomBanner(ctx, info, viewW) {
     ctx.save();
     ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
     ctx.strokeStyle = '#22c55e';
     ctx.lineWidth = 2;
-    rRect(ctx, 12, 10, viewW - 24, 52, 12);
+    rRect(ctx, 12, 10, viewW - 24, 54, 12);
     ctx.fill();
     ctx.stroke();
+
+    const timerText = `⏱️ ${Math.ceil(info.timeLeft)}s`;
+    ctx.font = '800 18px Fredoka, Outfit, sans-serif';
+    const timerBoxW = Math.max(76, Math.ceil(ctx.measureText(timerText).width) + 22);
+    const timerBoxX = viewW - 20 - timerBoxW;
+    const maxTextW = Math.max(110, timerBoxX - 22 - 12);
+
+    ctx.fillStyle = 'rgba(6, 78, 59, 0.65)';
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+    ctx.lineWidth = 1.4;
+    rRect(ctx, timerBoxX, 19, timerBoxW, 36, 9);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fde047';
+    ctx.font = '800 18px Fredoka, Outfit, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(timerText, timerBoxX + timerBoxW * 0.5, 37);
 
     ctx.fillStyle = '#86efac';
     ctx.font = '800 13px Outfit, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`🌀 SLAPTAS KAMBARYS: ${info.name.toUpperCase()}`, 24, 30);
+    ctx.textBaseline = 'alphabetic';
+    const titleStr = this._fitTextToWidth(ctx, `🌀 SLAPTAS KAMBARYS: ${info.name.toUpperCase()}`, maxTextW);
+    ctx.fillText(titleStr, 22, 31, maxTextW);
 
     let sub = `Premija: +${info.roomScore.toLocaleString('lt-LT')} tšk.`;
     if (info.gravityFlipInterval > 0) {
@@ -3296,12 +3414,7 @@ export class PinballRenderer {
     }
     ctx.fillStyle = '#e2e8f0';
     ctx.font = '700 12px Outfit, sans-serif';
-    ctx.fillText(sub, 24, 49);
-
-    ctx.fillStyle = '#fde047';
-    ctx.font = '800 20px Fredoka, Outfit, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText(`⏱️ ${Math.ceil(info.timeLeft)}s`, viewW - 24, 42);
+    ctx.fillText(this._fitTextToWidth(ctx, sub, maxTextW), 22, 50, maxTextW);
 
     if (info.introTimer > 0 && info.ruleText) {
       const introAlpha = Math.min(1, info.introTimer * 2);
@@ -3316,7 +3429,7 @@ export class PinballRenderer {
       ctx.font = '800 14px Fredoka, Outfit, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(info.ruleText, viewW * 0.5, 102);
+      ctx.fillText(info.ruleText, viewW * 0.5, 102, Math.max(120, viewW - 56));
     }
     ctx.restore();
   }

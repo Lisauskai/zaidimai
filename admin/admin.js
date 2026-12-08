@@ -36,16 +36,16 @@ import {
 import {
   generatePowerQuizQuestion
 } from '../games/pinbolas/js/power-quiz.js?v=20261207q';
-import { TABLES } from '../games/pinbolas/js/tables/registry.js?v=20261208i';
-import { SECRET_ROOMS } from '../games/pinbolas/js/secret-rooms.js?v=20261208i';
-import { PinballPhysics } from '../games/pinbolas/js/physics.js?v=20261208i';
-import { PinballRenderer } from '../games/pinbolas/js/renderer.js?v=20261208j';
-import { preloadTableSkin, getSkinAssetName } from '../games/pinbolas/js/art.js?v=20261208j';
+import { TABLES } from '../games/pinbolas/js/tables/registry.js?v=20261208k';
+import { SECRET_ROOMS } from '../games/pinbolas/js/secret-rooms.js?v=20261208k';
+import { PinballPhysics } from '../games/pinbolas/js/physics.js?v=20261208k';
+import { PinballRenderer } from '../games/pinbolas/js/renderer.js?v=20261208k';
+import { preloadTableSkin, getSkinAssetName } from '../games/pinbolas/js/art.js?v=20261208k';
 
 const ADMIN_AUTH_KEY = 'bosas_admin_auth_v1';
 const ADMIN_SESSION_KEY = 'bosas_admin_session_v1';
 const ADMIN_USERNAME = 'tomas';
-const DOC_CACHE_VER = '20261208j';
+const DOC_CACHE_VER = '20261208k';
 
 const BACKUP_EXACT_KEYS = new Set([
   'bosas_edu_debt_v1',
@@ -327,7 +327,7 @@ const GAMES_CATALOG = [
     title: 'Antigravitacijos Pinbolas',
     icon: '⚡',
     badge: '2D Arkada (Stern stilius) • 12× Fizika',
-    summary: 'Itin aštrus top-down 2D arkadinis pinbolas („Stern / Demon’s Tilt“ stilius su 60 FPS viewport blit ir 32×32 LED švytėjimo sprite’ais be shadowBlur, optimizuotais playfield_*.webp ir secret_*.webp fonais, skaidriomis akrilo rampomis, Jewel įdėklais ir sandaria 12× sub-step + swept CCD fizika) su 3 stalais (880×1650, 800×1880, 920×1780), 3 judančiais žaislais, Warp Ring greitintuvu, 4 misijomis + Wizard Mode ir 6 slaptais kambariais su dugno energijos batutu (bounceFloor) bei mentelėmis Zero-G Reaktoriuje.',
+    summary: 'Itin aštrus top-down 2D arkadinis pinbolas („Stern / Demon’s Tilt“ stilius su 60 FPS viewport blit ir 32×32 LED švytėjimo sprite’ais be shadowBlur, optimizuotais playfield_*.webp ir secret_*.webp fonais, skaidriomis akrilo rampomis, Jewel įdėklais ir sandaria 12× sub-step + swept CCD fizika) su 3 stalais (880×1650, 800×1880, 920×1780), Turbo Plazmos greitintuvu (boostPads) Kosminėje Stotyje, 3 smūgių slingshot kilpos apsauga, 3 judančiais žaislais, Warp Ring greitintuvu, 4 misijomis + Wizard Mode ir 6 slaptais kambariais su sandariu centriniu dugno batutu (bounceFloor, x: 245–555) bei mentelėmis.',
     controls: [
       '<strong>Kompiuteris ir Telefonas:</strong> Kairės mentelės <code>←/A</code>, dešinės mentelės <code>→/D</code>, paleidiklis <code>Space/↓</code>, Nudge <code>↑/Shift</code>.',
       '<strong>Kompaktiškas žaidimo ekranas:</strong> <code>100dvh</code> su maksimaliu vertikaliu stalo aukščiu kompiuteryje ir plona 40 px viršutine juosta bei 52 px DMD telefonuose.',

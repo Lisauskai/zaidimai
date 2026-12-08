@@ -1,5 +1,5 @@
 // ==================== 3 STALAS: „UGNIKALNIO LOBIŲ SALA“ (ASIMETRINIS SALOS KRATERIS • 920×1780) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261208i';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261208k';
 
 const cabinet = createStandardCabinet('#f97316', 920, 1780);
 
