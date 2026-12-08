@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – STERN / DEMON'S TILT 2D RENDERER ====================
-import { FLOORS } from './camera.js?v=20261208b';
+import { FLOORS } from './camera.js?v=20261208i';
 import { getBallSkin } from './powers.js?v=20261207q';
-import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261208f';
+import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261208i';
 
 const MAX_PARTICLES = 160;
 
@@ -86,6 +86,7 @@ export class PinballRenderer {
     this.shockwaves = [];
     this.time = 0;
     this._boardCache = new Map();
+    this._glowSprites = new Map();
     this.lightShow = {
       mode: 'chase',
       color: null,
@@ -262,19 +263,27 @@ export class PinballRenderer {
     ctx.save();
     camera.applyTransform(ctx);
 
-    // 1. Statinė iš anksto iškepta aukštos raiškos stalo lenta (1 blit)
+    // 1. Statinė iš anksto iškepta aukštos raiškos stalo lenta (tik matomos srities 9-arg blit)
     const boardCanvas = this._getOrBuildBoardCanvas(physics, boardOpts);
+    let visTop = 0;
+    let visBot = physics.height;
     if (boardCanvas) {
-      ctx.drawImage(boardCanvas, 0, 0);
+      const pad = Math.abs(camera.shakeY || 0) + 28;
+      const sy = Math.max(0, Math.min(boardCanvas.height - 1, Math.floor((camera.y || 0) - pad)));
+      const visH = Math.ceil((camera.visibleWorldH || physics.height) + pad * 2);
+      const sh = Math.max(1, Math.min(boardCanvas.height - sy, visH));
+      visTop = sy;
+      visBot = sy + sh;
+      ctx.drawImage(boardCanvas, 0, sy, boardCanvas.width, sh, 0, sy, boardCanvas.width, sh);
     } else {
       paintPlayfieldArt(ctx, physics, boardOpts);
     }
 
     // 2. Stalo šviesos įdėklai (Light Inserts), šoninės LED lemputės ir kampiniai flasheriai
     this._drawLightInserts(ctx, physics, extra);
-    this._drawCabinetLEDs(ctx, physics, extra);
+    this._drawCabinetLEDs(ctx, physics, extra, visTop, visBot);
     if (!cleanFrame) {
-      this._drawCornerFlashers(ctx, physics, extra);
+      this._drawCornerFlashers(ctx, physics, extra, visTop, visBot);
     }
 
     // 3. Smūgio šviesos bangos per lentą
@@ -313,6 +322,9 @@ export class PinballRenderer {
     if (physics.centerPost) this._drawCenterPost(ctx, physics.centerPost);
     if (physics.centerShield?.active && physics.hasPlunger) {
       this._drawCenterShield(ctx, physics.centerShield);
+    }
+    if (physics.bounceFloor) {
+      this._drawBounceFloor(ctx, physics.bounceFloor);
     }
     this._drawFlippers(ctx, physics.flippers, physics.tilted, tableId);
 
@@ -403,8 +415,36 @@ export class PinballRenderer {
     }
   }
 
+  _getGlowSprite(color) {
+    if (!this._glowSprites) this._glowSprites = new Map();
+    if (this._glowSprites.has(color)) return this._glowSprites.get(color);
+    let sp = null;
+    if (typeof OffscreenCanvas !== 'undefined') {
+      sp = new OffscreenCanvas(32, 32);
+    } else if (typeof document !== 'undefined') {
+      sp = document.createElement('canvas');
+      sp.width = 32;
+      sp.height = 32;
+    }
+    if (!sp) return null;
+    const sctx = sp.getContext('2d');
+    if (!sctx) return null;
+    const g = sctx.createRadialGradient(16, 16, 1.5, 16, 16, 16);
+    g.addColorStop(0, color);
+    g.addColorStop(0.42, color);
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    sctx.fillStyle = g;
+    sctx.fillRect(0, 0, 32, 32);
+    if (this._glowSprites.size >= 32) {
+      const oldest = this._glowSprites.keys().next().value;
+      this._glowSprites.delete(oldest);
+    }
+    this._glowSprites.set(color, sp);
+    return sp;
+  }
+
   // ==================== ŠONINĖS KABINOS IR LANKO LED JUOSTOS ====================
-  _drawCabinetLEDs(ctx, physics, extra) {
+  _drawCabinetLEDs(ctx, physics, extra, visTop = -40, visBot = 9999) {
     const w = physics.width;
     const h = physics.height;
     const theme = physics.table?.theme || {};
@@ -422,11 +462,12 @@ export class PinballRenderer {
 
     for (let i = 0; i < sideCount; i++) {
       const y = yStart + (i / Math.max(1, sideCount - 1)) * (yEnd - yStart);
+      if (y < visTop - 20 || y > visBot + 20) continue;
       leds.push({ x: 12, y, idx: i });
       leds.push({ x: w - 12, y, idx: i });
     }
 
-    if (physics.hasPlunger) {
+    if (physics.hasPlunger && archCy - archRy <= visBot + 20 && archCy >= visTop - 20) {
       for (let i = 0; i < 12; i++) {
         const ang = Math.PI + ((i + 0.5) / 12) * Math.PI;
         leds.push({
@@ -436,6 +477,7 @@ export class PinballRenderer {
         });
       }
     }
+    if (leds.length === 0) return;
 
     const activeShow = this.lightShow.timer > 0 ? this.lightShow.mode : 'chase';
     const isStrobe =
@@ -445,25 +487,26 @@ export class PinballRenderer {
 
     // 1. Korpuso matiniai juodi LED lizdai su plieno žiedu
     ctx.save();
+    ctx.fillStyle = '#05070b';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 1;
     for (const led of leds) {
-      ctx.fillStyle = '#05070b';
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-      ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(led.x, led.y, 4.8, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
 
-    // 2. Ryškūs apvalūs LED taškai be baltos miglos
+    // 2. Ryškūs apvalūs LED taškai su iš anksto paruoštu 32x32 švytėjimo sprite'u (be radialGradient kūrimo per kadrą)
     const palette = [primary, secondary, accent, '#fde047'];
+    const states = [];
 
     for (const led of leds) {
       let col = primary;
       let bright = 0.35;
 
       if (isStrobe) {
-        const hue = Math.floor((this.time * 280 + led.idx * 24) % 360);
+        const hue = (Math.floor(((this.time * 280 + led.idx * 24) % 360) / 30) * 30) % 360;
         col = `hsl(${hue}, 100%, 58%)`;
         bright = 0.6 + 0.4 * Math.sin(this.time * 22 + led.idx * 0.9);
       } else if (activeShow === 'flash') {
@@ -481,37 +524,44 @@ export class PinballRenderer {
         col = palette[led.idx % 2 === 0 ? 0 : 1];
         bright = wave > 0.2 ? 0.48 + wave * 0.52 : 0.24;
       }
+      states.push({ led, col, bright });
+    }
 
-      if (bright > 0.35) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        const glow = ctx.createRadialGradient(led.x, led.y, 1, led.x, led.y, 11);
-        glow.addColorStop(0, col);
-        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.globalAlpha = Math.min(0.6, bright * 0.42);
-        ctx.fillStyle = glow;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const st of states) {
+      if (st.bright <= 0.35) continue;
+      const sprite = this._getGlowSprite(st.col);
+      ctx.globalAlpha = Math.min(0.6, st.bright * 0.42);
+      if (sprite) {
+        ctx.drawImage(sprite, st.led.x - 11, st.led.y - 11, 22, 22);
+      } else {
+        ctx.fillStyle = st.col;
         ctx.beginPath();
-        ctx.arc(led.x, led.y, 11, 0, Math.PI * 2);
+        ctx.arc(st.led.x, st.led.y, 10, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
       }
+    }
+    ctx.restore();
 
-      ctx.globalAlpha = Math.min(1, 0.35 + bright * 0.65);
-      ctx.fillStyle = col;
+    for (const st of states) {
+      ctx.globalAlpha = Math.min(1, 0.35 + st.bright * 0.65);
+      ctx.fillStyle = st.col;
       ctx.beginPath();
-      ctx.arc(led.x, led.y, 3.2, 0, Math.PI * 2);
+      ctx.arc(st.led.x, st.led.y, 3.2, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
       ctx.beginPath();
-      ctx.arc(led.x - 0.9, led.y - 0.9, 1.0, 0, Math.PI * 2);
+      ctx.arc(st.led.x - 0.9, st.led.y - 0.9, 1.0, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
   }
 
-  _drawCornerFlashers(ctx, physics, extra = {}) {
+  _drawCornerFlashers(ctx, physics, extra = {}, visTop = -40, visBot = 9999) {
     if (!physics.hasPlunger) return;
+    if (visTop > 160 || visBot < 0) return;
     const laneLeft = physics.plunger?.laneLeft ?? physics.width - 80;
     const h = physics.height;
     const activeShow = this.lightShow.timer > 0;
@@ -1852,6 +1902,92 @@ export class PinballRenderer {
     ctx.font = '800 11px Outfit, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('🛡️ SKYDAS', (cs.x1 + cs.x2) * 0.5, cs.y1 + 17);
+    ctx.restore();
+  }
+
+  _drawBounceFloor(ctx, bf) {
+    const col = bf.color || '#38bdf8';
+    const pulse = 0.55 + 0.45 * Math.sin(this.time * 7);
+    const flash = bf.flash || 0;
+
+    ctx.save();
+    // Pusiau permatoma katapultos šviesos juosta
+    ctx.fillStyle = hexToRgba(col, 0.14 + flash * 0.28);
+    ctx.fillRect(bf.x1, bf.y - 10, bf.x2 - bf.x1, 22);
+
+    // Pagrindinis energijos spindulys
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = hexToRgba(col, 0.42 + flash * 0.45);
+    ctx.lineWidth = 11 + flash * 6;
+    ctx.beginPath();
+    ctx.moveTo(bf.x1, bf.y);
+    ctx.lineTo(bf.x2, bf.y);
+    ctx.stroke();
+
+    ctx.strokeStyle = flash > 0.25 ? '#ffffff' : col;
+    ctx.lineWidth = 4 + flash * 2;
+    ctx.beginPath();
+    ctx.moveTo(bf.x1, bf.y);
+    ctx.lineTo(bf.x2, bf.y);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.globalAlpha = 0.72 + pulse * 0.25;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(bf.x1 + 12, bf.y);
+    ctx.lineTo(bf.x2 - 12, bf.y);
+    ctx.stroke();
+
+    // Smūgio blyksnis atmušimo vietoje
+    if (flash > 0.05) {
+      const sprite = this._getGlowSprite(col);
+      ctx.globalAlpha = Math.min(0.95, flash);
+      if (sprite) {
+        const r = 34 + flash * 24;
+        ctx.drawImage(sprite, bf.lastHitX - r, bf.y - r, r * 2, r * 2);
+      } else {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(bf.lastHitX, bf.y, 26 * flash + 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Kylantys batuto indikatoriai ▲
+    const lift = ((this.time * 26) % 10);
+    ctx.globalAlpha = 0.75 + pulse * 0.2;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 12px Outfit, sans-serif';
+    ctx.textAlign = 'center';
+    for (let i = 1; i <= 7; i++) {
+      const x = bf.x1 + ((bf.x2 - bf.x1) * i) / 8;
+      ctx.fillText('▲', x, bf.y - 6 - lift * 0.6);
+    }
+
+    // Šoniniai spindulio generatoriai
+    for (const ex of [bf.x1, bf.x2]) {
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(ex, bf.y, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex, bf.y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (bf.label) {
+      ctx.globalAlpha = 0.88;
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = '800 11px Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(bf.label, (bf.x1 + bf.x2) * 0.5, bf.y + 18);
+    }
     ctx.restore();
   }
 
@@ -3226,8 +3362,11 @@ export class PinballRenderer {
       ctx.lineWidth = 5.5;
       ctx.strokeStyle = '#020617';
       if ((p.scale || 1) > 1.05) {
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = 12;
+        ctx.strokeStyle = hexToRgba(p.color, 0.34);
+        ctx.lineWidth = 9.5;
+        ctx.strokeText(p.text, 0, 0);
+        ctx.strokeStyle = '#020617';
+        ctx.lineWidth = 5.5;
       }
       ctx.strokeText(p.text, 0, 0);
       ctx.fillStyle = p.color;

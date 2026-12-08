@@ -36,16 +36,16 @@ import {
 import {
   generatePowerQuizQuestion
 } from '../games/pinbolas/js/power-quiz.js?v=20261207q';
-import { TABLES } from '../games/pinbolas/js/tables/registry.js?v=20261208g';
-import { SECRET_ROOMS } from '../games/pinbolas/js/secret-rooms.js?v=20261208g';
-import { PinballPhysics } from '../games/pinbolas/js/physics.js?v=20261208g';
-import { PinballRenderer } from '../games/pinbolas/js/renderer.js?v=20261208f';
-import { preloadTableSkin, getSkinAssetName } from '../games/pinbolas/js/art.js?v=20261208f';
+import { TABLES } from '../games/pinbolas/js/tables/registry.js?v=20261208i';
+import { SECRET_ROOMS } from '../games/pinbolas/js/secret-rooms.js?v=20261208i';
+import { PinballPhysics } from '../games/pinbolas/js/physics.js?v=20261208i';
+import { PinballRenderer } from '../games/pinbolas/js/renderer.js?v=20261208i';
+import { preloadTableSkin, getSkinAssetName } from '../games/pinbolas/js/art.js?v=20261208i';
 
 const ADMIN_AUTH_KEY = 'bosas_admin_auth_v1';
 const ADMIN_SESSION_KEY = 'bosas_admin_session_v1';
 const ADMIN_USERNAME = 'tomas';
-const DOC_CACHE_VER = '20261208g';
+const DOC_CACHE_VER = '20261208i';
 
 const BACKUP_EXACT_KEYS = new Set([
   'bosas_edu_debt_v1',
@@ -326,8 +326,8 @@ const GAMES_CATALOG = [
     id: 'pinbolas',
     title: 'Antigravitacijos Pinbolas',
     icon: '⚡',
-    badge: '2D Arkada (Stern stilius) • 10× Fizika',
-    summary: 'Itin aštrus top-down 2D arkadinis pinbolas („Stern / Demon’s Tilt“ stilius su 2× DPR ryškumu, playfield_*.webp/.png ir secret_*.webp/.png iliustracijų palaikymu, skaidriomis akrilo rampomis, Jewel įdėklais ir sandaria 10× sub-step fizika) su 3 skirtingų dydžių stalais (880×1650 Widebody, 800×1880 Bokštas, 920×1780 Baseinas), 3 judančiais žaislais, Warp Ring greitintuvu, 4 misijomis + Wizard Mode ir 6 slaptais kambariais.',
+    badge: '2D Arkada (Stern stilius) • 12× Fizika',
+    summary: 'Itin aštrus top-down 2D arkadinis pinbolas („Stern / Demon’s Tilt“ stilius su 60 FPS viewport blit ir 32×32 LED švytėjimo sprite’ais be shadowBlur, optimizuotais playfield_*.webp ir secret_*.webp/.png fonais, skaidriomis akrilo rampomis, Jewel įdėklais ir sandaria 12× sub-step + swept CCD fizika) su 3 stalais (880×1650, 800×1880, 920×1780), 3 judančiais žaislais, Warp Ring greitintuvu, 4 misijomis + Wizard Mode ir 6 slaptais kambariais su dugno energijos batutu (bounceFloor) bei mentelėmis Zero-G Reaktoriuje.',
     controls: [
       '<strong>Kompiuteris ir Telefonas:</strong> Kairės mentelės <code>←/A</code>, dešinės mentelės <code>→/D</code>, paleidiklis <code>Space/↓</code>, Nudge <code>↑/Shift</code>.',
       '<strong>Kompaktiškas žaidimo ekranas:</strong> <code>100dvh</code> su maksimaliu vertikaliu stalo aukščiu kompiuteryje ir plona 40 px viršutine juosta bei 52 px DMD telefonuose.',
@@ -1400,7 +1400,7 @@ function getBlueprintItems() {
       id: tbl.id,
       name: tbl.name,
       subtitle: tbl.badge || `${tbl.geometry?.width || 800}×${tbl.geometry?.height || 2200}`,
-      assetFilename: getSkinAssetName(tbl.id, 'png') || `playfield_${tbl.id}.png`,
+      assetFilename: getSkinAssetName(tbl.id, 'webp') || `playfield_${tbl.id}.webp`,
       downloadFilename: `blueprint_${tbl.id}.png`,
       def: tbl
     });
@@ -1421,7 +1421,7 @@ function getBlueprintItems() {
       id: def.id,
       name: def.name,
       subtitle: `Stalas: ${roomParentMap.get(def.id) || 'Slaptas kambarys'}`,
-      assetFilename: getSkinAssetName(def.id, 'png') || `secret_${def.id}.png`,
+      assetFilename: getSkinAssetName(def.id, 'webp') || `secret_${def.id}.webp`,
       downloadFilename: `blueprint_secret_${def.id}.png`,
       def
     });

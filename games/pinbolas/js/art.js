@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – STALO LENTOS MENAS (OFFSCREEN CACHE) ====================
 // Nulinės DOM priklausomybės: tinka tiek OffscreenCanvas, tiek <canvas>, tiek Node.js auditui.
 
-import { FLOORS, getTableFloors } from './camera.js?v=20261208b';
+import { FLOORS, getTableFloors } from './camera.js?v=20261208i';
 
 const MAIN_RASTER_TABLES = new Set(['station', 'workshop', 'volcano']);
 export const SECRET_RASTER_ROOMS = new Set([
@@ -16,7 +16,7 @@ const _skinImages = new Map();
 const _skinVersions = new Map();
 const _skinMissing = new Set();
 
-export function getSkinAssetName(tableId, ext = 'png') {
+export function getSkinAssetName(tableId, ext = 'webp') {
   if (MAIN_RASTER_TABLES.has(tableId)) return `playfield_${tableId}.${ext}`;
   if (SECRET_RASTER_ROOMS.has(tableId)) return `secret_${tableId}.${ext}`;
   return null;

@@ -1,5 +1,5 @@
 // ==================== 6 UNIKALIŲ SLAPTŲ KAMBARIŲ ARENOS ====================
-import { PinballPhysics, createFlipperGuideWall } from './physics.js?v=20261208g';
+import { PinballPhysics, createFlipperGuideWall } from './physics.js?v=20261208i';
 
 function createClosedRoomWalls(flippers, borderColor, floorColor, bottomY = 995) {
   return [
@@ -22,8 +22,8 @@ function createZeroGReactorDef() {
     crystals.push({
       id: `zg_c_${i}`,
       x: 400 + Math.cos(ang) * 175,
-      y: 500 + Math.sin(ang) * 175,
-      orbitCenter: { x: 400, y: 500 },
+      y: 425 + Math.sin(ang) * 175,
+      orbitCenter: { x: 400, y: 425 },
       orbitRadius: 175,
       orbitAngle: ang,
       orbitSpeed: 1.35,
@@ -34,15 +34,21 @@ function createZeroGReactorDef() {
     });
   }
 
+  const zgFlippers = [
+    { id: 'zg_fl', side: 'left', floor: 1, x: 252, y: 910, length: 120, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.58, upSpeed: 26, downSpeed: 18, restitution: 0.84, color: '#38bdf8' },
+    { id: 'zg_fr', side: 'right', floor: 1, x: 548, y: 910, length: 120, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.58, upSpeed: 26, downSpeed: 18, restitution: 0.84, color: '#38bdf8' }
+  ];
+
   return {
     id: 'zero_g_reactor',
     name: 'Nulinės Gravitacijos Reaktorius',
-    subtitle: '25 sek. be gravitacijos! Valdyk magnetinius impulsus mentelėmis ir rink kristalus!',
-    ruleText: '⚡ ZERO-G REAKTORIUS – Spaudinėk menteles magnetiniams smūgiams!',
+    subtitle: '25 sek. mėnulio gravitacijoje! 2 mentelės + šoniniai magnetiniai impulsai ir plazmos batutas!',
+    ruleText: '⚡ ZERO-G REAKTORIUS – Valdyk menteles ir magnetinius impulsus!',
     duration: 25,
-    gravity: 0,
+    gravity: 340,
     noDrain: true,
     ballCount: 1,
+    minBallSpeed: 260,
     useMagneticPulses: true,
     theme: {
       primary: '#38bdf8',
@@ -54,27 +60,26 @@ function createZeroGReactorDef() {
     },
     geometry: {
       width: 800,
-      height: 1000,
+      height: 1050,
       noDrain: true,
       plunger: null,
-      walls: [
-        // Aštuoniakampė uždara kamera (jokių aštrių kampų)
-        { x1: 120, y1: 24, x2: 680, y2: 24, restitution: 0.9, color: '#38bdf8' },
-        { x1: 680, y1: 24, x2: 776, y2: 120, restitution: 0.9, color: '#38bdf8' },
-        { x1: 776, y1: 120, x2: 776, y2: 880, restitution: 0.9, color: '#38bdf8' },
-        { x1: 776, y1: 880, x2: 680, y2: 976, restitution: 0.9, color: '#38bdf8' },
-        { x1: 680, y1: 976, x2: 120, y2: 976, restitution: 0.9, color: '#38bdf8' },
-        { x1: 120, y1: 976, x2: 24, y2: 880, restitution: 0.9, color: '#38bdf8' },
-        { x1: 24, y1: 880, x2: 24, y2: 120, restitution: 0.9, color: '#38bdf8' },
-        { x1: 24, y1: 120, x2: 120, y2: 24, restitution: 0.9, color: '#38bdf8' }
-      ],
+      bounceFloor: {
+        y: 982,
+        x1: 30,
+        x2: 770,
+        minSpeedY: 980,
+        maxSpeedY: 1120,
+        color: '#22d3ee',
+        label: '⚡ PLAZMOS BATUTAS ⚡'
+      },
+      walls: createClosedRoomWalls(zgFlippers, '#38bdf8', '#22d3ee', 995),
       bumpers: [
-        { id: 'zgb_tl', x: 150, y: 160, radius: 32, impulse: 640, score: 200, color: '#22d3ee', label: '200' },
-        { id: 'zgb_tr', x: 650, y: 160, radius: 32, impulse: 640, score: 200, color: '#22d3ee', label: '200' },
-        { id: 'zgb_bl', x: 150, y: 840, radius: 32, impulse: 640, score: 200, color: '#22d3ee', label: '200' },
-        { id: 'zgb_br', x: 650, y: 840, radius: 32, impulse: 640, score: 200, color: '#22d3ee', label: '200' }
+        { id: 'zgb_tl', x: 150, y: 165, radius: 32, impulse: 680, score: 200, color: '#22d3ee', label: '200' },
+        { id: 'zgb_tr', x: 650, y: 165, radius: 32, impulse: 680, score: 200, color: '#22d3ee', label: '200' },
+        { id: 'zgb_bl', x: 150, y: 675, radius: 32, impulse: 680, score: 200, color: '#22d3ee', label: '200' },
+        { id: 'zgb_br', x: 650, y: 675, radius: 32, impulse: 680, score: 200, color: '#22d3ee', label: '200' }
       ],
-      flippers: [],
+      flippers: zgFlippers,
       crystals
     }
   };
@@ -147,6 +152,15 @@ function createGearVaultDef() {
       height: 1050,
       noDrain: true,
       plunger: null,
+      bounceFloor: {
+        y: 982,
+        x1: 30,
+        x2: 770,
+        minSpeedY: 980,
+        maxSpeedY: 1120,
+        color: '#fde047',
+        label: '⚙️ SEIFO BATUTAS ⚙️'
+      },
       walls: [
         { x1: 24, y1: 100, x2: 110, y2: 24, restitution: 0.6, color: '#f59e0b' },
         { x1: 110, y1: 24, x2: 690, y2: 24, restitution: 0.6, color: '#f59e0b' },
@@ -207,10 +221,11 @@ function createCoralCaveDef() {
     subtitle: 'Lėtesnis povandeninis pasipriešinimas ir plaukiojantys perlai už ×5 taškus!',
     ruleText: '🐚 KORALŲ URVAS – Surink plaukiojančius ×5 perlus!',
     duration: 28,
-    gravity: 340,
-    fluidDrag: 0.55,
+    gravity: 420,
+    fluidDrag: 0.22,
     noDrain: true,
     ballCount: 1,
+    minBallSpeed: 240,
     useMagneticPulses: false,
     theme: {
       primary: '#2dd4bf',
@@ -224,8 +239,17 @@ function createCoralCaveDef() {
       width: 800,
       height: 1050,
       noDrain: true,
-      fluidDrag: 0.55,
+      fluidDrag: 0.22,
       plunger: null,
+      bounceFloor: {
+        y: 982,
+        x1: 30,
+        x2: 770,
+        minSpeedY: 1020,
+        maxSpeedY: 1120,
+        color: '#2dd4bf',
+        label: '🌊 GEIZERIO BATUTAS 🌊'
+      },
       walls: [
         { x1: 24, y1: 110, x2: 120, y2: 24, restitution: 0.72, color: '#2dd4bf' },
         { x1: 120, y1: 24, x2: 680, y2: 24, restitution: 0.72, color: '#2dd4bf' },
@@ -240,10 +264,10 @@ function createCoralCaveDef() {
       ],
       flippers: coralFlippers,
       bumpers: [
-        { id: 'ccb_1', x: 255, y: 525, radius: 26, impulse: 560, score: 200, color: '#f472b6', label: '×5' },
-        { id: 'ccb_2', x: 545, y: 525, radius: 26, impulse: 560, score: 200, color: '#f472b6', label: '×5' },
-        { id: 'ccb_3', x: 400, y: 315, radius: 25, impulse: 560, score: 200, color: '#2dd4bf', label: '×5' },
-        { id: 'ccb_4', x: 400, y: 565, radius: 25, impulse: 560, score: 200, color: '#38bdf8', label: '×5' }
+        { id: 'ccb_1', x: 255, y: 525, radius: 26, impulse: 700, score: 200, color: '#f472b6', label: '×5' },
+        { id: 'ccb_2', x: 545, y: 525, radius: 26, impulse: 700, score: 200, color: '#f472b6', label: '×5' },
+        { id: 'ccb_3', x: 400, y: 315, radius: 25, impulse: 700, score: 200, color: '#2dd4bf', label: '×5' },
+        { id: 'ccb_4', x: 400, y: 565, radius: 25, impulse: 700, score: 200, color: '#38bdf8', label: '×5' }
       ],
       crystals: pearls
     }
@@ -303,6 +327,15 @@ function createAsteroidShooterDef() {
       height: 1050,
       noDrain: true,
       plunger: null,
+      bounceFloor: {
+        y: 982,
+        x1: 30,
+        x2: 770,
+        minSpeedY: 980,
+        maxSpeedY: 1120,
+        color: '#a78bfa',
+        label: '☄️ LAZERIO BATUTAS ☄️'
+      },
       walls: createClosedRoomWalls(astFlippers, '#38bdf8', '#a78bfa', 995),
       flippers: astFlippers,
       bumpers: [
@@ -344,8 +377,21 @@ function createTrainTunnelDef() {
       height: 1050,
       noDrain: true,
       plunger: null,
+      bounceFloor: {
+        y: 982,
+        x1: 30,
+        x2: 770,
+        minSpeedY: 980,
+        maxSpeedY: 1120,
+        color: '#fbbf24',
+        label: '⚡ BĖGIŲ BATUTAS ⚡'
+      },
       walls: createClosedRoomWalls(trainFlippers, '#f59e0b', '#fde047', 995),
       flippers: trainFlippers,
+      bumpers: [
+        { id: 'ttb_l', x: 115, y: 735, radius: 28, impulse: 760, score: 300, color: '#f59e0b', label: 'BUFERIS' },
+        { id: 'ttb_r', x: 685, y: 735, radius: 28, impulse: 760, score: 300, color: '#f59e0b', label: 'BUFERIS' }
+      ],
       tunnelTrains: [
         {
           id: 'tt_gold',
@@ -440,6 +486,15 @@ function createLavaMinecartsDef() {
       height: 1050,
       noDrain: true,
       plunger: null,
+      bounceFloor: {
+        y: 982,
+        x1: 30,
+        x2: 770,
+        minSpeedY: 980,
+        maxSpeedY: 1120,
+        color: '#f97316',
+        label: '🌋 MAGMOS BATUTAS 🌋'
+      },
       walls: createClosedRoomWalls(mineFlippers, '#f97316', '#fbbf24', 995),
       flippers: mineFlippers,
       centerPost: {
@@ -626,16 +681,16 @@ export class SecretRoomManager {
       }
     }
 
-    // Saugiklis 2: 0G kambaryje neleidžiame kamuoliukui sulėtėti žemiau 260 px/s
-    if ((this.roomDef.gravity ?? 0) === 0) {
-      const roomW = this.roomDef.geometry?.width || 800;
-      const roomH = this.roomDef.geometry?.height || 1000;
+    // Saugiklis 2: 0G ir povandeniniame kambaryje neleidžiame kamuoliukui sulėtėti per mažai
+    const minSpeed = this.roomDef.minBallSpeed || ((this.roomDef.gravity ?? 0) === 0 ? 260 : 0);
+    if (minSpeed > 0) {
+      const bfY = this.physics.bounceFloor?.y ?? roomH;
       const uncollected = this.physics.crystals.filter((c) => !c.collected);
       for (const ball of this.physics.balls) {
         const spd = Math.hypot(ball.vx, ball.vy);
-        if (spd < 260) {
+        if (spd < minSpeed && (ball.y < bfY - 110 || spd < 160)) {
           let tx = roomW * 0.5;
-          let ty = roomH * 0.5;
+          let ty = roomH * 0.45;
           if (uncollected.length > 0) {
             let bestDist = Infinity;
             for (const c of uncollected) {
@@ -650,7 +705,7 @@ export class SecretRoomManager {
           const dx = tx - ball.x;
           const dy = ty - ball.y;
           const len = Math.hypot(dx, dy) || 1;
-          const targetSpd = 340;
+          const targetSpd = Math.max(340, minSpeed + 60);
           ball.vx = (dx / len) * targetSpd;
           ball.vy = (dy / len) * targetSpd;
         }

@@ -6,17 +6,17 @@ import {
 } from '../../../shared/playtime-timer.js?v=20261207g';
 import { PROFILES } from '../../../shared/edu-bank.js?v=20261207g';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261207g';
-import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261208g';
-import { PinballCamera, getFloorForY, getTableFloors } from './camera.js?v=20261208g';
-import { PinballRenderer } from './renderer.js?v=20261208f';
+import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261208i';
+import { PinballCamera, getFloorForY, getTableFloors } from './camera.js?v=20261208i';
+import { PinballRenderer } from './renderer.js?v=20261208i';
 import {
   TABLES,
   getTableById,
   getAccumulatedPoints,
   isTableUnlocked
-} from './tables/registry.js?v=20261208g';
+} from './tables/registry.js?v=20261208i';
 import { MissionManager } from './missions.js?v=20261208e';
-import { SecretRoomManager } from './secret-rooms.js?v=20261208g';
+import { SecretRoomManager } from './secret-rooms.js?v=20261208i';
 import { PowerManager, BALL_SKIN_LIST, BALL_SKINS } from './powers.js?v=20261207q';
 import { PowerQuizUI } from './power-quiz.js?v=20261207q';
 import { PinballAudio } from './audio.js?v=20261207n';
@@ -998,7 +998,8 @@ function resizeCanvas() {
   const rect = canvasWrap.getBoundingClientRect();
   const w = Math.max(240, Math.floor(rect.width));
   const h = Math.max(320, Math.floor(rect.height));
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rawDpr = window.devicePixelRatio || 1;
+  const dpr = Math.min(rawDpr, w * h >= 260000 || rawDpr > 2 ? 1.5 : 2);
 
   canvas.width = Math.floor(w * dpr);
   canvas.height = Math.floor(h * dpr);
@@ -1467,6 +1468,10 @@ function gameLoop(timestamp) {
         } else if (ev.type === 'center_post_save') {
           renderer.addPopup(ev.x, ev.y - 18, '🛡️ TILTAS!', '#fde047');
           audio.playShieldSave();
+        } else if (ev.type === 'bounce_floor') {
+          renderer.spawnShockwave(ev.x, ev.y, ev.color || '#38bdf8', 95);
+          renderer.spawnBurst(ev.x, ev.y, ev.color || '#38bdf8', 10);
+          audio.playKickback();
         }
       }
       camera.update(secretRoomManager.physics.balls, dt);
@@ -1559,7 +1564,8 @@ function gameLoop(timestamp) {
 
   const activePhys = secretRoomManager.active ? secretRoomManager.physics : physics;
   if (activePhys) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rawDpr = window.devicePixelRatio || 1;
+  const dpr = Math.min(rawDpr, w * h >= 260000 || rawDpr > 2 ? 1.5 : 2);
     const bucket = currentProfile ? saveData[currentProfile] : null;
     const rawSkin = bucket?.selectedSkin || 'chrome';
     const skinDef = BALL_SKINS[rawSkin];

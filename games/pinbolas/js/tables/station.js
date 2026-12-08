@@ -1,5 +1,5 @@
 // ==================== 1 STALAS: „KOSMINĖ STOTIS“ (2 AUKŠTŲ PLATUS WIDEBODY GREITKELIS • 880×1650) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261208g';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261208i';
 
 const cabinet = createStandardCabinet('#38bdf8', 880, 1650);
 

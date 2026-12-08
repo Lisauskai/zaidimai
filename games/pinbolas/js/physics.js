@@ -312,6 +312,21 @@ export class PinballPhysics {
     this.drainY = Number(this.table.drainY ?? geo.drainY) || this.height - 15;
     this.simTime = 0;
 
+    const rawBF = geo.bounceFloor || this.table.bounceFloor || null;
+    this.bounceFloor = rawBF
+      ? {
+          y: Number(rawBF.y) || this.height - 68,
+          x1: Number(rawBF.x1) || this.wallLeft + 6,
+          x2: Number(rawBF.x2) || this.width - this.wallLeft - 6,
+          minSpeedY: Number(rawBF.minSpeedY) || 980,
+          maxSpeedY: Number(rawBF.maxSpeedY) || 1120,
+          color: rawBF.color || '#38bdf8',
+          label: rawBF.label || '⚡ ENERGIJOS BATUTAS ⚡',
+          flash: 0,
+          lastHitX: this.width * 0.5
+        }
+      : null;
+
     const rawPlunger = geo.plunger || this.table.plunger;
     this.hasPlunger = rawPlunger !== null && rawPlunger !== undefined;
     const pCfg = rawPlunger || {};
@@ -1032,6 +1047,38 @@ export class PinballPhysics {
         ballId: ball.id
       });
     }
+  }
+
+  _pickBounceFloorTarget(ball) {
+    const candidates = [];
+    for (const c of this.crystals) {
+      if (!c.collected && c.y < ball.y - 120) candidates.push({ x: c.x, y: c.y });
+    }
+    for (const ast of this.asteroids) {
+      if (!ast.destroyed && ast.y < ball.y - 120) candidates.push({ x: ast.x, y: ast.y });
+    }
+    for (const dt of this.dropTargets) {
+      if (!dt.down && dt.y1 < ball.y - 120) {
+        candidates.push({ x: (dt.x1 + dt.x2) * 0.5, y: (dt.y1 + dt.y2) * 0.5 });
+      }
+    }
+    for (const tr of this.tunnelTrains) {
+      for (const car of tr.cars) {
+        if (car.y < ball.y - 120) candidates.push({ x: car.x, y: car.y });
+      }
+    }
+    for (const mb of this.magmaBubbles) {
+      if (!mb.popped && mb.y < ball.y - 120) candidates.push({ x: mb.x, y: mb.y });
+    }
+    if (candidates.length === 0) {
+      for (const b of this.bumpers) {
+        if (b.y < ball.y - 120) candidates.push({ x: b.x, y: b.y });
+      }
+    }
+    if (candidates.length === 0) {
+      return { x: this.width * 0.5 + (Math.random() - 0.5) * 180, y: Math.min(340, ball.y - 360) };
+    }
+    return candidates[Math.floor(Math.random() * candidates.length)];
   }
 
   _enforceRampContainment(ball) {
@@ -2119,6 +2166,31 @@ export class PinballPhysics {
           this._collideFlipperCapsule(ball, f, f.prevAngle, subDt);
         }
         this._collideFlipper(ball, f, subDt);
+      }
+
+      // Momentinis slaptųjų kambarių dugno batutas (jokio riedėjimo dugne!)
+      if (this.bounceFloor && ball.layer === 0 && !ball.capturedBy) {
+        const bf = this.bounceFloor;
+        if (ball.y >= bf.y && ball.x >= bf.x1 - ball.r && ball.x <= bf.x2 + ball.r && ball.vy > -120) {
+          const launchVy = -(bf.minSpeedY + Math.random() * Math.max(0, bf.maxSpeedY - bf.minSpeedY));
+          const target = this._pickBounceFloorTarget(ball);
+          const estT = Math.max(0.25, (ball.y - target.y) / Math.abs(launchVy));
+          ball.vx = clamp((target.x - ball.x) / estT, -420, 420) + (Math.random() - 0.5) * 90;
+          ball.vy = launchVy;
+          ball.y = bf.y - 3;
+          ball.stuckTime = 0;
+          ball.bandStuckTime = 0;
+          ball.bounceHistory = [];
+          bf.flash = 1.0;
+          bf.lastHitX = ball.x;
+          this._emit({
+            type: 'bounce_floor',
+            x: ball.x,
+            y: bf.y,
+            color: bf.color,
+            ballId: ball.id
+          });
+        }
       }
 
       // Skydo Galios apsauginis energijos barjeras tarp apatinių mentelių
@@ -3244,6 +3316,9 @@ export class PinballPhysics {
     }
     if (this.centerShield.flash > 0) {
       this.centerShield.flash = Math.max(0, this.centerShield.flash - dt * 4);
+    }
+    if (this.bounceFloor && this.bounceFloor.flash > 0) {
+      this.bounceFloor.flash = Math.max(0, this.bounceFloor.flash - dt * 3.5);
     }
     if (this.centerPost) {
       const cp = this.centerPost;
