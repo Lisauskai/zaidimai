@@ -36,16 +36,16 @@ import {
 import {
   generatePowerQuizQuestion
 } from '../games/pinbolas/js/power-quiz.js?v=20261207q';
-import { TABLES } from '../games/pinbolas/js/tables/registry.js?v=20261208f';
-import { SECRET_ROOMS } from '../games/pinbolas/js/secret-rooms.js?v=20261208b';
-import { PinballPhysics } from '../games/pinbolas/js/physics.js?v=20261208b';
+import { TABLES } from '../games/pinbolas/js/tables/registry.js?v=20261208g';
+import { SECRET_ROOMS } from '../games/pinbolas/js/secret-rooms.js?v=20261208g';
+import { PinballPhysics } from '../games/pinbolas/js/physics.js?v=20261208g';
 import { PinballRenderer } from '../games/pinbolas/js/renderer.js?v=20261208f';
 import { preloadTableSkin, getSkinAssetName } from '../games/pinbolas/js/art.js?v=20261208f';
 
 const ADMIN_AUTH_KEY = 'bosas_admin_auth_v1';
 const ADMIN_SESSION_KEY = 'bosas_admin_session_v1';
 const ADMIN_USERNAME = 'tomas';
-const DOC_CACHE_VER = '20261208f';
+const DOC_CACHE_VER = '20261208g';
 
 const BACKUP_EXACT_KEYS = new Set([
   'bosas_edu_debt_v1',

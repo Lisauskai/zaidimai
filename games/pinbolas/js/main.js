@@ -6,17 +6,17 @@ import {
 } from '../../../shared/playtime-timer.js?v=20261207g';
 import { PROFILES } from '../../../shared/edu-bank.js?v=20261207g';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261207g';
-import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261208b';
-import { PinballCamera, getFloorForY, getTableFloors } from './camera.js?v=20261208b';
+import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261208g';
+import { PinballCamera, getFloorForY, getTableFloors } from './camera.js?v=20261208g';
 import { PinballRenderer } from './renderer.js?v=20261208f';
 import {
   TABLES,
   getTableById,
   getAccumulatedPoints,
   isTableUnlocked
-} from './tables/registry.js?v=20261208f';
+} from './tables/registry.js?v=20261208g';
 import { MissionManager } from './missions.js?v=20261208e';
-import { SecretRoomManager } from './secret-rooms.js?v=20261208b';
+import { SecretRoomManager } from './secret-rooms.js?v=20261208g';
 import { PowerManager, BALL_SKIN_LIST, BALL_SKINS } from './powers.js?v=20261207q';
 import { PowerQuizUI } from './power-quiz.js?v=20261207q';
 import { PinballAudio } from './audio.js?v=20261207n';

@@ -1,5 +1,5 @@
 // ==================== 2 STALAS: „BUBIŲ IŠRADĖJO DIRBTUVĖS“ (3 AUKŠTŲ MECHANINIS BOKŠTAS • 800×1880) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261208b';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261208g';
 
 const cabinet = createStandardCabinet('#f59e0b', 800, 1880);
 

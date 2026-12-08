@@ -1,5 +1,5 @@
 // ==================== 1 STALAS: „KOSMINĖ STOTIS“ (2 AUKŠTŲ PLATUS WIDEBODY GREITKELIS • 880×1650) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261208b';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261208g';
 
 const cabinet = createStandardCabinet('#38bdf8', 880, 1650);
 
@@ -263,7 +263,7 @@ export const STATION_TABLE = {
         color: '#34d399',
         width: 46,
         score: 450,
-        entry: { x: 585, y: 990, radius: 34, minSpeed: 220, dirX: -0.45, dirY: -0.89 },
+        entry: { x: 585, y: 994, radius: 26, minSpeed: 240, dirX: -0.45, dirY: -0.89 },
         exit: { x: 97, y: 1320, radius: 36, dirX: 0.14, dirY: 0.99 },
         points: [
           { x: 585, y: 990 },

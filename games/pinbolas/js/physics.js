@@ -1,11 +1,11 @@
-// ==================== ANTIGRAVITACIJOS PINBOLAS – 10x SUB-STEP FIZIKOS VARIKLIS ====================
+// ==================== ANTIGRAVITACIJOS PINBOLAS – 12x SUB-STEP FIZIKOS VARIKLIS ====================
 // Švarus, matematiškai stabilus 2D pinbolo variklis be išorinių bibliotekų ir be DOM priklausomybių.
-// Palaiko 10 fizikos sub-žingsnių, kapsulines menteles, dviaukštes rampas (layer 0 <-> 1),
+// Palaiko 12 fizikos sub-žingsnių, kapsulines menteles su swept CCD, dviaukštes rampas (layer 0 <-> 1),
 // besisukančius krumpliaračius, teleportus, kickback, bosus, kristalus ir slaptuosius kambarius.
 
 export const TABLE_WIDTH = 800;
 export const TABLE_HEIGHT = 2200;
-export const SUB_STEPS = 10;
+export const SUB_STEPS = 12;
 export const MAX_DT = 1 / 60;
 export const DEFAULT_BALL_RADIUS = 13;
 export const DEFAULT_MAX_SPEED = 2600;
@@ -260,6 +260,28 @@ function closestPointOnSegment(px, py, x1, y1, x2, y2) {
   };
 }
 
+function distanceToPolyline(px, py, points) {
+  let minDistSq = Infinity;
+  let bestSegIdx = -1;
+  let bestT = 0;
+  for (let i = 0; i < points.length - 1; i++) {
+    const cp = closestPointOnSegment(px, py, points[i].x, points[i].y, points[i + 1].x, points[i + 1].y);
+    const dx = px - cp.x;
+    const dy = py - cp.y;
+    const dSq = dx * dx + dy * dy;
+    if (dSq < minDistSq) {
+      minDistSq = dSq;
+      bestSegIdx = i;
+      bestT = cp.t;
+    }
+  }
+  return {
+    dist: minDistSq === Infinity ? Infinity : Math.sqrt(minDistSq),
+    segIdx: bestSegIdx,
+    t: bestT
+  };
+}
+
 function segmentsIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
   const rX = bx - ax;
   const rY = by - ay;
@@ -312,27 +334,36 @@ export class PinballPhysics {
     };
     this.playCenterX = this.hasPlunger ? (this.wallLeft + this.plunger.laneLeft) * 0.5 : this.width * 0.5;
 
-    this.ramps = (geo.ramps || []).map((r) => ({
-      ...r,
-      points: (r.points || []).map((p) => ({ x: p.x, y: p.y })),
-      entry: {
-        x: r.entry?.x ?? 0,
-        y: r.entry?.y ?? 0,
-        radius: r.entry?.radius ?? 30,
-        minSpeed: r.entry?.minSpeed ?? 220,
-        dirX: r.entry?.dirX ?? 0,
-        dirY: r.entry?.dirY ?? -1
-      },
-      exit: {
-        x: r.exit?.x ?? 0,
-        y: r.exit?.y ?? 0,
-        radius: r.exit?.radius ?? 32,
-        dirX: r.exit?.dirX,
-        dirY: r.exit?.dirY
-      },
-      score: Number(r.score) || 350,
-      flash: 0
-    }));
+    this.ramps = (geo.ramps || []).map((r) => {
+      const rawDx = r.entry?.dirX ?? 0;
+      const rawDy = r.entry?.dirY ?? -1;
+      const dirLen = Math.hypot(rawDx, rawDy) || 1;
+      const width = Number(r.width) || 48;
+      return {
+        ...r,
+        width,
+        halfWidth: Math.max(16, width * 0.5),
+        points: (r.points || []).map((p) => ({ x: p.x, y: p.y })),
+        entry: {
+          x: r.entry?.x ?? 0,
+          y: r.entry?.y ?? 0,
+          radius: r.entry?.radius ?? 30,
+          minSpeed: r.entry?.minSpeed ?? 240,
+          dirX: rawDx / dirLen,
+          dirY: rawDy / dirLen
+        },
+        exit: {
+          x: r.exit?.x ?? 0,
+          y: r.exit?.y ?? 0,
+          radius: r.exit?.radius ?? 32,
+          dirX: r.exit?.dirX,
+          dirY: r.exit?.dirY
+        },
+        score: Number(r.score) || 350,
+        flash: 0
+      };
+    });
+    this._rampMap = new Map(this.ramps.map((r) => [r.id, r]));
 
     const baseWalls = (geo.walls || []).map((w) => ({
       x1: w.x1,
@@ -985,6 +1016,53 @@ export class PinballPhysics {
     this._events.push(evt);
   }
 
+  _dropBallFromRamp(ball, emitRollback = true) {
+    if (!ball) return;
+    const prevRampId = ball.activeRampId;
+    ball.layer = 0;
+    ball.activeRampId = null;
+    ball.rampGrace = 0;
+    ball.rampTime = 0;
+    ball.rampEntrySpeed = 0;
+    ball.rampReenterCooldown = 0.18;
+    if (emitRollback && prevRampId) {
+      this._emit({
+        type: 'ramp_rollback',
+        rampId: prevRampId,
+        ballId: ball.id
+      });
+    }
+  }
+
+  _enforceRampContainment(ball) {
+    if (!ball || ball.layer !== 1 || ball.capturedBy) return;
+    const ramp = ball.activeRampId ? this._rampMap.get(ball.activeRampId) : null;
+    const lowerFloorY = this.height - 290;
+
+    // 3 saugiklis: absoliuti apatinės zonos riba (žemiau rampų ties apatinėmis mentelėmis) arba dingusi rampa
+    if (!ramp || ramp.points.length < 2 || ball.y > lowerFloorY) {
+      this._dropBallFromRamp(ball, true);
+      return;
+    }
+
+    // 2a saugiklis: koridoriaus ribų kontrolė pagal aktyvios rampos centrinę liniją
+    const poly = distanceToPolyline(ball.x, ball.y, ramp.points);
+    if (poly.dist > ramp.halfWidth + ball.r + 14) {
+      this._dropBallFromRamp(ball, true);
+      return;
+    }
+
+    // 2b saugiklis: atgalinio nuriedėjimo per įėjimą detektorius
+    const distEntry = Math.hypot(ball.x - ramp.entry.x, ball.y - ramp.entry.y);
+    const vAlong = ball.vx * ramp.entry.dirX + ball.vy * ramp.entry.dirY;
+    if (
+      (ball.rampTime >= 0.15 && distEntry <= ramp.entry.radius + 10 && (ball.vy > 40 || vAlong < -40)) ||
+      (distEntry <= ramp.entry.radius * 1.6 && ball.y > ramp.entry.y + ramp.entry.radius * 0.6 && ball.vy > 40)
+    ) {
+      this._dropBallFromRamp(ball, true);
+    }
+  }
+
   setGravity(gx, gy) {
     this.gravityX = Number(gx) || 0;
     this.gravityY = Number(gy) || 0;
@@ -1145,6 +1223,9 @@ export class PinballPhysics {
       inPlungerLane,
       activeRampId: opts.activeRampId || null,
       rampGrace: 0,
+      rampTime: 0,
+      rampEntrySpeed: 0,
+      rampReenterCooldown: 0,
       anchorX: spawnX,
       anchorY: spawnY,
       stuckTime: 0,
@@ -1404,6 +1485,33 @@ export class PinballPhysics {
     let ax = this.gravityX;
     let ay = ball.layer === 1 ? this.gravityY * 0.28 : this.gravityY;
 
+    // 4 saugiklis: švelni kilimo ir bėgio pagalba stipriai užšautam kamuoliukui ant rampos
+    if (ball.layer === 1 && ball.activeRampId) {
+      const ramp = this._rampMap.get(ball.activeRampId);
+      if (ramp && ramp.points.length >= 2 && ball.rampEntrySpeed >= 520) {
+        const poly = distanceToPolyline(ball.x, ball.y, ramp.points);
+        if (poly.segIdx >= 0) {
+          const p0 = ramp.points[poly.segIdx];
+          const p1 = ramp.points[poly.segIdx + 1];
+          const dx = p1.x - p0.x;
+          const dy = p1.y - p0.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const tx = dx / len;
+          const ty = dy / len;
+          const vTan = ball.vx * tx + ball.vy * ty;
+          if (vTan > 140) {
+            if (ty < -0.05 && vTan < 540) {
+              ax += tx * 420;
+              ay += ty * 420;
+            } else if (ty >= -0.05 && vTan < 360) {
+              ax += tx * 180;
+              ay += ty * 180;
+            }
+          }
+        }
+      }
+    }
+
     for (const gz of this.gravityZones) {
       if (
         ball.layer === gz.layer &&
@@ -1513,41 +1621,15 @@ export class PinballPhysics {
     return true;
   }
 
-  _collideFlipper(ball, f, subDt = MAX_DT / SUB_STEPS) {
-    const cos = Math.cos(f.angle);
-    const sin = Math.sin(f.angle);
-    const tipX = f.x + cos * f.length;
-    const tipY = f.y + sin * f.length;
-    const cp = closestPointOnSegment(ball.x, ball.y, f.x, f.y, tipX, tipY);
-    const localR = f.baseRadius + (f.tipRadius - f.baseRadius) * cp.t;
-    const minDist = ball.r + localR;
+  _flipperBasis(f, angle) {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const upNx = f.side === 'left' ? sin : -sin;
+    const upNy = f.side === 'left' ? -cos : cos;
+    return { cos, sin, upNx, upNy };
+  }
 
-    const dx = ball.x - cp.x;
-    const dy = ball.y - cp.y;
-    const distSq = dx * dx + dy * dy;
-    if (distSq >= minDist * minDist) return;
-
-    const dist = Math.sqrt(distSq);
-    let nx;
-    let ny;
-    if (dist > 1e-6) {
-      nx = dx / dist;
-      ny = dy / dist;
-    } else {
-      nx = -sin;
-      ny = cos;
-      if (f.side === 'left' && ny > 0) {
-        nx = -nx;
-        ny = -ny;
-      }
-    }
-
-    const pen = minDist - dist;
-    ball.x += nx * pen;
-    ball.y += ny * pen;
-
-    const contactX = cp.x + nx * localR;
-    const contactY = cp.y + ny * localR;
+  _applyFlipperSurfaceImpulse(ball, f, contactX, contactY, nx, ny, subDt) {
     const rx = contactX - f.x;
     const ry = contactY - f.y;
     const vSurfX = -f.omega * ry;
@@ -1589,6 +1671,40 @@ export class PinballPhysics {
         });
       }
     }
+    return isSwinging;
+  }
+
+  _collideFlipperCapsule(ball, f, angle, subDt = MAX_DT / SUB_STEPS) {
+    const { cos, sin, upNx, upNy } = this._flipperBasis(f, angle);
+    const tipX = f.x + cos * f.length;
+    const tipY = f.y + sin * f.length;
+    const cp = closestPointOnSegment(ball.x, ball.y, f.x, f.y, tipX, tipY);
+    const localR = f.baseRadius + (f.tipRadius - f.baseRadius) * cp.t;
+    const minDist = ball.r + localR;
+
+    const dx = ball.x - cp.x;
+    const dy = ball.y - cp.y;
+    const distSq = dx * dx + dy * dy;
+    if (distSq >= minDist * minDist) return;
+
+    const dist = Math.sqrt(distSq);
+    let nx;
+    let ny;
+    if (dist > 1e-6) {
+      nx = dx / dist;
+      ny = dy / dist;
+    } else {
+      nx = upNx;
+      ny = upNy;
+    }
+
+    const pen = minDist - dist;
+    ball.x += nx * pen;
+    ball.y += ny * pen;
+
+    const contactX = cp.x + nx * localR;
+    const contactY = cp.y + ny * localR;
+    const isSwinging = this._applyFlipperSurfaceImpulse(ball, f, contactX, contactY, nx, ny, subDt);
 
     // Anti-Pinch apsauga: kai kylanti mentelė spaudžia kamuoliuką prie ašies ir bėgio
     const swingingActive = isSwinging && Math.sign(f.omega) === Math.sign(f.activeAngle - f.restAngle);
@@ -1606,6 +1722,66 @@ export class PinballPhysics {
         ball.vy = Math.min(ball.vy, -240);
       }
     }
+  }
+
+  _collideFlipper(ball, f, subDt = MAX_DT / SUB_STEPS) {
+    // Swept CCD patikra: neleidžia greitam kamuoliukui ar staigiai kylančiai mentelei praskristi kiaurai ašies linijos
+    const prevAng = Number.isFinite(f.prevAngle) ? f.prevAngle : f.angle;
+    const prevB = this._flipperBasis(f, prevAng);
+    const currB = this._flipperBasis(f, f.angle);
+
+    const prevRelX = ball.prevX - f.x;
+    const prevRelY = ball.prevY - f.y;
+    const prevProj = prevRelX * prevB.cos + prevRelY * prevB.sin;
+    const prevSignedDist = prevRelX * prevB.upNx + prevRelY * prevB.upNy;
+
+    const currRelX = ball.x - f.x;
+    const currRelY = ball.y - f.y;
+    const currProj = currRelX * currB.cos + currRelY * currB.sin;
+    const currSignedDist = currRelX * currB.upNx + currRelY * currB.upNy;
+
+    const minSpan = -f.baseRadius * 0.8;
+    const maxSpan = f.length + f.tipRadius * 0.5;
+
+    if (prevSignedDist > 0 && currSignedDist <= 0) {
+      const denom = prevSignedDist - currSignedDist;
+      const alpha = denom > 1e-6 ? prevSignedDist / denom : 0.5;
+      const crossProj = prevProj + (currProj - prevProj) * alpha;
+      if (crossProj >= minSpan && crossProj <= maxSpan) {
+        const t = clamp(crossProj / f.length, 0, 1);
+        const localR = f.baseRadius + (f.tipRadius - f.baseRadius) * t;
+        const minDist = ball.r + localR;
+        const clampedProj = clamp(currProj, 0, f.length);
+        const onBladeX = f.x + currB.cos * clampedProj;
+        const onBladeY = f.y + currB.sin * clampedProj;
+        ball.x = onBladeX + currB.upNx * minDist;
+        ball.y = onBladeY + currB.upNy * minDist;
+        const contactX = onBladeX + currB.upNx * localR;
+        const contactY = onBladeY + currB.upNy * localR;
+        this._applyFlipperSurfaceImpulse(ball, f, contactX, contactY, currB.upNx, currB.upNy, subDt);
+      }
+    } else if (prevSignedDist < -2 && currSignedDist >= 0) {
+      const denom = currSignedDist - prevSignedDist;
+      const alpha = denom > 1e-6 ? -prevSignedDist / denom : 0.5;
+      const crossProj = prevProj + (currProj - prevProj) * alpha;
+      if (crossProj >= minSpan && crossProj <= maxSpan) {
+        const t = clamp(crossProj / f.length, 0, 1);
+        const localR = f.baseRadius + (f.tipRadius - f.baseRadius) * t;
+        const minDist = ball.r + localR;
+        const clampedProj = clamp(currProj, 0, f.length);
+        const onBladeX = f.x + currB.cos * clampedProj;
+        const onBladeY = f.y + currB.sin * clampedProj;
+        const downNx = -currB.upNx;
+        const downNy = -currB.upNy;
+        ball.x = onBladeX + downNx * minDist;
+        ball.y = onBladeY + downNy * minDist;
+        const contactX = onBladeX + downNx * localR;
+        const contactY = onBladeY + downNy * localR;
+        this._applyFlipperSurfaceImpulse(ball, f, contactX, contactY, downNx, downNy, subDt);
+      }
+    }
+
+    this._collideFlipperCapsule(ball, f, f.angle, subDt);
   }
 
   _collideCircleBody(ball, cx, cy, bodyR, restitution, minImpulse = 0) {
@@ -1841,6 +2017,10 @@ export class PinballPhysics {
       if (ball.rampGrace > 0) {
         ball.rampGrace = Math.max(0, ball.rampGrace - subDt);
       }
+      if (ball.rampReenterCooldown > 0) {
+        ball.rampReenterCooldown = Math.max(0, ball.rampReenterCooldown - subDt);
+      }
+      ball.rampTime = ball.layer === 1 ? (ball.rampTime || 0) + subDt : 0;
 
       ball.prevX = ball.x;
       ball.prevY = ball.y;
@@ -1849,8 +2029,9 @@ export class PinballPhysics {
       ball.vx += ax * subDt;
       ball.vy += ay * subDt;
 
-      ball.vx *= 0.9997;
-      ball.vy *= 0.9997;
+      const damping = ball.layer === 1 && ball.rampEntrySpeed >= 520 ? 0.99995 : 0.9997;
+      ball.vx *= damping;
+      ball.vy *= damping;
       if (this.fluidDrag > 0) {
         const drag = Math.exp(-this.fluidDrag * subDt);
         ball.vx *= drag;
@@ -1926,9 +2107,17 @@ export class PinballPhysics {
         }
       }
 
-      // Mentelės
+      // Prieš tikrindami menteles įsitikiname, kad nuo rampos iškritęs kamuoliukas jau grąžintas į layer: 0
+      if (ball.layer === 1) {
+        this._enforceRampContainment(ball);
+      }
+
+      // Mentelės (tikrinama tiek prieš judėjimą, tiek su swept CCD + galutiniu kampu)
       for (const f of this.flippers) {
         if (f.layer !== ball.layer) continue;
+        if (Math.abs(f.angle - f.prevAngle) > 1e-5) {
+          this._collideFlipperCapsule(ball, f, f.prevAngle, subDt);
+        }
         this._collideFlipper(ball, f, subDt);
       }
 
@@ -2934,25 +3123,29 @@ export class PinballPhysics {
 
       // Dviaukštės stiklinės rampos (layer 0 <-> layer 1)
       for (const ramp of this.ramps) {
-        if (ball.layer === 0 && !ball.capturedBy) {
-          const distEntry = Math.hypot(ball.x - ramp.entry.x, ball.y - ramp.entry.y);
-          if (distEntry <= ramp.entry.radius) {
-            const vAlong = ball.vx * ramp.entry.dirX + ball.vy * ramp.entry.dirY;
-            if (vAlong >= ramp.entry.minSpeed) {
-              ball.layer = 1;
-              ball.activeRampId = ramp.id;
-              ball.rampGrace = 0.25;
-              ball.bounceHistory = [];
-              ramp.flash = 1;
-              this._emit({
-                type: 'ramp_enter',
-                rampId: ramp.id,
-                name: ramp.name,
-                x: ramp.entry.x,
-                y: ramp.entry.y,
-                ballId: ball.id
-              });
-              break;
+        if (ball.layer === 0 && !ball.capturedBy && (ball.rampReenterCooldown || 0) <= 0) {
+          if (ball.y <= this.height - 290) {
+            const distEntry = Math.hypot(ball.x - ramp.entry.x, ball.y - ramp.entry.y);
+            if (distEntry <= ramp.entry.radius) {
+              const vAlong = ball.vx * ramp.entry.dirX + ball.vy * ramp.entry.dirY;
+              if (ball.vy < -260 && vAlong > Math.max(240, ramp.entry.minSpeed)) {
+                ball.layer = 1;
+                ball.activeRampId = ramp.id;
+                ball.rampGrace = 0.15;
+                ball.rampTime = 0;
+                ball.rampEntrySpeed = vAlong;
+                ball.bounceHistory = [];
+                ramp.flash = 1;
+                this._emit({
+                  type: 'ramp_enter',
+                  rampId: ramp.id,
+                  name: ramp.name,
+                  x: ramp.entry.x,
+                  y: ramp.entry.y,
+                  ballId: ball.id
+                });
+                break;
+              }
             }
           }
         } else if (ball.layer === 1 && ball.activeRampId === ramp.id) {
@@ -2960,7 +3153,10 @@ export class PinballPhysics {
           if (distExit <= ramp.exit.radius) {
             ball.layer = 0;
             ball.activeRampId = null;
-            ball.rampGrace = 0.25;
+            ball.rampGrace = 0.15;
+            ball.rampTime = 0;
+            ball.rampEntrySpeed = 0;
+            ball.rampReenterCooldown = 0.18;
             ball.inPlungerLane = false;
             const minX = this.wallLeft + ball.r + 2;
             const maxX = this.hasPlunger ? this.plunger.laneLeft - ball.r - 2 : this.width - this.wallLeft - ball.r - 2;
@@ -2997,21 +3193,12 @@ export class PinballPhysics {
             });
             break;
           }
-          if (ball.rampGrace <= 0) {
-            const distEntry = Math.hypot(ball.x - ramp.entry.x, ball.y - ramp.entry.y);
-            const vAlong = ball.vx * ramp.entry.dirX + ball.vy * ramp.entry.dirY;
-            if (distEntry <= ramp.entry.radius && vAlong < -120) {
-              ball.layer = 0;
-              ball.activeRampId = null;
-              this._emit({
-                type: 'ramp_rollback',
-                rampId: ramp.id,
-                ballId: ball.id
-              });
-              break;
-            }
-          }
+          this._enforceRampContainment(ball);
+          if (ball.layer !== 1) break;
         }
+      }
+      if (ball.layer === 1) {
+        this._enforceRampContainment(ball);
       }
 
       this._sanitizeBall(ball);
@@ -3472,6 +3659,10 @@ export class PinballPhysics {
           ball.bandAnchorY = ball.y;
           ball.bandStuckTime = 0;
           ball.bounceHistory = [];
+        }
+
+        if (ball.layer === 1 && ball.y > this.height - 290) {
+          this._dropBallFromRamp(ball, true);
         }
 
         ball.trail.push({ x: ball.x, y: ball.y, layer: ball.layer });
