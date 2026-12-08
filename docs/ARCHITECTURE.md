@@ -80,16 +80,16 @@ bosas.eu/
         │   ├── table_workshop.svg
         │   └── table_volcano.svg
         └── js/
-            ├── main.js         # Žaidimo ciklas, valdymas, TOP 5, kolekcija, apvalkalai
-            ├── physics.js      # 10× sub-step 2D fizikos variklis
+            ├── main.js         # Žaidimo ciklas, valdymas, TOP 5, kolekcija (0/2–2/2), apvalkalai
+            ├── physics.js      # 10× sub-step 2D fizikos variklis + movingToys, asteroidai, tunelio traukiniai, magmos burbulai
             ├── camera.js       # Sklandžiai 3 aukštus sekanti kamera
-            ├── art.js          # SVG stalų „skinų“ įkėlimas ir išankstinis kepimas (OffscreenCanvas)
-            ├── renderer.js     # 2.5D PBR renderer, 56 LED juostos, Flasher kupolai, 3D plastikai ir stiklo atspindys
+            ├── art.js          # SVG stalų „skinų“ ir 6 slaptų kambarių fonų kepimas (OffscreenCanvas)
+            ├── renderer.js     # 2.5D PBR renderer, 56 LED juostos, 4 kampų Strobe flasheriai, 3D plastikai ir stiklo atspindys
             ├── missions.js     # 4 misijų grandinė + Wizard Mode + Bosai
-            ├── secret-rooms.js # 3 unikalūs slapti kambariai
+            ├── secret-rooms.js # 6 unikalūs slapti kambariai (po 2 kiekviename stale)
             ├── powers.js       # 5 kamuoliuko galios + 4 kamuoliuko apvalkalai
             ├── power-quiz.js   # 5–10 klausimų „Galių Viktorina“ su įrašomais atsakymais
-            ├── audio.js        # Web Audio API mechaniniai garsai
+            ├── audio.js        # Web Audio API mechaniniai garsai + garvežio švilpukas, NSO ir patranka
             ├── dmd.js          # LED taškinė švieslentė (Dot-Matrix Display)
             └── tables/         # Modulinis stalų katalogas
                 ├── registry.js # Stalų registras
@@ -233,8 +233,8 @@ Kadangi `shared/edu-gate.js` viduje importuoja:
 **Visi žaidimai, `/admin/` ir šakninis `index.html` PRIVALO importuoti `/shared/*.js` su identišku `?v=20261207g` parametru.** Priešingu atveju žaidimas sukurs antrą `globalTaskPauseTracker` egzempliorių ir `BosasEduGate` nesustabdys taimerio. Jei keičiamas pats `shared/` failas, būtina **vienu metu** atnaujinti `?v=` tiek `shared/edu-gate.js` viduje, tiek visuose 5 žaidimuose, `/admin/` ir šakniniame `index.html`.
 
 ### Kitos `?v=` versijos projektuose
-- Visi `/shared/` moduliai ir visų 5 žaidimų bei `/admin/` pagrindiniai įėjimo taškai sinchronizuoti su `?v=20261207g` (išskyrus `games/pinbolas/index.html` → `style.css?v=20261207m`, `main.js?v=20261207m` ir `admin/index.html` → `admin.js?v=20261207m`).
-- `games/pinbolas/` atnaujinti moduliai (`physics.js`, `camera.js`, `art.js`, `renderer.js`, `secret-rooms.js`, `powers.js`, `power-quiz.js`, `main.js`, `style.css`, `tables/*.js`, `assets/table_*.svg`) ir `admin/admin.js` naudoja `?v=20261207m`, `dmd.js` naudoja `?v=20261207k`, `missions.js` ir `audio.js` naudoja `?v=20261207j`, o šakninis `style.css` naudoja `?v=20261207e`.
+- Visi `/shared/` moduliai ir visų 5 žaidimų bei `/admin/` pagrindiniai įėjimo taškai sinchronizuoti su `?v=20261207g` (išskyrus `games/pinbolas/index.html` → `style.css?v=20261207n`, `main.js?v=20261207n` ir `admin/index.html` → `admin.js?v=20261207n`).
+- `games/pinbolas/` pagrindiniai atnaujinti moduliai (`physics.js`, `camera.js`, `art.js`, `renderer.js`, `secret-rooms.js`, `audio.js`, `main.js`, `style.css`, `tables/*.js`) ir `admin/admin.js` naudoja `?v=20261207n`, `powers.js` / `power-quiz.js` / `assets/table_*.svg` naudoja `?v=20261207m`, `dmd.js` naudoja `?v=20261207k`, `missions.js` naudoja `?v=20261207j`, o šakninis `style.css` naudoja `?v=20261207e`.
 - `games/gynyba/`: `balance.js`/`engine.js`/`renderer.js` naudoja `?v=20261121s`.
 - `games/logika/`: vidiniai galvosūkių moduliai naudoja `?v=20261113n`.
 - **Taisyklė keitimams:** keičiant bet kurio žaidimo vidinį JS ar CSS failą, būtina sinchroniškai pakelti to žaidimo failų `?v=` parametrą, kad GitHub Pages / Cloudflare CDN neliktų pasenusių naršyklės podėlio (*cache*) kopijų.

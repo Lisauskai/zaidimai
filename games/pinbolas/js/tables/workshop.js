@@ -1,5 +1,5 @@
 // ==================== 2 STALAS: „BUBIŲ IŠRADĖJO DIRBTUVĖS“ (MECHANINIS BAMPERIŲ IR KRUMPLIARAČIŲ STALAS) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207m';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207n';
 
 const cabinet = createStandardCabinet('#f59e0b');
 
@@ -17,7 +17,7 @@ const flippers = [
 export const WORKSHOP_TABLE = {
   id: 'workshop',
   name: 'Bubių Išradėjo Dirbtuvės',
-  subtitle: 'Iššokantis apsauginis stulpelis, Įkalintas kamuoliukas, Žalvario Krumpliaratis su 5 bamperiais ir Spiralinis vamzdis',
+  subtitle: 'Važinėjantis Garvežys ant tilto, Iššokantis stulpelis, Įkalintas kamuoliukas ir Žalvario Krumpliaratis',
   badge: '2 STALAS • 3 AUKŠTAI',
   theme: {
     primary: '#f59e0b',
@@ -31,6 +31,7 @@ export const WORKSHOP_TABLE = {
   gravity: 900,
   unlockCost: 100000,
   secretRoom: 'gear_vault',
+  secretRooms: ['gear_vault', 'train_tunnel'],
 
   missions: [
     {
@@ -118,6 +119,30 @@ export const WORKSHOP_TABLE = {
     // Didelis besisukantis Žalvario Krumpliaratis centre
     gears: [
       { id: 'wg_center', x: 372, y: 1030, radius: 58, teeth: 14, toothHeight: 9, omega: 1.85, color: '#f59e0b' }
+    ],
+
+    // Garvežys su 2 vagonėliais ant 2-ojo aukšto tilto (3 smūgiai → „Garvežio Tunelis“!)
+    movingToys: [
+      {
+        id: 'toy_train',
+        kind: 'train',
+        name: 'Bubių Garvežys',
+        x: 372,
+        y: 785,
+        minX: 145,
+        maxX: 598,
+        width: 126,
+        height: 34,
+        wagons: 2,
+        speed: 118,
+        waveAmp: 0,
+        waveFreq: 0,
+        score: 2500,
+        impulse: 740,
+        hitsRequired: 3,
+        unlockRoomId: 'train_tunnel',
+        color: '#f59e0b'
+      }
     ],
 
     bumpers: [

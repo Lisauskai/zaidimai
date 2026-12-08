@@ -1,5 +1,5 @@
 // ==================== 1 STALAS: „KOSMINĖ STOTIS“ (GREIČIO, RAMPŲ IR LOCK STALAS) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207m';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207n';
 
 const cabinet = createStandardCabinet('#38bdf8');
 
@@ -17,7 +17,7 @@ const flippers = [
 export const STATION_TABLE = {
   id: 'station',
   name: 'Kosminė Stotis',
-  subtitle: 'Asimetrinė dešinė mentelė, įstriža Hyper-Rampa, 3 kamuoliukų Lock kapsulė ir Gravitacijos sūkurys',
+  subtitle: 'Skraidanti NSO lėkštė, įstriža Hyper-Rampa, 3 kamuoliukų Lock kapsulė ir Gravitacijos sūkurys',
   badge: '1 STALAS • 3 AUKŠTAI',
   theme: {
     primary: '#38bdf8',
@@ -31,6 +31,7 @@ export const STATION_TABLE = {
   gravity: 880,
   unlockCost: 0,
   secretRoom: 'zero_g_reactor',
+  secretRooms: ['zero_g_reactor', 'asteroid_shooter'],
 
   missions: [
     {
@@ -131,6 +132,30 @@ export const STATION_TABLE = {
         multiballBonus: 1600,
         color: '#38bdf8',
         label: 'LOCK'
+      }
+    ],
+
+    // Skraidanti NSO lėkštė virš 2-ojo aukšto (3 smūgiai → „Asteroidų Šaudykla“!)
+    movingToys: [
+      {
+        id: 'toy_ufo',
+        kind: 'ufo',
+        name: 'Skraidanti NSO Lėkštė',
+        x: 372,
+        y: 828,
+        minX: 165,
+        maxX: 575,
+        width: 84,
+        height: 36,
+        speed: 138,
+        waveAmp: 22,
+        waveFreq: 2.4,
+        score: 3000,
+        impulse: 760,
+        hitsRequired: 3,
+        dropStars: true,
+        unlockRoomId: 'asteroid_shooter',
+        color: '#34d399'
       }
     ],
 

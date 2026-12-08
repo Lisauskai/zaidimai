@@ -1,5 +1,5 @@
 // ==================== 3 STALAS: „UGNIKALNIO LOBIŲ SALA“ (JUDANČIO TAIKINIO, KATAPULTŲ IR KRATERIO STALAS) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207m';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207n';
 
 const cabinet = createStandardCabinet('#f97316');
 
@@ -15,7 +15,7 @@ const flippers = [
 export const VOLCANO_TABLE = {
   id: 'volcano',
   name: 'Ugnikalnio Lobių Sala',
-  subtitle: 'Atvira džiunglių arena su šoninėmis Lavos katapultomis, Judančia Lobių Skrynia ir Kraterio išsiveržimu',
+  subtitle: 'Piratų laivas lagūnoje, šoninės Lavos katapultos, Judanti Lobių Skrynia ir Kraterio išsiveržimas',
   badge: '3 STALAS • 3 AUKŠTAI',
   theme: {
     primary: '#f97316',
@@ -29,6 +29,7 @@ export const VOLCANO_TABLE = {
   gravity: 920,
   unlockCost: 250000,
   secretRoom: 'coral_cave',
+  secretRooms: ['coral_cave', 'lava_minecarts'],
 
   missions: [
     {
@@ -150,6 +151,30 @@ export const VOLCANO_TABLE = {
         impulse: 740,
         color: '#fbbf24',
         label: 'LOBIS'
+      }
+    ],
+
+    // Piratų laivas lagūnoje virš Lobių Skrynios (3 smūgiai → „Lavos Kasyklos Vagonėliai“!)
+    movingToys: [
+      {
+        id: 'toy_pirate_ship',
+        kind: 'pirate_ship',
+        name: 'Piratų Laivas',
+        x: 372,
+        y: 990,
+        minX: 165,
+        maxX: 580,
+        width: 96,
+        height: 38,
+        speed: 124,
+        waveAmp: 9,
+        waveFreq: 2.8,
+        score: 3000,
+        impulse: 780,
+        hitsRequired: 3,
+        reverseOnHit: true,
+        unlockRoomId: 'lava_minecarts',
+        color: '#38bdf8'
       }
     ],
 

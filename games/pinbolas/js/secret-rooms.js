@@ -1,5 +1,19 @@
-// ==================== 3 UNIKALŪS SLAPTI KAMBARIAI (BONUS ARENOS) ====================
-import { PinballPhysics, createFlipperGuideWall } from './physics.js?v=20261207m';
+// ==================== 6 UNIKALIŲ SLAPTŲ KAMBARIŲ ARENOS ====================
+import { PinballPhysics, createFlipperGuideWall } from './physics.js?v=20261207n';
+
+function createClosedRoomWalls(flippers, borderColor, floorColor, bottomY = 995) {
+  return [
+    { x1: 24, y1: 105, x2: 115, y2: 24, restitution: 0.72, color: borderColor },
+    { x1: 115, y1: 24, x2: 685, y2: 24, restitution: 0.72, color: borderColor },
+    { x1: 685, y1: 24, x2: 776, y2: 105, restitution: 0.72, color: borderColor },
+    { x1: 776, y1: 105, x2: 776, y2: bottomY + 15, restitution: 0.72, color: borderColor },
+    { x1: 24, y1: 105, x2: 24, y2: bottomY + 15, restitution: 0.72, color: borderColor },
+    createFlipperGuideWall(flippers[0], 24, { restitution: 0.45, color: floorColor }),
+    createFlipperGuideWall(flippers[1], 776, { restitution: 0.45, color: floorColor }),
+    { x1: 24, y1: bottomY, x2: 400, y2: 1022, restitution: 0.96, color: floorColor },
+    { x1: 400, y1: 1022, x2: 776, y2: bottomY, restitution: 0.96, color: floorColor }
+  ];
+}
 
 function createZeroGReactorDef() {
   const crystals = [];
@@ -236,10 +250,256 @@ function createCoralCaveDef() {
   };
 }
 
+function createAsteroidShooterDef() {
+  const colors = ['#38bdf8', '#a78bfa', '#f472b6', '#fbbf24'];
+  const xs = [175, 325, 475, 625];
+  const rowsY = [165, 255, 345];
+  const asteroids = [];
+  rowsY.forEach((y, rIdx) => {
+    xs.forEach((x, cIdx) => {
+      asteroids.push({
+        id: `ast_${rIdx}_${cIdx}`,
+        x,
+        y,
+        radius: 30,
+        hp: rIdx === 0 ? 2 : 1,
+        vy: 11,
+        swayAmp: 12,
+        swayFreq: 1.2 + rIdx * 0.2,
+        phase: (rIdx * 4 + cIdx) * 0.65,
+        score: 2000,
+        crackScore: 500,
+        color: colors[(rIdx + cIdx) % colors.length]
+      });
+    });
+  });
+
+  const astFlippers = [
+    { id: 'ast_fl', side: 'left', floor: 1, x: 252, y: 910, length: 120, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.58, upSpeed: 26, downSpeed: 18, restitution: 0.84, color: '#38bdf8' },
+    { id: 'ast_fr', side: 'right', floor: 1, x: 548, y: 910, length: 120, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.58, upSpeed: 26, downSpeed: 18, restitution: 0.84, color: '#38bdf8' }
+  ];
+
+  return {
+    id: 'asteroid_shooter',
+    name: 'Asteroidų Šaudykla',
+    subtitle: 'Arkanoid + pinbolo arena! Daužyk krentančius asteroidus ir rink deimantus!',
+    ruleText: '☄️ ASTEROIDŲ ŠAUDYKLA – Daužyk krentančius asteroidus! Visi = +20 000!',
+    duration: 25,
+    gravity: 780,
+    noDrain: true,
+    ballCount: 1,
+    clearedAllBonus: 20000,
+    useMagneticPulses: false,
+    theme: {
+      primary: '#38bdf8',
+      secondary: '#a78bfa',
+      accent: '#f472b6',
+      bgTop: '#081236',
+      bgMid: '#0d0d2e',
+      bgBot: '#050716'
+    },
+    geometry: {
+      width: 800,
+      height: 1050,
+      noDrain: true,
+      plunger: null,
+      walls: createClosedRoomWalls(astFlippers, '#38bdf8', '#a78bfa', 995),
+      flippers: astFlippers,
+      bumpers: [
+        { id: 'astb_l', x: 96, y: 610, radius: 26, impulse: 680, score: 250, color: '#f472b6', label: '250' },
+        { id: 'astb_r', x: 704, y: 610, radius: 26, impulse: 680, score: 250, color: '#f472b6', label: '250' }
+      ],
+      asteroids
+    }
+  };
+}
+
+function createTrainTunnelDef() {
+  const trainFlippers = [
+    { id: 'tt_fl', side: 'left', floor: 1, x: 252, y: 910, length: 120, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.58, upSpeed: 26, downSpeed: 18, restitution: 0.84, color: '#fbbf24' },
+    { id: 'tt_fr', side: 'right', floor: 1, x: 548, y: 910, length: 120, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.58, upSpeed: 26, downSpeed: 18, restitution: 0.84, color: '#fbbf24' }
+  ];
+
+  return {
+    id: 'train_tunnel',
+    name: 'Garvežio Tunelis',
+    subtitle: '3 bėgių krovininiai traukinukai! Vagonai +2 500× combo, Auksinis garvežys +10 000!',
+    ruleText: '🚂 GARVEŽIO TUNELIS – Vagonai +2 500×, Auksinis garvežys +10 000!',
+    duration: 28,
+    gravity: 820,
+    noDrain: true,
+    ballCount: 1,
+    clearedAllBonus: 10000,
+    useMagneticPulses: false,
+    theme: {
+      primary: '#f59e0b',
+      secondary: '#fde047',
+      accent: '#34d399',
+      bgTop: '#23140b',
+      bgMid: '#18100d',
+      bgBot: '#0b0809'
+    },
+    geometry: {
+      width: 800,
+      height: 1050,
+      noDrain: true,
+      plunger: null,
+      walls: createClosedRoomWalls(trainFlippers, '#f59e0b', '#fde047', 995),
+      flippers: trainFlippers,
+      tunnelTrains: [
+        {
+          id: 'tt_gold',
+          kind: 'train',
+          trackY: 205,
+          minX: 110,
+          maxX: 690,
+          currX: 390,
+          dir: 1,
+          speed: 165,
+          carCount: 3,
+          carSpacing: 64,
+          carRadius: 21,
+          isGolden: true,
+          locoScore: 10000,
+          wagonScore: 2500,
+          color: '#fde047'
+        },
+        {
+          id: 'tt_emerald',
+          kind: 'train',
+          trackY: 395,
+          minX: 110,
+          maxX: 690,
+          currX: 430,
+          dir: -1,
+          speed: 140,
+          carCount: 4,
+          carSpacing: 60,
+          carRadius: 20,
+          isGolden: false,
+          wagonScore: 2500,
+          color: '#34d399'
+        },
+        {
+          id: 'tt_copper',
+          kind: 'train',
+          trackY: 585,
+          minX: 110,
+          maxX: 690,
+          currX: 340,
+          dir: 1,
+          speed: 122,
+          carCount: 4,
+          carSpacing: 60,
+          carRadius: 20,
+          isGolden: false,
+          wagonScore: 2500,
+          color: '#f97316'
+        }
+      ]
+    }
+  };
+}
+
+function createLavaMinecartsDef() {
+  const mineFlippers = [
+    { id: 'lm_fl', side: 'left', floor: 1, x: 250, y: 905, length: 120, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.58, upSpeed: 26, downSpeed: 18, restitution: 0.84, color: '#f97316' },
+    { id: 'lm_fr', side: 'right', floor: 1, x: 550, y: 905, length: 120, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.58, upSpeed: 26, downSpeed: 18, restitution: 0.84, color: '#f97316' }
+  ];
+
+  const magmaBubbles = [
+    { id: 'mb_1', x: 155, y: 360, minY: 165, maxY: 785, radius: 27, vy: -64, swayAmp: 22, swayFreq: 1.7, phase: 0.2, impulse: 720, score: 1200, color: '#fb923c' },
+    { id: 'mb_2', x: 295, y: 640, minY: 165, maxY: 785, radius: 27, vy: -58, swayAmp: 24, swayFreq: 1.9, phase: 1.1, impulse: 720, score: 1200, color: '#f97316' },
+    { id: 'mb_3', x: 425, y: 390, minY: 165, maxY: 785, radius: 28, vy: -70, swayAmp: 20, swayFreq: 2.0, phase: 2.3, impulse: 740, score: 1200, color: '#fbbf24' },
+    { id: 'mb_4', x: 545, y: 710, minY: 165, maxY: 785, radius: 27, vy: -60, swayAmp: 25, swayFreq: 1.6, phase: 3.1, impulse: 720, score: 1200, color: '#f97316' },
+    { id: 'mb_5', x: 645, y: 420, minY: 165, maxY: 785, radius: 27, vy: -66, swayAmp: 22, swayFreq: 1.8, phase: 4.2, impulse: 720, score: 1200, color: '#fb7185' },
+    { id: 'mb_6', x: 220, y: 760, minY: 165, maxY: 785, radius: 26, vy: -55, swayAmp: 24, swayFreq: 2.1, phase: 5.0, impulse: 720, score: 1200, color: '#fbbf24' }
+  ];
+
+  return {
+    id: 'lava_minecarts',
+    name: 'Lavos Kasyklos Vagonėliai',
+    subtitle: 'Apsauginis tiltas tarp mentelių, aukso vagonėliai ir sprogstantys magmos burbulai!',
+    ruleText: '⛏️ LAVOS KASYKLA – Daužyk aukso vagonėlius ir sprogstančius burbulus!',
+    duration: 28,
+    gravity: 840,
+    noDrain: true,
+    ballCount: 1,
+    clearedAllBonus: 10000,
+    useMagneticPulses: false,
+    theme: {
+      primary: '#f97316',
+      secondary: '#fbbf24',
+      accent: '#f43f5e',
+      bgTop: '#240b08',
+      bgMid: '#1b0d09',
+      bgBot: '#290705'
+    },
+    geometry: {
+      width: 800,
+      height: 1050,
+      noDrain: true,
+      plunger: null,
+      walls: createClosedRoomWalls(mineFlippers, '#f97316', '#fbbf24', 995),
+      flippers: mineFlippers,
+      centerPost: {
+        id: 'lm_bridge_post',
+        x: 400,
+        y: 948,
+        radius: 20,
+        active: true,
+        duration: 999,
+        chargeGoal: 1,
+        impulse: 640,
+        score: 150,
+        color: '#fbbf24'
+      },
+      tunnelTrains: [
+        {
+          id: 'lm_cart_top',
+          kind: 'minecart',
+          trackY: 250,
+          minX: 110,
+          maxX: 690,
+          currX: 380,
+          dir: 1,
+          speed: 150,
+          carCount: 3,
+          carSpacing: 64,
+          carRadius: 21,
+          isGolden: false,
+          wagonScore: 2500,
+          color: '#fbbf24'
+        },
+        {
+          id: 'lm_cart_mid',
+          kind: 'minecart',
+          trackY: 475,
+          minX: 110,
+          maxX: 690,
+          currX: 430,
+          dir: -1,
+          speed: 132,
+          carCount: 3,
+          carSpacing: 64,
+          carRadius: 21,
+          isGolden: false,
+          wagonScore: 2500,
+          color: '#f43f5e'
+        }
+      ],
+      magmaBubbles
+    }
+  };
+}
+
 export const SECRET_ROOMS = {
   zero_g_reactor: createZeroGReactorDef,
+  asteroid_shooter: createAsteroidShooterDef,
   gear_vault: createGearVaultDef,
+  train_tunnel: createTrainTunnelDef,
   coral_cave: createCoralCaveDef,
+  lava_minecarts: createLavaMinecartsDef,
   quantum_maze: createCoralCaveDef
 };
 
@@ -259,6 +519,8 @@ export class SecretRoomManager {
     this.clearedTargetIds = new Set();
     this.totalTargets = 0;
     this.clearedAllBonus = 10000;
+    this.trainCombo = 0;
+    this.trainComboTimer = 0;
   }
 
   _spawnRoomBall(offsetX = 0, dir = 1) {
@@ -288,11 +550,18 @@ export class SecretRoomManager {
     this.introTimer = 1.2;
     this.gravityFlipTimer = this.roomDef.gravityFlipInterval || 0;
     this.gravityDir = -1;
+    this.clearedAllBonus = this.roomDef.clearedAllBonus ?? 10000;
+    this.trainCombo = 0;
+    this.trainComboTimer = 0;
     this.clearedTargetIds.clear();
     this.totalTargets =
-      this.physics.dropTargets.length > 0
+      this.physics.asteroids.length > 0
+        ? this.physics.asteroids.length
+        : this.physics.dropTargets.length > 0
         ? this.physics.dropTargets.length
-        : this.physics.crystals.length;
+        : this.physics.crystals.length > 0
+        ? this.physics.crystals.length
+        : 0;
 
     const count = this.roomDef.ballCount || 1;
     for (let i = 0; i < count; i++) {
@@ -317,6 +586,10 @@ export class SecretRoomManager {
     if (this.introTimer > 0) {
       this.introTimer = Math.max(0, this.introTimer - dt);
     }
+    if (this.trainComboTimer > 0) {
+      this.trainComboTimer = Math.max(0, this.trainComboTimer - dt);
+      if (this.trainComboTimer <= 0) this.trainCombo = 0;
+    }
 
     this.timeLeft = Math.max(0, this.timeLeft - dt);
 
@@ -329,9 +602,28 @@ export class SecretRoomManager {
       }
     }
 
-    // Saugiklis 1: kambaryje visada turi būti bent 1 aktyvus kamuoliukas
+    const roomW = this.roomDef.geometry?.width || 800;
+    const roomH = this.roomDef.geometry?.height || 1000;
+
+    // Saugiklis 1: kambaryje visada turi būti bent 1 aktyvus kamuoliukas su sveikomis koordinatėmis
     if (this.physics.balls.length === 0) {
       this._spawnRoomBall(0, 1);
+    } else {
+      for (const ball of this.physics.balls) {
+        if (
+          !Number.isFinite(ball.x) ||
+          !Number.isFinite(ball.y) ||
+          ball.x < 10 ||
+          ball.x > roomW - 10 ||
+          ball.y < 10 ||
+          ball.y > roomH + 40
+        ) {
+          ball.x = roomW * 0.5;
+          ball.y = roomH * 0.52;
+          ball.vx = 300;
+          ball.vy = -340;
+        }
+      }
     }
 
     // Saugiklis 2: 0G kambaryje neleidžiame kamuoliukui sulėtėti žemiau 260 px/s
@@ -379,7 +671,30 @@ export class SecretRoomManager {
       } else if (ev.type === 'drop_target') {
         this.roomScore += ev.score || 150;
         if (ev.id) this.clearedTargetIds.add(ev.id);
-      } else if (ev.type === 'drop_target_group' || ev.type === 'bumper' || ev.type === 'gear_hit') {
+      } else if (ev.type === 'asteroid_crack') {
+        this.roomScore += ev.score || 500;
+      } else if (ev.type === 'asteroid_destroy') {
+        this.roomScore += ev.score || 2000;
+        if (ev.id) this.clearedTargetIds.add(ev.id);
+      } else if (ev.type === 'toy_pickup') {
+        this.roomScore += ev.score || 500;
+      } else if (ev.type === 'tunnel_wagon_hit') {
+        this.trainCombo = Math.min(4, this.trainCombo + 1);
+        this.trainComboTimer = 3.5;
+        const pts = (ev.score || 2500) * this.trainCombo;
+        ev.awardedScore = pts;
+        ev.combo = this.trainCombo;
+        this.roomScore += pts;
+      } else if (ev.type === 'tunnel_train_jackpot') {
+        this.roomScore += ev.score || 10000;
+      } else if (ev.type === 'magma_bubble_pop') {
+        this.roomScore += ev.score || 1200;
+      } else if (
+        ev.type === 'drop_target_group' ||
+        ev.type === 'bumper' ||
+        ev.type === 'gear_hit' ||
+        ev.type === 'center_post_save'
+      ) {
         this.roomScore += ev.score || 150;
       }
     }
@@ -396,6 +711,7 @@ export class SecretRoomManager {
       const summary = {
         finished: true,
         clearedAll,
+        clearedAllBonus: this.clearedAllBonus,
         roomId: this.roomId,
         roomName: this.roomDef.name,
         roomScore: this.roomScore,

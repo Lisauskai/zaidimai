@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – 2.5D PBR RENDERER & ŠVIESOS ŠOU ====================
-import { FLOORS } from './camera.js?v=20261207m';
+import { FLOORS } from './camera.js?v=20261207n';
 import { getBallSkin } from './powers.js?v=20261207m';
-import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261207m';
+import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261207n';
 
 const MAX_PARTICLES = 160;
 
@@ -77,17 +77,23 @@ export class PinballRenderer {
       maxTimer: 0,
       originY: 1100
     };
+    this.screenStrobe = {
+      timer: 0,
+      maxTimer: 0,
+      color: '#fde047'
+    };
     this.glassFlare = 0;
   }
 
-  addPopup(x, y, text, color = '#fde047') {
+  addPopup(x, y, text, color = '#fde047', scale = 1) {
     this.popups.push({
       x,
       y,
       text: String(text),
       color,
-      life: 0.95,
-      maxLife: 0.95
+      scale: Number(scale) || 1,
+      life: 1.0,
+      maxLife: 1.0
     });
   }
 
@@ -121,6 +127,13 @@ export class PinballRenderer {
     });
   }
 
+  triggerScreenStrobe(color = '#fde047', duration = 0.65) {
+    const dur = Math.max(0.2, Number(duration) || 0.65);
+    this.screenStrobe.color = color;
+    this.screenStrobe.timer = dur;
+    this.screenStrobe.maxTimer = dur;
+  }
+
   triggerLightShow(mode = 'flash', color = '#38bdf8', duration = 0.55, originY = 1100) {
     const dur = Math.max(0.2, Number(duration) || 0.55);
     const keepStrobe = this.lightShow.mode === 'strobe' && this.lightShow.timer > 0.15 && mode !== 'strobe';
@@ -130,6 +143,9 @@ export class PinballRenderer {
       this.lightShow.timer = dur;
       this.lightShow.maxTimer = dur;
       this.lightShow.originY = Number(originY) || 1100;
+    }
+    if (mode === 'strobe') {
+      this.triggerScreenStrobe(color || '#fde047', dur);
     }
     this.glassFlare = Math.min(1, this.glassFlare + (mode === 'strobe' ? 0.55 : 0.22));
   }
@@ -142,6 +158,9 @@ export class PinballRenderer {
         this.lightShow.mode = 'chase';
         this.lightShow.color = null;
       }
+    }
+    if (this.screenStrobe.timer > 0) {
+      this.screenStrobe.timer = Math.max(0, this.screenStrobe.timer - dt);
     }
     if (this.glassFlare > 0) {
       this.glassFlare = Math.max(0, this.glassFlare - dt * 1.9);
@@ -244,6 +263,11 @@ export class PinballRenderer {
     this._drawOneWayGates(ctx, physics.oneWayGates);
     this._drawDropTargets(ctx, physics.dropTargets);
     this._drawMovingTargets(ctx, physics.movingTargets);
+    this._drawMovingToys(ctx, physics.movingToys);
+    this._drawTunnelTrains(ctx, physics.tunnelTrains);
+    this._drawAsteroids(ctx, physics.asteroids);
+    this._drawMagmaBubbles(ctx, physics.magmaBubbles);
+    this._drawToyPickups(ctx, physics.toyPickups);
     this._drawCaptiveBalls(ctx, physics.captiveBalls);
     this._drawSlingshots(ctx, physics.slingshots, tableId);
     this._drawPosts(ctx, physics.posts);
@@ -282,8 +306,9 @@ export class PinballRenderer {
 
     ctx.restore();
 
-    // 9. Blizgus pinbolo stiklo atspindžio sluoksnis (screen-space)
+    // 9. Blizgus pinbolo stiklo atspindžio sluoksnis ir 4 kampų šviesos blyksniai (screen-space)
     this._drawGlassOverlay(ctx, viewW, viewH);
+    this._drawScreenCornerStrobes(ctx, viewW, viewH);
 
     if (extra.secretRoom) {
       this._drawSecretRoomBanner(ctx, extra.secretRoom, viewW);
@@ -1987,6 +2012,474 @@ export class PinballRenderer {
     }
   }
 
+  _drawMovingToys(ctx, movingToys = []) {
+    for (const toy of movingToys) {
+      ctx.save();
+      const wobbleRot =
+        toy.wobble > 0 ? Math.sin(this.time * 42) * 0.12 * toy.wobble : 0;
+
+      if (toy.kind === 'train') {
+        // 1. Mini geležinkelio tiltas su pabėgiais, bėgiais ir šviesoforu
+        const bridgeL = toy.minX - 64;
+        const bridgeR = toy.maxX + 64;
+        const bridgeW = bridgeR - bridgeL;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        rRect(ctx, bridgeL + 4, toy.y - 16, bridgeW, 40, 8);
+        ctx.fill();
+
+        const deckG = ctx.createLinearGradient(0, toy.y - 20, 0, toy.y + 18);
+        deckG.addColorStop(0, '#78350f');
+        deckG.addColorStop(1, '#451a03');
+        ctx.fillStyle = deckG;
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2;
+        rRect(ctx, bridgeL, toy.y - 20, bridgeW, 38, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Mediniai pabėgiai ir plieniniai bėgiai
+        ctx.fillStyle = '#92400e';
+        for (let sx = bridgeL + 12; sx < bridgeR - 12; sx += 22) {
+          ctx.fillRect(sx, toy.y - 15, 8, 28);
+        }
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(bridgeL + 6, toy.y - 11);
+        ctx.lineTo(bridgeR - 6, toy.y - 11);
+        ctx.moveTo(bridgeL + 6, toy.y + 9);
+        ctx.lineTo(bridgeR - 6, toy.y + 9);
+        ctx.stroke();
+
+        // Šviesoforas dešinėje tilto pusėje
+        ctx.fillStyle = '#1e293b';
+        rRect(ctx, bridgeR - 18, toy.y - 38, 14, 24, 4);
+        ctx.fill();
+        ctx.fillStyle = toy.hits >= 2 ? '#22c55e' : '#facc15';
+        ctx.beginPath();
+        ctx.arc(bridgeR - 11, toy.y - 26, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pats riedantis garvežys + 2 kristalų vagonėliai
+        ctx.translate(toy.currX, toy.currY);
+        ctx.rotate(wobbleRot);
+        if (toy.dir < 0) ctx.scale(-1, 1);
+
+        // Balti dūmeliai iš kamino
+        for (let p = 0; p < 4; p++) {
+          const age = (this.time * 2.2 + p * 0.25) % 1;
+          const sx = 24 - age * 46;
+          const sy = -18 - age * 26;
+          ctx.fillStyle = `rgba(241, 245, 249, ${((1 - age) * 0.68).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 4 + age * 8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 2 vagonėliai su auksiniais kristalais
+        for (let wIdx = 0; wIdx < 2; wIdx++) {
+          const wx = -44 + wIdx * 32;
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(wx + 12, -2, 8, 4);
+          ctx.fillStyle = toy.flash > 0 ? '#ffffff' : wIdx === 0 ? '#0284c7' : '#059669';
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 2;
+          rRect(ctx, wx - 13, -12, 26, 22, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.moveTo(wx - 7, -12);
+          ctx.lineTo(wx - 3, -19);
+          ctx.lineTo(wx + 2, -14);
+          ctx.lineTo(wx + 6, -19);
+          ctx.lineTo(wx + 9, -12);
+          ctx.closePath();
+          ctx.fill();
+
+          for (const rx of [wx - 7, wx + 7]) {
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(rx, 11, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Varinis garvežys priekyje
+        const locoG = ctx.createLinearGradient(0, -18, 0, 14);
+        locoG.addColorStop(0, toy.flash > 0 ? '#ffffff' : '#fb923c');
+        locoG.addColorStop(0.55, '#c2410c');
+        locoG.addColorStop(1, '#7c2d12');
+        ctx.fillStyle = locoG;
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.2;
+        rRect(ctx, 10, -14, 42, 26, 6);
+        ctx.fill();
+        ctx.stroke();
+        // Kabina ir kaminas
+        ctx.fillStyle = '#b45309';
+        rRect(ctx, 8, -22, 17, 14, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(34, -22, 9, 10);
+        // Ratai
+        for (const lx of [18, 32, 45]) {
+          ctx.fillStyle = '#facc15';
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(lx, 12, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        // Žibinto spindulys
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(52, -4);
+        ctx.lineTo(86, -18);
+        ctx.lineTo(86, 12);
+        ctx.closePath();
+        ctx.fill();
+        if (toy.dir < 0) ctx.scale(-1, 1);
+      } else if (toy.kind === 'ufo') {
+        ctx.translate(toy.currX, toy.currY);
+        ctx.rotate(wobbleRot);
+
+        // Žalias traukos spindulys žemyn
+        const beamPulse = 0.55 + 0.45 * Math.sin(this.time * 7);
+        const beamG = ctx.createLinearGradient(0, 8, 0, 82);
+        beamG.addColorStop(0, `rgba(52, 211, 153, ${(0.35 * beamPulse).toFixed(2)})`);
+        beamG.addColorStop(1, 'rgba(52, 211, 153, 0)');
+        ctx.fillStyle = beamG;
+        ctx.beginPath();
+        ctx.moveTo(-16, 10);
+        ctx.lineTo(16, 10);
+        ctx.lineTo(38, 82);
+        ctx.lineTo(-38, 82);
+        ctx.closePath();
+        ctx.fill();
+
+        // Sidabrinės lėkštės korpusas
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+        ctx.beginPath();
+        ctx.ellipse(4, 9, 44, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const rimG = ctx.createLinearGradient(-42, 0, 42, 0);
+        rimG.addColorStop(0, toy.flash > 0 ? '#ffffff' : '#64748b');
+        rimG.addColorStop(0.5, '#f1f5f9');
+        rimG.addColorStop(1, '#475569');
+        ctx.fillStyle = rimG;
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 43, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Stiklinis kupolas
+        const domeG = ctx.createRadialGradient(-6, -12, 2, 0, -6, 22);
+        domeG.addColorStop(0, '#ecfeff');
+        domeG.addColorStop(0.55, '#34d399');
+        domeG.addColorStop(1, '#065f46');
+        ctx.fillStyle = domeG;
+        ctx.beginPath();
+        ctx.ellipse(0, -6, 21, 13, 0, Math.PI, 0);
+        ctx.fill();
+
+        // 6 besisukančios krašto lemputės
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2 + this.time * 4;
+          const lx = Math.cos(ang) * 32;
+          const ly = 2 + Math.sin(ang) * 7;
+          ctx.fillStyle = i % 2 === 0 ? '#fde047' : '#22d3ee';
+          ctx.beginPath();
+          ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        // Piratų laivas lagūnoje su bangų pėdsaku ir patranka
+        ctx.translate(toy.currX, toy.currY);
+        ctx.rotate(wobbleRot);
+
+        // Baltų bangų pėdsakas vandenyje
+        for (let wIdx = 1; wIdx <= 3; wIdx++) {
+          const backX = -toy.dir * (26 + wIdx * 18);
+          ctx.strokeStyle = `rgba(224, 242, 254, ${(0.55 - wIdx * 0.14).toFixed(2)})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(backX, 8, 8 + wIdx * 4, 0.2, Math.PI - 0.2);
+          ctx.stroke();
+        }
+
+        if (toy.dir < 0) ctx.scale(-1, 1);
+
+        // Medinis korpusas
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(-42, 6);
+        ctx.lineTo(44, 6);
+        ctx.lineTo(30, 22);
+        ctx.lineTo(-32, 22);
+        ctx.closePath();
+        ctx.fill();
+
+        const hullG = ctx.createLinearGradient(0, -2, 0, 18);
+        hullG.addColorStop(0, toy.flash > 0 ? '#ffffff' : '#b45309');
+        hullG.addColorStop(1, '#451a03');
+        ctx.fillStyle = hullG;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-44, 0);
+        ctx.lineTo(48, -4);
+        ctx.lineTo(34, 17);
+        ctx.lineTo(-34, 17);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Stiebas ir baltos burės
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(-3, -34, 4, 34);
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-1, -32);
+        ctx.quadraticCurveTo(22, -20, 18, -4);
+        ctx.lineTo(-1, -6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Juoda pirato vėliava
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-16, -34, 14, 9);
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(-9, -29.5, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Patranka ir šūvio blyksnis
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(10, 4, 14, 6);
+        if (toy.cannonFlash > 0) {
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(28, 7, 10 * toy.cannonFlash, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (toy.dir < 0) ctx.scale(-1, 1);
+      }
+
+      // Viršutinė etiketė ir 3 smūgių LED taškai portalo atrakinimui
+      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = 3.5;
+      ctx.font = '800 11px Fredoka, Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      const labelY = toy.kind === 'train' ? -30 : toy.kind === 'pirate_ship' ? -40 : -26;
+      const hitTag = `${toy.hits}/${toy.hitsRequired}`;
+      ctx.strokeText(`${toy.name.toUpperCase()} (${hitTag})`, 0, labelY);
+      ctx.fillText(`${toy.name.toUpperCase()} (${hitTag})`, 0, labelY);
+
+      for (let i = 0; i < toy.hitsRequired; i++) {
+        const px = (i - (toy.hitsRequired - 1) * 0.5) * 12;
+        ctx.fillStyle = i < toy.hits ? '#22c55e' : '#1e293b';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(px, labelY + 12, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  _drawToyPickups(ctx, pickups = []) {
+    for (const pk of pickups) {
+      if (pk.collected) continue;
+      ctx.save();
+      ctx.translate(pk.x, pk.y);
+      const pulse = 0.8 + 0.2 * Math.sin(this.time * 10);
+      ctx.rotate(this.time * 3.2);
+
+      const spikes = pk.kind === 'diamond' ? 4 : 5;
+      const outerR = pk.radius * pulse;
+      const innerR = outerR * 0.48;
+      ctx.fillStyle = pk.color || '#34d399';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < spikes * 2; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const a = (i * Math.PI) / spikes;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  _drawAsteroids(ctx, asteroids = []) {
+    for (const ast of asteroids) {
+      if (ast.destroyed) continue;
+      ctx.save();
+      ctx.translate(ast.x, ast.y);
+      ctx.rotate(ast.phase + this.time * 0.45);
+
+      const r = ast.radius;
+      const poly = [
+        [r, 0],
+        [r * 0.72, r * 0.68],
+        [0, r * 0.94],
+        [-r * 0.76, r * 0.65],
+        [-r * 0.98, 0],
+        [-r * 0.68, -r * 0.72],
+        [0, -r * 0.96],
+        [r * 0.78, -r * 0.62]
+      ];
+      const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 4, 0, 0, r);
+      grad.addColorStop(0, ast.flash > 0 ? '#ffffff' : ast.color);
+      grad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = ast.flash > 0 ? '#ffffff' : '#e0f2fe';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      poly.forEach(([px, py], idx) => {
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      if (ast.hp < ast.maxHp) {
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.45, -r * 0.3);
+        ctx.lineTo(2, 4);
+        ctx.lineTo(r * 0.42, r * 0.35);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  _drawTunnelTrains(ctx, trains = []) {
+    for (const tr of trains) {
+      ctx.save();
+      // Šviečiantys bėgiai
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(55, tr.trackY + 18);
+      ctx.lineTo(745, tr.trackY + 18);
+      ctx.stroke();
+      ctx.fillStyle = '#78350f';
+      for (let x = 70; x < 740; x += 28) {
+        ctx.fillRect(x, tr.trackY + 14, 10, 8);
+      }
+
+      for (const c of tr.cars) {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        const isGoldLoco = tr.isGolden && c.isLoco;
+        const r = tr.carRadius;
+
+        if (isGoldLoco) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, r * 1.9);
+          aura.addColorStop(0, '#fef08a');
+          aura.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalAlpha = 0.65;
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.fillStyle = c.flash > 0 ? '#ffffff' : isGoldLoco ? '#facc15' : tr.color;
+        ctx.strokeStyle = c.opened ? '#fde047' : '#ffffff';
+        ctx.lineWidth = 2.4;
+        if (tr.kind === 'minecart') {
+          ctx.beginPath();
+          ctx.moveTo(-r, -r * 0.55);
+          ctx.lineTo(r, -r * 0.55);
+          ctx.lineTo(r * 0.72, r * 0.65);
+          ctx.lineTo(-r * 0.72, r * 0.65);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          rRect(ctx, -r, -r * 0.68, r * 2, r * 1.36, 7);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Ratai
+        for (const wx of [-r * 0.52, r * 0.52]) {
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(wx, r * 0.75, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (isGoldLoco) {
+          ctx.fillStyle = '#fef08a';
+          ctx.font = '800 10px Fredoka, Outfit, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('★ JACKPOT', 0, -r - 8);
+        } else if (c.opened) {
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(0, -r * 0.55, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+  }
+
+  _drawMagmaBubbles(ctx, bubbles = []) {
+    for (const mb of bubbles) {
+      if (mb.popped) continue;
+      ctx.save();
+      ctx.translate(mb.x, mb.y);
+      const pulse = 0.94 + 0.06 * Math.sin(this.time * 7 + mb.phase);
+      const r = mb.radius * pulse;
+
+      const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 3, 0, 0, r);
+      grad.addColorStop(0, '#fef08a');
+      grad.addColorStop(0.55, mb.color || '#f97316');
+      grad.addColorStop(1, '#9a3412');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+      ctx.beginPath();
+      ctx.arc(-r * 0.3, -r * 0.32, r * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   _drawBallLocks(ctx, ballLocks = []) {
     for (const bl of ballLocks) {
       ctx.save();
@@ -2496,6 +2989,35 @@ export class PinballRenderer {
     ctx.restore();
   }
 
+  _drawScreenCornerStrobes(ctx, viewW, viewH) {
+    if (!this.screenStrobe || this.screenStrobe.timer <= 0) return;
+    const tFrac = Math.min(1, this.screenStrobe.timer / Math.max(0.05, this.screenStrobe.maxTimer));
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 36);
+    const alpha = Math.min(0.85, tFrac * (0.45 + 0.45 * pulse));
+    const col = this.screenStrobe.color || '#fde047';
+    const corners = [
+      [0, 0],
+      [viewW, 0],
+      [0, viewH],
+      [viewW, viewH]
+    ];
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [cx, cy] of corners) {
+      const r = Math.min(viewW, viewH) * 0.36;
+      const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.32, col);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   _drawMissionHighlights(ctx, highlights) {
     const bob = Math.sin(this.time * 7) * 6;
     const pulse = 0.55 + 0.45 * Math.sin(this.time * 6);
@@ -2566,16 +3088,25 @@ export class PinballRenderer {
   _drawPopups(ctx) {
     for (const p of this.popups) {
       const alpha = Math.max(0, p.life / p.maxLife);
+      const progress = 1 - alpha;
+      const popBoost = progress < 0.14 ? 0.75 + (progress / 0.14) * 0.45 : 1;
+      const sc = (p.scale || 1) * popBoost;
       ctx.save();
       ctx.globalAlpha = alpha;
+      ctx.translate(p.x, p.y);
+      ctx.scale(sc, sc);
       ctx.font = '800 20px Fredoka, Outfit, sans-serif';
       ctx.textAlign = 'center';
       ctx.lineJoin = 'round';
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 5.5;
       ctx.strokeStyle = '#020617';
-      ctx.strokeText(p.text, p.x, p.y);
+      if ((p.scale || 1) > 1.05) {
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 12;
+      }
+      ctx.strokeText(p.text, 0, 0);
       ctx.fillStyle = p.color;
-      ctx.fillText(p.text, p.x, p.y);
+      ctx.fillText(p.text, 0, 0);
       ctx.restore();
     }
   }

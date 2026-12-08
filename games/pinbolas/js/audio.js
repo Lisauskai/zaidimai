@@ -284,6 +284,29 @@ export class PinballAudio {
     this._tone(880, 1174, 0.12, 'sine', 0.09, 0.04);
   }
 
+  // Garo švilpukas ir garų šnypštimas Bubių Garvežiui / Tuneliui
+  playTrainWhistle() {
+    if (!this._canPlay('train_whistle', 90)) return;
+    this._tone(587.33, 587.33, 0.22, 'triangle', 0.16);
+    this._tone(739.99, 739.99, 0.22, 'sine', 0.12, 0.01);
+    this._tone(587.33, 554.37, 0.24, 'triangle', 0.14, 0.16);
+    this._noise(0.18, 2600, 1.4, 0.08, 'bandpass', 0.02);
+  }
+
+  // Kosminis NSO spindulio garsas
+  playUfoZap() {
+    if (!this._canPlay('ufo_zap', 90)) return;
+    this._tone(980, 440, 0.14, 'sine', 0.15);
+    this._tone(440, 1320, 0.16, 'triangle', 0.13, 0.09);
+  }
+
+  // Piratų laivo patrankos šūvis ir magmos burbulų pokštelėjimas
+  playCannon() {
+    if (!this._canPlay('cannon', 90)) return;
+    this._noise(0.24, 540, 0.8, 0.24, 'lowpass');
+    this._tone(145, 38, 0.24, 'sawtooth', 0.2);
+  }
+
   // Suderinamumo metodai
   playRamp() {
     this.playRampWhoosh();

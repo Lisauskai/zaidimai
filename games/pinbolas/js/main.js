@@ -6,20 +6,20 @@ import {
 } from '../../../shared/playtime-timer.js?v=20261207g';
 import { PROFILES } from '../../../shared/edu-bank.js?v=20261207g';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261207g';
-import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207m';
-import { PinballCamera, getFloorForY } from './camera.js?v=20261207m';
-import { PinballRenderer } from './renderer.js?v=20261207m';
+import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207n';
+import { PinballCamera, getFloorForY } from './camera.js?v=20261207n';
+import { PinballRenderer } from './renderer.js?v=20261207n';
 import {
   TABLES,
   getTableById,
   getAccumulatedPoints,
   isTableUnlocked
-} from './tables/registry.js?v=20261207m';
+} from './tables/registry.js?v=20261207n';
 import { MissionManager } from './missions.js?v=20261207j';
-import { SecretRoomManager } from './secret-rooms.js?v=20261207m';
+import { SecretRoomManager } from './secret-rooms.js?v=20261207n';
 import { PowerManager, BALL_SKIN_LIST, BALL_SKINS } from './powers.js?v=20261207m';
 import { PowerQuizUI } from './power-quiz.js?v=20261207m';
-import { PinballAudio } from './audio.js?v=20261207j';
+import { PinballAudio } from './audio.js?v=20261207n';
 import { PinballDMD } from './dmd.js?v=20261207k';
 
 const SAVE_KEY = 'pinbolas_save_v1';
@@ -72,10 +72,25 @@ function loadSaveData() {
       if (b?.tableProgress && typeof b.tableProgress === 'object') {
         for (const [rawKey, p] of Object.entries(b.tableProgress)) {
           const k = rawKey === 'cybercity' ? 'volcano' : rawKey;
-          const prev = tableProgress[k] || { maxMissions: 0, secretFound: false, bossDefeated: false };
+          const prev = tableProgress[k] || {
+            maxMissions: 0,
+            secretFound: false,
+            secretRoomsFound: [],
+            bossDefeated: false
+          };
+          const mergedRooms = new Set(prev.secretRoomsFound);
+          if (Array.isArray(p?.secretRoomsFound)) {
+            for (const rid of p.secretRoomsFound) {
+              if (rid) mergedRooms.add(String(rid));
+            }
+          } else if (p?.secretFound) {
+            const defRoom = getTableById(k)?.secretRoom;
+            if (defRoom) mergedRooms.add(defRoom);
+          }
           tableProgress[k] = {
             maxMissions: Math.max(prev.maxMissions, Math.min(4, Math.floor(Number(p?.maxMissions) || 0))),
-            secretFound: prev.secretFound || Boolean(p?.secretFound),
+            secretFound: prev.secretFound || Boolean(p?.secretFound) || mergedRooms.size > 0,
+            secretRoomsFound: [...mergedRooms],
             bossDefeated: prev.bossDefeated || Boolean(p?.bossDefeated)
           };
         }
@@ -330,8 +345,17 @@ function renderTablesMenu() {
     const prog = bucket.tableProgress?.[tbl.id] || {
       maxMissions: 0,
       secretFound: false,
+      secretRoomsFound: [],
       bossDefeated: false
     };
+    const foundRoomsCount = Math.min(
+      2,
+      Array.isArray(prog.secretRoomsFound) && prog.secretRoomsFound.length > 0
+        ? prog.secretRoomsFound.length
+        : prog.secretFound
+        ? 1
+        : 0
+    );
     const topList = Array.isArray(bucket.topScores?.[tbl.id]) ? bucket.topScores[tbl.id] : [];
     const topHtml =
       topList.length > 0
@@ -360,9 +384,7 @@ function renderTablesMenu() {
         <span>Bosas: ${bossName}</span>
       </div>
       <div class="table-collection-pill">
-        🏆 Misijos: ${prog.maxMissions}/4 • 🗝️ ${
-          prog.secretFound ? 'Slaptas kambarys rastas' : 'Slaptas kambarys: ?'
-        }
+        🏆 Misijos: ${prog.maxMissions}/4 • 🗝️ Slapti kambariai: ${foundRoomsCount}/2
       </div>
       <div class="table-best-row">
         <span>🏆 Geriausias rekordas:</span>
@@ -599,13 +621,15 @@ function openQuizHoleBonus(sinkholeId, ballX, ballY) {
 }
 
 // ==================== SLAPTASIS KAMBARYS ====================
-function enterSecretRoom(sinkholeId) {
+function enterSecretRoom(sinkholeId, forcedRoomId = null) {
   if (!activeTable || secretRoomManager.active) return;
-  saveTableCollectionProgress({ secretFound: true });
-  const roomDef = secretRoomManager.enter(activeTable.secretRoom, sinkholeId);
+  const targetRoomId = forcedRoomId || activeTable.secretRoom;
+  const roomDef = secretRoomManager.enter(targetRoomId, sinkholeId);
+  saveTableCollectionProgress({ secretFound: true, secretRoomId: roomDef.id });
   releaseAllInputs();
   camera.setTableBounds(roomDef.geometry.width, roomDef.geometry.height);
   camera.centerOnRoom();
+  renderer.triggerScreenStrobe('#22c55e', 0.8);
   dmd.reset(score);
   dmd.pushBanner(`🗝️ ${roomDef.name.toUpperCase()}`, '#22c55e', 1.2);
   audio.playSecretPortal();
@@ -626,22 +650,25 @@ function exitSecretRoom(summary) {
       score += mRes.bonus;
     }
   }
-  const returnSh = physics?.sinkholes?.find((s) => s.id === summary.returnSinkholeId);
+  const returnSh = summary.returnSinkholeId
+    ? physics?.sinkholes?.find((s) => s.id === summary.returnSinkholeId)
+    : null;
   if (physics && summary.returnSinkholeId) {
     physics.releaseSinkhole(summary.returnSinkholeId);
   }
   if (physics && physics.balls.length === 0) {
-    physics.spawnBall(returnSh?.x ?? 372, (returnSh?.y ?? 450) + 42, {
+    physics.spawnBall(returnSh?.x ?? 372, (returnSh?.y ?? 580) + 42, {
       vx: 140,
       vy: 300
     });
   }
-  camera.snapToY(returnSh?.y ?? 450);
+  camera.snapToY(returnSh?.y ?? physics?.balls[0]?.y ?? 620);
 
   if (summary.clearedAll) {
-    renderer.addPopup(380, 390, '★ VISI TAIKINIAI +10 000!', '#fde047');
+    const allBonus = summary.clearedAllBonus || 10000;
+    renderer.addPopup(380, 390, `★ VISI TAIKINIAI +${allBonus.toLocaleString('lt-LT')}!`, '#fde047', 1.25);
   }
-  renderer.addPopup(380, 440, `SLAPTAS KAMBARYS +${summary.roomScore.toLocaleString('lt-LT')}!`, '#4ade80');
+  renderer.addPopup(380, 440, `SLAPTAS KAMBARYS +${summary.roomScore.toLocaleString('lt-LT')}!`, '#4ade80', 1.15);
   dmd.pushBanner(`✅ SLAPTAS KAMBARYS +${summary.roomScore.toLocaleString('lt-LT')}!`, '#4ade80', 2.2);
   audio.playMission();
 }
@@ -653,11 +680,18 @@ function saveTableCollectionProgress(opts = {}) {
   const prev = bucket.tableProgress[activeTable.id] || {
     maxMissions: 0,
     secretFound: false,
+    secretRoomsFound: [],
     bossDefeated: false
   };
+  const roomSet = new Set(Array.isArray(prev.secretRoomsFound) ? prev.secretRoomsFound : []);
+  if (opts.secretRoomId) roomSet.add(opts.secretRoomId);
+  else if (opts.secretFound && roomSet.size === 0 && activeTable.secretRoom) {
+    roomSet.add(activeTable.secretRoom);
+  }
   bucket.tableProgress[activeTable.id] = {
     maxMissions: Math.max(prev.maxMissions, Math.min(4, missionManager?.completedCount || 0)),
-    secretFound: prev.secretFound || Boolean(opts.secretFound),
+    secretFound: prev.secretFound || Boolean(opts.secretFound) || roomSet.size > 0,
+    secretRoomsFound: [...roomSet],
     bossDefeated: prev.bossDefeated || Boolean(opts.bossDefeated)
   };
   bucket.missionsCompleted = Math.max(
@@ -961,6 +995,37 @@ function handlePhysicsEvents(events) {
         renderer.spawnBurst(ev.x, ev.y, '#fde047', 14);
         audio.playMovingTarget();
         break;
+      case 'moving_toy_hit': {
+        const icon = ev.kind === 'train' ? '🚂' : ev.kind === 'ufo' ? '🛸' : '🏴‍☠️';
+        const strobeCol = ev.kind === 'ufo' ? '#34d399' : ev.kind === 'train' ? '#fbbf24' : '#f97316';
+        const prevScore = score;
+        addScore(ev.score);
+        const pts = Math.round(score - prevScore);
+        renderer.addPopup(ev.x, ev.y - 26, `+${pts.toLocaleString('lt-LT')} ${icon}!`, '#fde047', 1.22);
+        renderer.spawnShockwave(ev.x, ev.y, strobeCol, 130);
+        renderer.spawnBurst(ev.x, ev.y, '#fde047', 16);
+        renderer.triggerScreenStrobe(strobeCol, 0.55);
+        camera.addShake(7, 0.18);
+        if (ev.kind === 'train') audio.playTrainWhistle();
+        else if (ev.kind === 'ufo') audio.playUfoZap();
+        else audio.playCannon();
+        if (ev.unlockRoomId) {
+          dmd.pushBanner(`${icon} ${ev.name.toUpperCase()} 3/3! SLAPTAS KAMBARYS!`, '#4ade80', 2.4);
+          enterSecretRoom(null, ev.unlockRoomId);
+        } else {
+          dmd.pushBanner(`${icon} ${ev.name.toUpperCase()} ${ev.hits}/${ev.hitsRequired}!`, strobeCol, 1.8);
+        }
+        break;
+      }
+      case 'toy_pickup': {
+        const prevScore = score;
+        addScore(ev.score);
+        const pts = Math.round(score - prevScore);
+        renderer.addPopup(ev.x, ev.y - 16, `+${pts} ⭐!`, ev.color || '#34d399', 1.1);
+        renderer.spawnBurst(ev.x, ev.y, ev.color || '#34d399', 10);
+        audio.playRollover(3);
+        break;
+      }
       case 'ball_locked':
         addScore(ev.score, ev.x, ev.y, '#38bdf8');
         renderer.addPopup(ev.x, ev.y - 24, `🔒 LOCK ${ev.lockedCount}/${ev.maxLocks}`, '#7dd3fc');
@@ -1235,6 +1300,37 @@ function gameLoop(timestamp) {
         } else if (ev.type === 'drop_target') {
           renderer.addPopup(ev.x, ev.y, `+${ev.score}`, '#fbbf24');
           audio.tone(640, 0.08, 'triangle', 0.1);
+        } else if (ev.type === 'asteroid_crack') {
+          renderer.addPopup(ev.x, ev.y, `+${ev.score}`, '#67e8f9');
+          renderer.spawnBurst(ev.x, ev.y, ev.color || '#38bdf8', 8);
+          audio.playDropTarget();
+        } else if (ev.type === 'asteroid_destroy') {
+          renderer.addPopup(ev.x, ev.y, `+${ev.score.toLocaleString('lt-LT')} ☄️!`, '#fde047', 1.2);
+          renderer.spawnShockwave(ev.x, ev.y, ev.color || '#38bdf8', 110);
+          renderer.spawnBurst(ev.x, ev.y, '#fde047', 14);
+          audio.playBumper(2);
+        } else if (ev.type === 'toy_pickup') {
+          renderer.addPopup(ev.x, ev.y, `+${ev.score} 💎!`, '#67e8f9', 1.1);
+          renderer.spawnBurst(ev.x, ev.y, '#67e8f9', 8);
+          audio.playRollover(4);
+        } else if (ev.type === 'tunnel_wagon_hit') {
+          const pts = ev.awardedScore || ev.score || 2500;
+          const tag = ev.combo > 1 ? ` ×${ev.combo}` : '';
+          renderer.addPopup(ev.x, ev.y, `+${pts.toLocaleString('lt-LT')} 🚂${tag}!`, '#fde047', 1.18);
+          renderer.spawnBurst(ev.x, ev.y, '#fbbf24', 12);
+          audio.playTrainWhistle();
+        } else if (ev.type === 'tunnel_train_jackpot') {
+          renderer.addPopup(ev.x, ev.y - 18, '+10 000 JACKPOT!', '#fde047', 1.38);
+          renderer.spawnShockwave(ev.x, ev.y, '#fde047', 150);
+          renderer.triggerScreenStrobe('#fde047', 0.7);
+          audio.playQuizFanfare(true);
+        } else if (ev.type === 'magma_bubble_pop') {
+          renderer.addPopup(ev.x, ev.y, `+${(ev.score || 1200).toLocaleString('lt-LT')} 🌋!`, '#fdba74', 1.15);
+          renderer.spawnBurst(ev.x, ev.y, '#f97316', 14);
+          audio.playCannon();
+        } else if (ev.type === 'center_post_save') {
+          renderer.addPopup(ev.x, ev.y - 18, '🛡️ TILTAS!', '#fde047');
+          audio.playShieldSave();
         }
       }
       camera.update(secretRoomManager.physics.balls, dt);

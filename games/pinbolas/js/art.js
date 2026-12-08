@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – STALO LENTOS MENAS (OFFSCREEN CACHE) ====================
 // Nulinės DOM priklausomybės: tinka tiek OffscreenCanvas, tiek <canvas>, tiek Node.js auditui.
 
-import { FLOORS } from './camera.js?v=20261207m';
+import { FLOORS } from './camera.js?v=20261207n';
 
 const TABLE_SKIN_FILES = {
   station: '../assets/table_station.svg?v=20261207m',
@@ -758,6 +758,109 @@ function paintLowerApron(ctx, physics) {
   ctx.restore();
 }
 
+function paintAsteroidShooterArtwork(ctx, w, h) {
+  const rng = makePrng(20261209);
+  ctx.save();
+  const neb = ctx.createRadialGradient(w * 0.5, 290, 40, w * 0.5, 420, 560);
+  neb.addColorStop(0, '#1e3a8a');
+  neb.addColorStop(0.5, '#1e1b4b');
+  neb.addColorStop(1, '#060a1e');
+  ctx.fillStyle = neb;
+  ctx.fillRect(0, 0, w, h);
+
+  // Žvaigždžių laukas ir lazerinis taikiklio tinklelis
+  for (let i = 0; i < 110; i++) {
+    ctx.fillStyle = i % 5 === 0 ? '#67e8f9' : i % 7 === 0 ? '#f472b6' : '#ffffff';
+    ctx.globalAlpha = 0.28 + rng() * 0.68;
+    ctx.beginPath();
+    ctx.arc(30 + rng() * (w - 60), 30 + rng() * (h - 60), 1 + rng() * 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 0.14;
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 1.5;
+  for (let y = 120; y <= 760; y += 90) {
+    ctx.beginPath();
+    ctx.moveTo(40, y);
+    ctx.lineTo(w - 40, y);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(w * 0.5, 480, 220, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  drawCallout(ctx, 'ASTEROID SHOOTER', w * 0.5, 76, {
+    color: '#67e8f9',
+    font: '800 18px Fredoka, Outfit, sans-serif'
+  });
+  ctx.restore();
+}
+
+function paintTrainTunnelArtwork(ctx, w, h) {
+  ctx.save();
+  const tun = ctx.createLinearGradient(0, 0, 0, h);
+  tun.addColorStop(0, '#2c1810');
+  tun.addColorStop(0.5, '#1f1410');
+  tun.addColorStop(1, '#120b09');
+  ctx.fillStyle = tun;
+  ctx.fillRect(0, 0, w, h);
+
+  // Tunelio plytų arkos ir šoniniai žibintai
+  ctx.strokeStyle = 'rgba(245, 158, 11, 0.16)';
+  ctx.lineWidth = 3;
+  for (let r = 180; r <= 440; r += 85) {
+    ctx.beginPath();
+    ctx.arc(w * 0.5, 290, r, Math.PI, 0);
+    ctx.stroke();
+  }
+  for (const ly of [240, 440, 640]) {
+    for (const lx of [58, w - 58]) {
+      const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, 48);
+      g.addColorStop(0, 'rgba(253, 224, 71, 0.5)');
+      g.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 48, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  drawCallout(ctx, 'STEAM TUNNEL EXPRESS', w * 0.5, 76, {
+    color: '#fde047',
+    font: '800 18px Fredoka, Outfit, sans-serif'
+  });
+  ctx.restore();
+}
+
+function paintLavaMinecartsArtwork(ctx, w, h) {
+  ctx.save();
+  const mine = ctx.createLinearGradient(0, 0, 0, h);
+  mine.addColorStop(0, '#29120d');
+  mine.addColorStop(0.7, '#1c0b08');
+  mine.addColorStop(1, '#7c2d12');
+  ctx.fillStyle = mine;
+  ctx.fillRect(0, 0, w, h);
+
+  // Medinės kasyklos sijos
+  ctx.fillStyle = '#451a03';
+  ctx.fillRect(36, 90, 22, h - 180);
+  ctx.fillRect(w - 58, 90, 22, h - 180);
+  ctx.fillRect(36, 95, w - 72, 20);
+
+  // Švytinti lavos upė apačioje po apsauginiu tiltu
+  const lavaG = ctx.createLinearGradient(0, h - 170, 0, h);
+  lavaG.addColorStop(0, 'rgba(249, 115, 22, 0)');
+  lavaG.addColorStop(0.55, 'rgba(234, 88, 12, 0.72)');
+  lavaG.addColorStop(1, '#fbbf24');
+  ctx.fillStyle = lavaG;
+  ctx.fillRect(24, h - 170, w - 48, 170);
+
+  drawCallout(ctx, 'LAVA GOLD MINE', w * 0.5, 72, {
+    color: '#fdba74',
+    font: '800 18px Fredoka, Outfit, sans-serif'
+  });
+  ctx.restore();
+}
+
 // ==================== PAGRINDINĖ KEPIMO FUNKCIJA ====================
 export function paintPlayfieldArt(ctx, physics) {
   const w = physics.width;
@@ -782,6 +885,12 @@ export function paintPlayfieldArt(ctx, physics) {
       paintStationArtwork(ctx, w, h);
     } else if (id === 'workshop' || id === 'gear_vault') {
       paintWorkshopArtwork(ctx, w, h);
+    } else if (id === 'asteroid_shooter') {
+      paintAsteroidShooterArtwork(ctx, w, h);
+    } else if (id === 'train_tunnel') {
+      paintTrainTunnelArtwork(ctx, w, h);
+    } else if (id === 'lava_minecarts') {
+      paintLavaMinecartsArtwork(ctx, w, h);
     } else {
       paintVolcanoArtwork(ctx, w, h);
     }

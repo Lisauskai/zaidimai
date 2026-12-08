@@ -478,6 +478,126 @@ export class PinballPhysics {
       hits: 0
     }));
 
+    this.movingToys = (geo.movingToys || []).map((mt) => ({
+      id: mt.id || 'moving_toy',
+      kind: mt.kind || 'train',
+      name: mt.name || 'Mechanizmas',
+      x: mt.x,
+      y: mt.y,
+      minX: mt.minX ?? 140,
+      maxX: mt.maxX ?? 600,
+      width: mt.width || 110,
+      height: mt.height || 36,
+      wagons: Number(mt.wagons) || 0,
+      speed: mt.speed ?? 120,
+      dir: mt.dir === -1 ? -1 : 1,
+      waveAmp: mt.waveAmp ?? 0,
+      waveFreq: mt.waveFreq ?? 0,
+      phase: mt.phase ?? 0,
+      score: Number(mt.score) || 2500,
+      impulse: Number(mt.impulse) || 740,
+      hitsRequired: Number(mt.hitsRequired) || 3,
+      hits: 0,
+      unlockedCount: 0,
+      unlockRoomId: mt.unlockRoomId || null,
+      dropStars: Boolean(mt.dropStars),
+      reverseOnHit: Boolean(mt.reverseOnHit),
+      color: mt.color || '#fbbf24',
+      layer: mt.layer ?? 0,
+      currX: mt.x,
+      currY: mt.y,
+      vx: 0,
+      vy: 0,
+      flash: 0,
+      wobble: 0,
+      cannonFlash: 0,
+      hitCooldown: 0
+    }));
+
+    this.toyPickups = [];
+    this._nextToyPickupId = 1;
+
+    this.asteroids = (geo.asteroids || []).map((ast) => {
+      const hp = Math.max(1, Number(ast.hp) || 1);
+      return {
+        id: ast.id || 'ast',
+        x: ast.x,
+        y: ast.y,
+        baseX: ast.x,
+        baseY: ast.y,
+        radius: ast.radius || 30,
+        hp,
+        maxHp: hp,
+        vy: Number(ast.vy ?? 11),
+        swayAmp: Number(ast.swayAmp ?? 12),
+        swayFreq: Number(ast.swayFreq ?? 1.2),
+        phase: Number(ast.phase ?? 0),
+        score: Number(ast.score) || 2000,
+        crackScore: Number(ast.crackScore) || 500,
+        color: ast.color || '#38bdf8',
+        layer: ast.layer ?? 0,
+        destroyed: false,
+        flash: 0,
+        hitCooldown: 0
+      };
+    });
+
+    this.tunnelTrains = (geo.tunnelTrains || []).map((tr) => {
+      const carCount = Math.max(1, Number(tr.carCount) || 3);
+      const carSpacing = Number(tr.carSpacing ?? 62);
+      const currX = Number(tr.currX ?? 400);
+      const trackY = Number(tr.trackY) || 250;
+      const dir = tr.dir === -1 ? -1 : 1;
+      return {
+        id: tr.id || 'tunnel_train',
+        kind: tr.kind || 'train',
+        trackY,
+        minX: Number(tr.minX ?? 110),
+        maxX: Number(tr.maxX ?? 690),
+        currX,
+        dir,
+        speed: Number(tr.speed ?? 140),
+        carCount,
+        carSpacing,
+        carRadius: Number(tr.carRadius ?? 20),
+        isGolden: Boolean(tr.isGolden),
+        locoScore: Number(tr.locoScore) || 10000,
+        wagonScore: Number(tr.wagonScore) || 2500,
+        color: tr.color || '#fbbf24',
+        layer: tr.layer ?? 0,
+        cars: Array.from({ length: carCount }, (_, idx) => ({
+          idx,
+          isLoco: idx === 0,
+          opened: false,
+          flash: 0,
+          hitCooldown: 0,
+          x: currX - dir * (idx - (carCount - 1) * 0.5) * carSpacing,
+          y: trackY
+        }))
+      };
+    });
+
+    this.magmaBubbles = (geo.magmaBubbles || []).map((mb) => ({
+      id: mb.id || 'magma_bubble',
+      x: mb.x,
+      baseX: mb.x,
+      y: mb.y,
+      minY: Number(mb.minY ?? 150),
+      maxY: Number(mb.maxY ?? 780),
+      radius: Number(mb.radius ?? 28),
+      vy: Number(mb.vy ?? -58),
+      swayAmp: Number(mb.swayAmp ?? 24),
+      swayFreq: Number(mb.swayFreq ?? 1.8),
+      phase: Number(mb.phase ?? 0),
+      impulse: Number(mb.impulse ?? 720),
+      score: Number(mb.score) || 1200,
+      color: mb.color || '#f97316',
+      layer: mb.layer ?? 0,
+      popped: false,
+      respawnTimer: 0,
+      flash: 0
+    }));
+
     this.ballLocks = (geo.ballLocks || []).map((bl) => ({
       id: bl.id || 'ball_lock',
       x: bl.x,
@@ -926,6 +1046,30 @@ export class PinballPhysics {
     return this.balls.some(
       (b) => !b.capturedBy && this.isBallInPlungerLane(b) && b.y >= this.plunger.restY - 65
     );
+  }
+
+  spawnToyPickup(cfg = {}) {
+    while (this.toyPickups.length >= 14) {
+      this.toyPickups.shift();
+    }
+    const maxW = this.hasPlunger ? this.width - 80 : this.width - 48;
+    const item = {
+      id: `tpk_${this._nextToyPickupId++}`,
+      kind: cfg.kind || 'energy_star',
+      x: clamp(Number(cfg.x) || this.width * 0.5, 48, maxW),
+      y: clamp(Number(cfg.y) || this.height * 0.4, 110, this.height - 160),
+      vx: Number(cfg.vx) || 0,
+      vy: Number(cfg.vy) || 0,
+      radius: Number(cfg.radius) || 16,
+      score: Number(cfg.score) || 500,
+      color: cfg.color || '#34d399',
+      layer: cfg.layer ?? 0,
+      life: Number(cfg.life ?? 10),
+      maxLife: Number(cfg.life ?? 10),
+      collected: false
+    };
+    this.toyPickups.push(item);
+    return item;
   }
 
   spawnBall(x = null, y = null, opts = {}) {
@@ -1473,6 +1617,41 @@ export class PinballPhysics {
       mt.vy = (mt.currY - prevY) / subDt;
     }
 
+    for (const toy of this.movingToys) {
+      const prevX = toy.currX;
+      const prevY = toy.currY;
+      toy.phase += toy.waveFreq * subDt;
+      toy.currX += toy.dir * toy.speed * subDt;
+      if (toy.currX <= toy.minX) {
+        toy.currX = toy.minX;
+        toy.dir = 1;
+      } else if (toy.currX >= toy.maxX) {
+        toy.currX = toy.maxX;
+        toy.dir = -1;
+      }
+      toy.currY = toy.y + Math.sin(toy.phase) * toy.waveAmp;
+      toy.vx = (toy.currX - prevX) / subDt;
+      toy.vy = (toy.currY - prevY) / subDt;
+    }
+
+    for (const tr of this.tunnelTrains) {
+      const halfSpan = ((tr.carCount - 1) * 0.5) * tr.carSpacing + tr.carRadius;
+      const minCenter = Math.max(tr.minX, 75 + halfSpan);
+      const maxCenter = Math.min(tr.maxX, 725 - halfSpan);
+      tr.currX += tr.dir * tr.speed * subDt;
+      if (tr.currX <= minCenter) {
+        tr.currX = minCenter;
+        tr.dir = 1;
+      } else if (tr.currX >= maxCenter) {
+        tr.currX = maxCenter;
+        tr.dir = -1;
+      }
+      for (const c of tr.cars) {
+        c.x = tr.currX - tr.dir * (c.idx - (tr.carCount - 1) * 0.5) * tr.carSpacing;
+        c.y = tr.trackY;
+      }
+    }
+
     for (const cb of this.captiveBalls) {
       const gravAlong = this.gravityX * cb.ux + this.gravityY * cb.uy;
       const returnAcc = -Math.max(240, Math.abs(gravAlong) + 180);
@@ -1703,6 +1882,218 @@ export class PinballPhysics {
               ballId: ball.id
             });
           }
+        }
+      }
+
+      // Gyvi judantys stalo „žaislai“ (Garvežys, NSO lėkštė, Piratų laivas)
+      for (const toy of this.movingToys) {
+        if (toy.layer !== ball.layer) continue;
+        const halfSpan = Math.max(12, toy.width * 0.5 - toy.height * 0.5);
+        const capR = toy.height * 0.5;
+        const cp = closestPointOnSegment(
+          ball.x,
+          ball.y,
+          toy.currX - halfSpan,
+          toy.currY,
+          toy.currX + halfSpan,
+          toy.currY
+        );
+        const dx = ball.x - cp.x;
+        const dy = ball.y - cp.y;
+        const minDist = ball.r + capR;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < minDist * minDist) {
+          const dist = Math.sqrt(distSq);
+          const nx = dist > 1e-6 ? dx / dist : 0;
+          const ny = dist > 1e-6 ? dy / dist : 1;
+          const pen = minDist - dist;
+          ball.x += nx * pen;
+          ball.y += ny * pen;
+          const rvx = ball.vx - toy.vx;
+          const rvy = ball.vy - toy.vy;
+          const rvn = rvx * nx + rvy * ny;
+          if (rvn < 0) {
+            const tx = -ny;
+            const ty = nx;
+            const rvt = rvx * tx + rvy * ty;
+            const vnOut = Math.max(-rvn * 0.9, toy.impulse);
+            ball.vx = toy.vx * 0.3 + nx * vnOut + tx * rvt * 0.94;
+            ball.vy = toy.vy * 0.3 + ny * vnOut + ty * rvt * 0.94;
+          }
+          toy.flash = 1;
+          if (toy.hitCooldown <= 0) {
+            toy.hitCooldown = 0.28;
+            toy.wobble = 1;
+            toy.hits += 1;
+            if (toy.reverseOnHit) {
+              toy.dir *= -1;
+              toy.cannonFlash = 1;
+            }
+            if (toy.dropStars) {
+              for (const dxOff of [-75, 0, 75]) {
+                this.spawnToyPickup({
+                  kind: 'energy_star',
+                  x: toy.currX + dxOff,
+                  y: toy.currY + 55,
+                  vx: dxOff * 1.4,
+                  vy: 90,
+                  radius: 17,
+                  score: 600,
+                  color: '#34d399',
+                  layer: toy.layer,
+                  life: 12
+                });
+              }
+            }
+            let unlockedRoom = null;
+            let reportedHits = toy.hits;
+            if (toy.hits >= toy.hitsRequired) {
+              unlockedRoom = toy.unlockRoomId || null;
+              reportedHits = toy.hitsRequired;
+              toy.hits = 0;
+              toy.unlockedCount += 1;
+            }
+            this._emit({
+              type: 'moving_toy_hit',
+              id: toy.id,
+              kind: toy.kind,
+              name: toy.name,
+              score: toy.score,
+              hits: reportedHits,
+              hitsRequired: toy.hitsRequired,
+              unlockRoomId: unlockedRoom,
+              x: toy.currX,
+              y: toy.currY,
+              ballId: ball.id
+            });
+          }
+        }
+      }
+
+      // Žaislų ir asteroidų numetami prizai (Energijos žvaigždės / Deimantai)
+      for (const pk of this.toyPickups) {
+        if (pk.collected || pk.layer !== ball.layer) continue;
+        const dist = Math.hypot(ball.x - pk.x, ball.y - pk.y);
+        if (dist <= ball.r + pk.radius) {
+          pk.collected = true;
+          this._emit({
+            type: 'toy_pickup',
+            id: pk.id,
+            kind: pk.kind,
+            score: pk.score,
+            color: pk.color,
+            x: pk.x,
+            y: pk.y,
+            ballId: ball.id
+          });
+        }
+      }
+
+      // Asteroidų šaudyklos asteroidai (Slaptas kambarys)
+      for (const ast of this.asteroids) {
+        if (ast.destroyed || ast.layer !== ball.layer) continue;
+        const hit = this._collideCircleBody(ball, ast.x, ast.y, ast.radius, 0.85, 560);
+        if (hit && ast.hitCooldown <= 0) {
+          ast.hitCooldown = 0.14;
+          ast.flash = 1;
+          ast.hp -= 1;
+          if (ast.hp > 0) {
+            this._emit({
+              type: 'asteroid_crack',
+              id: ast.id,
+              score: ast.crackScore,
+              hp: ast.hp,
+              x: ast.x,
+              y: ast.y,
+              color: ast.color,
+              ballId: ball.id
+            });
+          } else {
+            ast.destroyed = true;
+            for (const dirSign of [-1, 1]) {
+              this.spawnToyPickup({
+                kind: 'diamond',
+                x: ast.x + dirSign * 18,
+                y: ast.y + 12,
+                vx: dirSign * 95,
+                vy: 140,
+                radius: 15,
+                score: 500,
+                color: '#67e8f9',
+                layer: ast.layer,
+                life: 8
+              });
+            }
+            this._emit({
+              type: 'asteroid_destroy',
+              id: ast.id,
+              score: ast.score,
+              x: ast.x,
+              y: ast.y,
+              color: ast.color,
+              ballId: ball.id
+            });
+          }
+        }
+      }
+
+      // Tunelio traukinukai ir kasyklos vagonėliai (Slaptieji kambariai)
+      for (const tr of this.tunnelTrains) {
+        if (tr.layer !== ball.layer) continue;
+        for (const c of tr.cars) {
+          const hit = this._collideCircleBody(ball, c.x, c.y, tr.carRadius, 0.86, 650);
+          if (hit && c.hitCooldown <= 0) {
+            c.hitCooldown = 0.22;
+            c.flash = 1;
+            if (tr.isGolden && c.isLoco) {
+              this._emit({
+                type: 'tunnel_train_jackpot',
+                id: `${tr.id}_loco`,
+                score: tr.locoScore,
+                x: c.x,
+                y: c.y,
+                color: '#fde047',
+                ballId: ball.id
+              });
+            } else {
+              c.opened = true;
+              const wagons = tr.isGolden ? tr.cars.filter((car) => !car.isLoco) : tr.cars;
+              const allOpened = wagons.length > 0 && wagons.every((car) => car.opened);
+              this._emit({
+                type: 'tunnel_wagon_hit',
+                id: `${tr.id}_${c.idx}`,
+                trainKind: tr.kind,
+                score: tr.wagonScore,
+                x: c.x,
+                y: c.y,
+                color: tr.color,
+                ballId: ball.id
+              });
+              if (allOpened) {
+                for (const car of wagons) car.opened = false;
+              }
+            }
+          }
+        }
+      }
+
+      // Kylančių magmos burbulų bamperiai (Slaptas kambarys)
+      for (const mb of this.magmaBubbles) {
+        if (mb.popped || mb.layer !== ball.layer) continue;
+        const hit = this._collideCircleBody(ball, mb.x, mb.y, mb.radius, 0.9, mb.impulse);
+        if (hit) {
+          mb.popped = true;
+          mb.respawnTimer = 1.8;
+          mb.flash = 1;
+          this._emit({
+            type: 'magma_bubble_pop',
+            id: mb.id,
+            score: mb.score,
+            x: mb.x,
+            y: mb.y,
+            color: mb.color,
+            ballId: ball.id
+          });
         }
       }
 
@@ -2480,6 +2871,66 @@ export class PinballPhysics {
     for (const mt of this.movingTargets) {
       if (mt.flash > 0) mt.flash = Math.max(0, mt.flash - dt * 4);
       if (mt.hitCooldown > 0) mt.hitCooldown = Math.max(0, mt.hitCooldown - dt);
+    }
+    for (const toy of this.movingToys) {
+      if (toy.flash > 0) toy.flash = Math.max(0, toy.flash - dt * 4);
+      if (toy.wobble > 0) toy.wobble = Math.max(0, toy.wobble - dt * 3.5);
+      if (toy.cannonFlash > 0) toy.cannonFlash = Math.max(0, toy.cannonFlash - dt * 4.5);
+      if (toy.hitCooldown > 0) toy.hitCooldown = Math.max(0, toy.hitCooldown - dt);
+    }
+    if (this.toyPickups.length > 0) {
+      const maxX = this.hasPlunger ? this.width - 80 : this.width - 48;
+      const damp = Math.exp(-2.2 * dt);
+      const alivePickups = [];
+      for (const pk of this.toyPickups) {
+        if (pk.collected) continue;
+        pk.life -= dt;
+        if (pk.life <= 0) continue;
+        pk.x = clamp(pk.x + pk.vx * dt, 48, maxX);
+        pk.y = clamp(pk.y + pk.vy * dt, 110, this.height - 160);
+        pk.vx *= damp;
+        pk.vy *= damp;
+        alivePickups.push(pk);
+      }
+      this.toyPickups = alivePickups;
+    }
+    for (const ast of this.asteroids) {
+      if (ast.flash > 0) ast.flash = Math.max(0, ast.flash - dt * 4);
+      if (ast.hitCooldown > 0) ast.hitCooldown = Math.max(0, ast.hitCooldown - dt);
+      if (!ast.destroyed) {
+        ast.y += ast.vy * dt;
+        if (ast.y > 690) ast.y = 120;
+        ast.x = clamp(
+          ast.baseX + Math.sin(this.simTime * ast.swayFreq + ast.phase) * ast.swayAmp,
+          65,
+          this.width - 65
+        );
+      }
+    }
+    for (const tr of this.tunnelTrains) {
+      for (const c of tr.cars) {
+        if (c.flash > 0) c.flash = Math.max(0, c.flash - dt * 4);
+        if (c.hitCooldown > 0) c.hitCooldown = Math.max(0, c.hitCooldown - dt);
+      }
+    }
+    for (const mb of this.magmaBubbles) {
+      if (mb.flash > 0) mb.flash = Math.max(0, mb.flash - dt * 4);
+      if (mb.popped) {
+        mb.respawnTimer -= dt;
+        if (mb.respawnTimer <= 0) {
+          mb.popped = false;
+          mb.respawnTimer = 0;
+          mb.y = mb.maxY;
+        }
+      } else {
+        mb.y += mb.vy * dt;
+        if (mb.y < mb.minY) mb.y = mb.maxY;
+        mb.x = clamp(
+          mb.baseX + Math.sin(this.simTime * mb.swayFreq + mb.phase) * mb.swayAmp,
+          75,
+          this.width - 75
+        );
+      }
     }
     for (const bl of this.ballLocks) {
       if (bl.flash > 0) bl.flash = Math.max(0, bl.flash - dt * 3);
