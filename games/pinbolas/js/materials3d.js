@@ -1,23 +1,21 @@
-// ==================== THREE.JS PBR MEDŽIAGOS, PROCEDŪRINĖS TEKSTŪROS IR PMREM APLINKA ====================
+// ==================== THREE.JS PBR MEDŽIAGOS, STERN TEKSTŪROS, PNG/WEBP KROVIKLIS IR PMREM APLINKA ====================
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { paintPlayfieldArt } from './art.js?v=20261208a';
 
 const _playfieldMatCache = new Map();
 const _cabinetMatCache = new Map();
+const _bumperTexCache = new Map();
+const _apronTexCache = new Map();
+const _backboardTexCache = new Map();
+
+const RASTER_PLAYFIELD_TABLES = new Set(['station', 'workshop', 'volcano']);
 
 function createCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   return c;
-}
-
-function makePrng(seed = 20261208) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 0x100000000;
-  };
 }
 
 function rRect(ctx, x, y, w, h, r) {
@@ -40,41 +38,58 @@ function rRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function drawBacklitInsert(ctx, text, x, y, w, h, bgCol, textCol, strokeCol) {
-  ctx.save();
-  ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
-  rRect(ctx, x - w * 0.5 - 3, y - h * 0.5 - 3, w + 6, h + 6, 8);
-  ctx.fill();
-
-  const g = ctx.createRadialGradient(x, y, 2, x, y, w * 0.65);
-  g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.28, bgCol);
-  g.addColorStop(1, strokeCol || '#0f172a');
-  ctx.fillStyle = g;
-  ctx.strokeStyle = strokeCol || '#fde047';
-  ctx.lineWidth = 2;
-  rRect(ctx, x - w * 0.5, y - h * 0.5, w, h, 6);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = textCol || '#020617';
-  ctx.font = '800 13px Outfit, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, x, y + 1);
-  ctx.restore();
-}
-
-function configureTexture(canvas, isColor = true) {
+function configureTexture(canvas, isColor = true, anisotropy = 8) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = anisotropy;
   tex.needsUpdate = true;
   return tex;
 }
 
+function resolveAssetUrl(relPath) {
+  try {
+    return new URL(relPath, import.meta.url).href;
+  } catch (e) {
+    return relPath;
+  }
+}
+
 /**
- * Sukuria realistišką HDR aplinkos atspindžių žemėlapį chromui, metalui ir stiklui.
+ * Automatiškai bando užkrauti aukštos raiškos rastrinę playfield tekstūrą
+ * (`./assets/playfield_${tableId}.webp` arba `.png`) ir pritaiko ją 3D lentai be jokio kodo keitimo.
+ */
+function attachRasterPlayfieldLoader(mat, tableId, maxAniso) {
+  if (!RASTER_PLAYFIELD_TABLES.has(tableId) || typeof Image === 'undefined') return;
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  let triedPng = false;
+
+  img.onload = () => {
+    if (!img.naturalWidth || !img.naturalHeight) return;
+    const prevMap = mat.map;
+    const tex = new THREE.Texture(img);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = maxAniso;
+    tex.needsUpdate = true;
+    mat.map = tex;
+    mat.needsUpdate = true;
+    if (prevMap && prevMap !== tex && typeof prevMap.dispose === 'function') {
+      prevMap.dispose();
+    }
+  };
+
+  img.onerror = () => {
+    if (!triedPng) {
+      triedPng = true;
+      img.src = resolveAssetUrl(`../assets/playfield_${tableId}.png`);
+    }
+  };
+
+  img.src = resolveAssetUrl(`../assets/playfield_${tableId}.webp`);
+}
+
+/**
+ * Sukuria realistišką HDR aplinkos atspindžių žemėlapį tik chromuotiems paviršiams ir kamuoliukui.
  */
 export function createEnvironmentMap(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -88,473 +103,482 @@ export function createEnvironmentMap(renderer) {
 
 /**
  * Bendros vieną kartą sukuriamos PBR medžiagos visam 3D varikliui.
+ * Veidrodinis chromas paliktas TIK plieniniam kamuoliukui, rampų vielos bėgiams ir metaliniams stulpeliams.
  */
 export function createSharedMaterials() {
   return {
     chrome: new THREE.MeshStandardMaterial({
-      color: 0xf8fafc,
+      color: 0xf1f5f9,
       metalness: 1.0,
-      roughness: 0.05,
-      envMapIntensity: 1.45
+      roughness: 0.08,
+      envMapIntensity: 1.3
+    }),
+    wireformChrome: new THREE.MeshStandardMaterial({
+      color: 0xf1f5f9,
+      metalness: 1.0,
+      roughness: 0.1,
+      envMapIntensity: 1.3
+    }),
+    aluminumTrim: new THREE.MeshStandardMaterial({
+      color: 0xcbd5e1,
+      metalness: 0.85,
+      roughness: 0.22,
+      envMapIntensity: 0.85
     }),
     gold: new THREE.MeshStandardMaterial({
-      color: 0xfacc15,
-      metalness: 0.96,
-      roughness: 0.12,
-      envMapIntensity: 1.35
-    }),
-    brass: new THREE.MeshStandardMaterial({
-      color: 0xd97706,
+      color: 0xeab308,
       metalness: 0.88,
       roughness: 0.22,
-      envMapIntensity: 1.2
+      envMapIntensity: 0.65
+    }),
+    brass: new THREE.MeshStandardMaterial({
+      color: 0xc27803,
+      metalness: 0.82,
+      roughness: 0.28,
+      envMapIntensity: 0.55
     }),
     copper: new THREE.MeshStandardMaterial({
-      color: 0xc2410c,
-      metalness: 0.85,
-      roughness: 0.26,
-      envMapIntensity: 1.15
+      color: 0xb45309,
+      metalness: 0.8,
+      roughness: 0.3,
+      envMapIntensity: 0.5
     }),
     gunmetal: new THREE.MeshStandardMaterial({
-      color: 0x1e293b,
-      metalness: 0.82,
-      roughness: 0.34,
-      envMapIntensity: 1.0
+      color: 0x161b26,
+      metalness: 0.72,
+      roughness: 0.42,
+      envMapIntensity: 0.35
+    }),
+    rubberBlack: new THREE.MeshStandardMaterial({
+      color: 0x0a0d14,
+      metalness: 0.0,
+      roughness: 0.85,
+      envMapIntensity: 0.08
+    }),
+    rubberRed: new THREE.MeshStandardMaterial({
+      color: 0x8b1122,
+      metalness: 0.0,
+      roughness: 0.78,
+      envMapIntensity: 0.1
     }),
     darkWood: new THREE.MeshStandardMaterial({
-      color: 0x3f2112,
-      metalness: 0.05,
-      roughness: 0.55
+      color: 0x3b2212,
+      metalness: 0.0,
+      roughness: 0.68,
+      envMapIntensity: 0.12
     }),
     acrylicClear: new THREE.MeshPhysicalMaterial({
-      color: 0xbae6fd,
+      color: 0x94a3b8,
       transparent: true,
-      opacity: 0.28,
-      roughness: 0.08,
+      opacity: 0.18,
+      roughness: 0.2,
       metalness: 0.05,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
+      clearcoat: 0.0,
+      envMapIntensity: 0.2,
       depthWrite: false
     }),
     ballSkins: {
       chrome: new THREE.MeshStandardMaterial({
-        color: 0xf8fafc,
-        metalness: 1.0,
-        roughness: 0.05,
-        envMapIntensity: 1.55
-      }),
-      gold: new THREE.MeshStandardMaterial({
-        color: 0xfde047,
+        color: 0xf1f5f9,
         metalness: 1.0,
         roughness: 0.08,
+        envMapIntensity: 1.3
+      }),
+      gold: new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        metalness: 0.96,
+        roughness: 0.1,
         emissive: 0x713f12,
-        emissiveIntensity: 0.2,
-        envMapIntensity: 1.5
+        emissiveIntensity: 0.18,
+        envMapIntensity: 1.25
       }),
       crystal: new THREE.MeshPhysicalMaterial({
-        color: 0x7dd3fc,
-        metalness: 0.35,
-        roughness: 0.05,
-        clearcoat: 1.0,
+        color: 0x38bdf8,
+        metalness: 0.45,
+        roughness: 0.08,
+        clearcoat: 0.5,
         emissive: 0x0369a1,
-        emissiveIntensity: 0.45,
-        envMapIntensity: 1.6
+        emissiveIntensity: 0.4,
+        envMapIntensity: 1.2
       }),
       neon_steel: new THREE.MeshStandardMaterial({
-        color: 0xe879f9,
-        metalness: 0.92,
-        roughness: 0.1,
+        color: 0xd946ef,
+        metalness: 0.9,
+        roughness: 0.12,
         emissive: 0x701a75,
-        emissiveIntensity: 0.55,
-        envMapIntensity: 1.45
+        emissiveIntensity: 0.45,
+        envMapIntensity: 1.2
       })
     },
     powerSkins: {
       fire: new THREE.MeshStandardMaterial({
-        color: 0xfdba74,
+        color: 0xfb923c,
         metalness: 0.45,
-        roughness: 0.2,
-        emissive: 0xf97316,
+        roughness: 0.22,
+        emissive: 0xea580c,
         emissiveIntensity: 1.55
       }),
       magnet: new THREE.MeshStandardMaterial({
-        color: 0xbae6fd,
+        color: 0x7dd3fc,
         metalness: 0.85,
-        roughness: 0.12,
+        roughness: 0.14,
         emissive: 0x0284c7,
-        emissiveIntensity: 1.25
+        emissiveIntensity: 1.55
       }),
       lightning: new THREE.MeshStandardMaterial({
-        color: 0xfef9c3,
+        color: 0xfde047,
         metalness: 0.65,
-        roughness: 0.12,
-        emissive: 0xfacc15,
+        roughness: 0.14,
+        emissive: 0xeab308,
         emissiveIntensity: 1.65
       }),
       shield: new THREE.MeshStandardMaterial({
-        color: 0xa7f3d0,
+        color: 0x6ee7b7,
         metalness: 0.7,
-        roughness: 0.15,
-        emissive: 0x10b981,
-        emissiveIntensity: 1.3
+        roughness: 0.18,
+        emissive: 0x059669,
+        emissiveIntensity: 1.55
       }),
       rainbow_multiball: new THREE.MeshStandardMaterial({
-        color: 0xffffff,
+        color: 0xf5d0fe,
         metalness: 0.75,
-        roughness: 0.1,
-        emissive: 0xe879f9,
-        emissiveIntensity: 1.5
+        roughness: 0.12,
+        emissive: 0xd946ef,
+        emissiveIntensity: 1.7
       })
     }
   };
 }
 
-function paintStationMaps(aCtx, bCtx, rCtx, w, h) {
-  const rng = makePrng(101);
-  const cx = (w - 56) * 0.5;
-  // Kosminio metalo plokštės ir ūkana
-  const bg = aCtx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, '#0f172a');
-  bg.addColorStop(0.45, '#172554');
-  bg.addColorStop(1, '#090d1f');
-  aCtx.fillStyle = bg;
-  aCtx.fillRect(0, 0, w, h);
-
-  bCtx.fillStyle = '#808080';
-  bCtx.fillRect(0, 0, w, h);
-  rCtx.fillStyle = '#585858';
-  rCtx.fillRect(0, 0, w, h);
-
-  // Anizotropinės metalo siūlės ir plokštės
-  aCtx.strokeStyle = 'rgba(56, 189, 248, 0.18)';
-  aCtx.lineWidth = 2;
-  bCtx.strokeStyle = '#383838';
-  bCtx.lineWidth = 3;
-  rCtx.strokeStyle = '#9a9a9a';
-  rCtx.lineWidth = 3;
-  for (let y = 120; y < h - 80; y += 160) {
-    aCtx.strokeRect(36, y, w - 116, 148);
-    bCtx.strokeRect(36, y, w - 116, 148);
-    rCtx.strokeRect(36, y, w - 116, 148);
-  }
-
-  // Galaktikos ūkana centre + žvaigždės
-  const neb = aCtx.createRadialGradient(cx, h * 0.45, 30, cx, h * 0.45, 320);
-  neb.addColorStop(0, 'rgba(56, 189, 248, 0.36)');
-  neb.addColorStop(0.5, 'rgba(139, 92, 246, 0.24)');
-  neb.addColorStop(1, 'rgba(15, 23, 42, 0)');
-  aCtx.fillStyle = neb;
-  aCtx.fillRect(24, h * 0.24, w - 104, h * 0.46);
-
-  for (let i = 0; i < 160; i++) {
-    aCtx.fillStyle = i % 5 === 0 ? '#7dd3fc' : i % 8 === 0 ? '#f472b6' : '#ffffff';
-    aCtx.globalAlpha = 0.25 + rng() * 0.7;
-    aCtx.beginPath();
-    aCtx.arc(40 + rng() * (w - 130), 60 + rng() * (h - 220), 0.9 + rng() * 1.8, 0, Math.PI * 2);
-    aCtx.fill();
-  }
-  aCtx.globalAlpha = 1;
-
-  // Švarūs šviečiantys stiklinių įdėklų užrašai laisvose vietose (jokio dubliavimo!)
-  drawBacklitInsert(aCtx, 'HYPER LOCK', cx - 205, h * 0.52, 114, 28, '#38bdf8', '#020617', '#7dd3fc');
-  drawBacklitInsert(aCtx, 'SUPERNOVA', cx, h * 0.73, 128, 30, '#f472b6', '#ffffff', '#fbcfe8');
-  drawBacklitInsert(aCtx, 'WARP RAMP', cx + 195, h * 0.58, 112, 28, '#34d399', '#020617', '#a7f3d0');
-}
-
-function paintWorkshopMaps(aCtx, bCtx, rCtx, w, h) {
-  const rng = makePrng(202);
-  // Šiltas medaus/ąžuolo parketo lentų fonas
-  const plankCount = 9;
-  const pw = w / plankCount;
-  const tones = ['#c8873a', '#b8762e', '#d19244', '#bf7c33'];
-  for (let i = 0; i < plankCount; i++) {
-    const x = i * pw;
-    aCtx.fillStyle = tones[i % tones.length];
-    aCtx.fillRect(x, 0, pw + 1, h);
-    bCtx.fillStyle = '#888888';
-    bCtx.fillRect(x, 0, pw + 1, h);
-    rCtx.fillStyle = i % 2 === 0 ? '#323232' : '#3d3d3d';
-    rCtx.fillRect(x, 0, pw + 1, h);
-
-    // Medienos rievės
-    aCtx.strokeStyle = 'rgba(105, 56, 12, 0.25)';
-    bCtx.strokeStyle = '#6e6e6e';
-    for (let g = 0; g < 18; g++) {
-      const gx = x + rng() * pw;
-      aCtx.lineWidth = 1 + rng() * 1.8;
-      aCtx.beginPath();
-      aCtx.moveTo(gx, 0);
-      aCtx.bezierCurveTo(gx + (rng() - 0.5) * 14, h * 0.33, gx + (rng() - 0.5) * 14, h * 0.66, gx, h);
-      aCtx.stroke();
-      bCtx.lineWidth = 1.2;
-      bCtx.beginPath();
-      bCtx.moveTo(gx, 0);
-      bCtx.lineTo(gx, h);
-      bCtx.stroke();
+function buildFallbackPhysicsMock(tableId, width, height) {
+  const laneRight = width - 24;
+  const laneLeft = laneRight - 56;
+  return {
+    width,
+    height,
+    hasPlunger: height >= 1500,
+    playCenterX: (24 + laneLeft) * 0.5,
+    plunger: {
+      x: laneLeft + 28,
+      laneLeft,
+      laneRight,
+      laneTop: 180
+    },
+    table: {
+      id: tableId,
+      theme: {}
     }
-
-    // Lentos sandūra
-    aCtx.fillStyle = 'rgba(69, 26, 3, 0.5)';
-    aCtx.fillRect(x, 0, 2, h);
-    bCtx.fillStyle = '#383838';
-    bCtx.fillRect(x, 0, 3, h);
-  }
-
-  // Žalia brėžinio plokštė centre po stiklu
-  aCtx.save();
-  aCtx.fillStyle = 'rgba(6, 78, 59, 0.88)';
-  aCtx.strokeStyle = '#fbbf24';
-  aCtx.lineWidth = 3;
-  rRect(aCtx, 130, 845, 484, 370, 20);
-  aCtx.fill();
-  aCtx.stroke();
-  aCtx.strokeStyle = 'rgba(167, 243, 208, 0.16)';
-  aCtx.lineWidth = 1;
-  for (let gx = 150; gx < 600; gx += 32) {
-    aCtx.beginPath();
-    aCtx.moveTo(gx, 860);
-    aCtx.lineTo(gx, 1200);
-    aCtx.stroke();
-  }
-  aCtx.restore();
-
-  // Švarūs emaliuoti įdėklai (jokių SEIFAS/SEIFO LIUKAS dubliavimų!)
-  drawBacklitInsert(aCtx, 'TESLA CHARGE', 372, 1495, 132, 30, '#38bdf8', '#020617', '#bae6fd');
-  drawBacklitInsert(aCtx, 'DIRBTUVĖS', 372, 1790, 128, 30, '#fbbf24', '#451a03', '#fef08a');
-}
-
-function paintVolcanoMaps(aCtx, bCtx, rCtx, w, h) {
-  const cx = (w - 56) * 0.5;
-  const rockBottom = Math.round(h * 0.37);
-  const lagBottom = Math.round(h * 0.76);
-
-  // Viršus: tamsios uolos ir lavos gyslos
-  const topG = aCtx.createLinearGradient(0, 0, 0, rockBottom);
-  topG.addColorStop(0, '#1f1210');
-  topG.addColorStop(1, '#3b1d14');
-  aCtx.fillStyle = topG;
-  aCtx.fillRect(0, 0, w, rockBottom);
-
-  // Vidurys: ryški turkio lagūna
-  const lagG = aCtx.createLinearGradient(0, rockBottom, 0, lagBottom);
-  lagG.addColorStop(0, '#0284c7');
-  lagG.addColorStop(0.5, '#06b6d4');
-  lagG.addColorStop(1, '#2dd4bf');
-  aCtx.fillStyle = lagG;
-  aCtx.fillRect(0, rockBottom, w, lagBottom - rockBottom);
-
-  // Apačia: šiltas auksinis smėlio paplūdimys
-  const sandG = aCtx.createLinearGradient(0, lagBottom, 0, h);
-  sandG.addColorStop(0, '#fde68a');
-  sandG.addColorStop(0.45, '#f59e0b');
-  sandG.addColorStop(1, '#b45309');
-  aCtx.fillStyle = sandG;
-  aCtx.fillRect(0, lagBottom, w, h - lagBottom);
-
-  // Lavos gyslos viršuje aplink Kraterį
-  aCtx.strokeStyle = '#f97316';
-  aCtx.lineWidth = 6;
-  aCtx.beginPath();
-  aCtx.moveTo(120, 175);
-  aCtx.quadraticCurveTo(cx - 120, 260, cx, 265);
-  aCtx.quadraticCurveTo(cx + 120, 275, w - 160, 185);
-  aCtx.stroke();
-
-  bCtx.fillStyle = '#909090';
-  bCtx.fillRect(0, 0, w, rockBottom);
-  bCtx.fillStyle = '#707070';
-  bCtx.fillRect(0, rockBottom, w, lagBottom - rockBottom);
-  bCtx.fillStyle = '#989898';
-  bCtx.fillRect(0, lagBottom, w, h - lagBottom);
-
-  rCtx.fillStyle = '#888888';
-  rCtx.fillRect(0, 0, w, rockBottom);
-  rCtx.fillStyle = '#202020'; // Lagūna labai blizgi
-  rCtx.fillRect(0, rockBottom, w, lagBottom - rockBottom);
-  rCtx.fillStyle = '#b0b0b0';
-  rCtx.fillRect(0, lagBottom, w, h - lagBottom);
-
-  // Švarūs įdėklai (jokių URVAS / CORAL CAVE dubliavimų!)
-  drawBacklitInsert(aCtx, 'TIKI LOBIS', cx, h * 0.78, 118, 28, '#10b981', '#022c22', '#a7f3d0');
-  drawBacklitInsert(aCtx, 'LAVA RUSH', cx, rockBottom + 36, 118, 28, '#f97316', '#ffffff', '#fde047');
-}
-
-function paintSecretRoomMaps(id, aCtx, bCtx, rCtx, w, h) {
-  bCtx.fillStyle = '#808080';
-  bCtx.fillRect(0, 0, w, h);
-  rCtx.fillStyle = id === 'coral_cave' ? '#242424' : '#555555';
-  rCtx.fillRect(0, 0, w, h);
-
-  if (id === 'zero_g_reactor') {
-    const g = aCtx.createRadialGradient(w * 0.5, h * 0.5, 20, w * 0.5, h * 0.5, 480);
-    g.addColorStop(0, '#0c4a6e');
-    g.addColorStop(1, '#040a1a');
-    aCtx.fillStyle = g;
-    aCtx.fillRect(0, 0, w, h);
-    aCtx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
-    aCtx.lineWidth = 2;
-    aCtx.beginPath();
-    aCtx.arc(w * 0.5, h * 0.5, 175, 0, Math.PI * 2);
-    aCtx.stroke();
-  } else if (id === 'asteroid_shooter') {
-    const g = aCtx.createRadialGradient(w * 0.5, 300, 30, w * 0.5, 450, 560);
-    g.addColorStop(0, '#1e3a8a');
-    g.addColorStop(0.55, '#1e1b4b');
-    g.addColorStop(1, '#050716');
-    aCtx.fillStyle = g;
-    aCtx.fillRect(0, 0, w, h);
-    aCtx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
-    aCtx.lineWidth = 1.5;
-    for (let y = 120; y <= 760; y += 90) {
-      aCtx.beginPath();
-      aCtx.moveTo(40, y);
-      aCtx.lineTo(w - 40, y);
-      aCtx.stroke();
-    }
-  } else if (id === 'gear_vault') {
-    paintWorkshopMaps(aCtx, bCtx, rCtx, w, h);
-  } else if (id === 'train_tunnel') {
-    const g = aCtx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#2c1810');
-    g.addColorStop(1, '#120b09');
-    aCtx.fillStyle = g;
-    aCtx.fillRect(0, 0, w, h);
-    aCtx.strokeStyle = 'rgba(245, 158, 11, 0.22)';
-    aCtx.lineWidth = 3;
-    for (let r = 180; r <= 440; r += 85) {
-      aCtx.beginPath();
-      aCtx.arc(w * 0.5, 290, r, Math.PI, 0);
-      aCtx.stroke();
-    }
-  } else if (id === 'coral_cave') {
-    const g = aCtx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#042f2e');
-    g.addColorStop(0.5, '#075985');
-    g.addColorStop(1, '#041424');
-    aCtx.fillStyle = g;
-    aCtx.fillRect(0, 0, w, h);
-  } else {
-    // lava_minecarts
-    const g = aCtx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#240b08');
-    g.addColorStop(0.72, '#1c0b08');
-    g.addColorStop(1, '#9a3412');
-    aCtx.fillStyle = g;
-    aCtx.fillRect(0, 0, w, h);
-  }
+  };
 }
 
 /**
- * Grąžina procedūriškai sugeneruotą stalo lentos PBR medžiagą (cached).
+ * Grąžina pusiau matinę stalo lentos medžiagą (roughness: 0.72, metalness: 0.0, clearcoat: 0.0, envMapIntensity: 0.12).
+ * Pirmiausia bando užkrauti `./assets/playfield_${tableId}.webp` arba `.png`, o neradus naudoja didelio kontrasto `art.js` foną.
  */
-export function createPlayfieldMaterial(tableId = 'station', width = 800, height = 2200) {
+export function createPlayfieldMaterial(tableId = 'station', width = 800, height = 2200, renderer = null, physics = null) {
   const key = `${tableId}_${width}_${height}`;
   if (_playfieldMatCache.has(key)) return _playfieldMatCache.get(key);
 
-  const texW = 512;
-  const texH = height >= 1500 ? 1408 : 672;
-  const albedo = createCanvas(texW, texH);
-  const bump = createCanvas(texW, texH);
-  const rough = createCanvas(texW, texH);
+  const maxAniso = renderer?.capabilities?.getMaxAnisotropy
+    ? Math.max(1, renderer.capabilities.getMaxAnisotropy())
+    : 8;
 
+  const texW = 768;
+  const texH = Math.min(2048, Math.max(512, Math.round(texW * (height / Math.max(200, width)))));
+  const albedo = createCanvas(texW, texH);
   const aCtx = albedo.getContext('2d');
-  const bCtx = bump.getContext('2d');
-  const rCtx = rough.getContext('2d');
   const sx = texW / width;
   const sy = texH / height;
 
   aCtx.save();
-  bCtx.save();
-  rCtx.save();
   aCtx.scale(sx, sy);
-  bCtx.scale(sx, sy);
-  rCtx.scale(sx, sy);
-
-  if (tableId === 'station') {
-    paintStationMaps(aCtx, bCtx, rCtx, width, height);
-  } else if (tableId === 'workshop') {
-    paintWorkshopMaps(aCtx, bCtx, rCtx, width, height);
-  } else if (tableId === 'volcano') {
-    paintVolcanoMaps(aCtx, bCtx, rCtx, width, height);
-  } else {
-    paintSecretRoomMaps(tableId, aCtx, bCtx, rCtx, width, height);
-  }
-
+  paintPlayfieldArt(aCtx, physics || buildFallbackPhysicsMock(tableId, width, height), { for3D: true });
   aCtx.restore();
-  bCtx.restore();
-  rCtx.restore();
 
-  const map = configureTexture(albedo, true);
-  const bumpMap = configureTexture(bump, false);
-  const roughnessMap = configureTexture(rough, false);
+  const map = configureTexture(albedo, true, maxAniso);
+  const mat = new THREE.MeshPhysicalMaterial({
+    map,
+    roughness: 0.72,
+    metalness: 0.0,
+    clearcoat: 0.0,
+    envMapIntensity: 0.12
+  });
 
-  let mat;
-  if (tableId === 'workshop' || tableId === 'gear_vault') {
-    mat = new THREE.MeshPhysicalMaterial({
-      map,
-      bumpMap,
-      bumpScale: 0.015,
-      roughnessMap,
-      roughness: 0.38,
-      metalness: 0.06,
-      clearcoat: 0.6,
-      clearcoatRoughness: 0.16,
-      envMapIntensity: 1.0
-    });
-  } else if (tableId === 'station' || tableId === 'asteroid_shooter' || tableId === 'zero_g_reactor') {
-    mat = new THREE.MeshStandardMaterial({
-      map,
-      bumpMap,
-      bumpScale: 0.012,
-      roughnessMap,
-      roughness: 0.42,
-      metalness: 0.55,
-      envMapIntensity: 1.15
-    });
-  } else {
-    mat = new THREE.MeshStandardMaterial({
-      map,
-      bumpMap,
-      bumpScale: 0.018,
-      roughnessMap,
-      roughness: 0.58,
-      metalness: 0.12,
-      envMapIntensity: 0.95
-    });
-  }
+  attachRasterPlayfieldLoader(mat, tableId, maxAniso);
 
   _playfieldMatCache.set(key, mat);
   return mat;
 }
 
 /**
- * Grąžina 3D korpuso sienelių medžiagą pagal stalo temą.
+ * Grąžina sodriai juodą matinio „Stern“ stiliaus korpuso (Cabinet) medžiagą (#0d1017, roughness: 0.65).
  */
 export function createCabinetMaterial(tableId = 'station') {
-  if (_cabinetMatCache.has(tableId)) return _cabinetMatCache.get(tableId);
-  let mat;
-  if (tableId === 'workshop' || tableId === 'gear_vault') {
-    mat = new THREE.MeshPhysicalMaterial({
-      color: 0x4a2511,
-      roughness: 0.36,
-      metalness: 0.08,
-      clearcoat: 0.55,
-      clearcoatRoughness: 0.2
-    });
-  } else if (tableId === 'volcano' || tableId === 'lava_minecarts' || tableId === 'coral_cave') {
-    mat = new THREE.MeshStandardMaterial({
-      color: 0x291a16,
-      roughness: 0.72,
-      metalness: 0.14
-    });
-  } else {
-    mat = new THREE.MeshStandardMaterial({
-      color: 0x162038,
-      roughness: 0.28,
-      metalness: 0.78,
-      envMapIntensity: 1.2
-    });
-  }
-  _cabinetMatCache.set(tableId, mat);
+  const key = `stern_cab_${tableId}`;
+  if (_cabinetMatCache.has(key)) return _cabinetMatCache.get(key);
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x0d1017,
+    roughness: 0.65,
+    metalness: 0.12,
+    envMapIntensity: 0.2
+  });
+  _cabinetMatCache.set(key, mat);
   return mat;
+}
+
+/**
+ * Sukuria sodraus emalio Pop-Bamperio viršaus tekstūrą su juodu kontūru ir žvaigždės emblema (be balto išdegimo).
+ */
+export function createBumperCapTexture(colorHexStr = '#ef4444', label = '150') {
+  const key = `${colorHexStr}_${label}`;
+  if (_bumperTexCache.has(key)) return _bumperTexCache.get(key);
+
+  const size = 256;
+  const c = createCanvas(size, size);
+  const ctx = c.getContext('2d');
+  const cx = size * 0.5;
+  const cy = size * 0.5;
+
+  // Sodrus emalio fonas
+  const bg = ctx.createRadialGradient(cx, cy - 18, 12, cx, cy, size * 0.5);
+  bg.addColorStop(0, colorHexStr);
+  bg.addColorStop(0.78, colorHexStr);
+  bg.addColorStop(1, '#090b10');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, size, size);
+
+  // Tamsus išorinis rėmas
+  ctx.strokeStyle = '#05070b';
+  ctx.lineWidth = 22;
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.44, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Kontrastingas juodas žvaigždės raštas
+  ctx.fillStyle = '#05070b';
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? size * 0.34 : size * 0.17;
+    const a = (i * Math.PI) / 5 - Math.PI * 0.5;
+    const px = cx + Math.cos(a) * r;
+    const py = cy + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  // Vidinis auksinis/kontrastinis žiedas + taškų skaičius
+  ctx.fillStyle = colorHexStr;
+  ctx.strokeStyle = '#fde047';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.145, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = '900 34px Outfit, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = '#05070b';
+  ctx.strokeText(String(label || '150'), cx, cy + 2);
+  ctx.fillStyle = '#fde047';
+  ctx.fillText(String(label || '150'), cx, cy + 2);
+
+  const tex = configureTexture(c, true, 8);
+  _bumperTexCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Sukuria apatinio Stern skydo (Apron) kairiosios arba dešiniosios instrukcijų / stalo kortelės tekstūrą.
+ */
+export function createApronCardTexture(side = 'left', tableName = 'PINBALL', badge = '3 AUKŠTAI', primaryHex = '#38bdf8', secondaryHex = '#fbbf24') {
+  const key = `${side}_${tableName}_${primaryHex}_${secondaryHex}`;
+  if (_apronTexCache.has(key)) return _apronTexCache.get(key);
+
+  const w = 512;
+  const h = 256;
+  const c = createCanvas(w, h);
+  const ctx = c.getContext('2d');
+  const borderCol = side === 'left' ? primaryHex : secondaryHex;
+
+  ctx.fillStyle = '#070a12';
+  ctx.fillRect(0, 0, w, h);
+
+  // Išorinis tamsus ir vidinis ryškus rėmelis
+  ctx.strokeStyle = borderCol;
+  ctx.lineWidth = 8;
+  rRect(ctx, 14, 14, w - 28, h - 28, 18);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.lineWidth = 2;
+  rRect(ctx, 26, 26, w - 52, h - 52, 12);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  if (side === 'left') {
+    ctx.fillStyle = primaryHex;
+    ctx.font = '800 26px Fredoka, Outfit, sans-serif';
+    ctx.fillText('BOSAS.EU • VALDYMAS', w * 0.5, 62);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '700 21px Outfit, sans-serif';
+    ctx.fillText('◀ / A  KAIRĖ  •  ▶ / D  DEŠINĖ', w * 0.5, 118);
+    ctx.fillText('SPACE / ↓  SPYRUOKLĖ', w * 0.5, 158);
+
+    ctx.fillStyle = '#fde047';
+    ctx.font = '800 18px Outfit, sans-serif';
+    ctx.fillText('↑ / SHIFT • STUMTELĖTI STALĄ', w * 0.5, 204);
+  } else {
+    ctx.fillStyle = secondaryHex;
+    ctx.font = '800 22px Outfit, sans-serif';
+    ctx.fillText(String(badge || 'ARCADE PINBALL').slice(0, 32), w * 0.5, 64);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '800 32px Fredoka, Outfit, sans-serif';
+    ctx.fillText(String(tableName || 'PINBOLAS').toUpperCase().slice(0, 24), w * 0.5, 128);
+
+    ctx.fillStyle = primaryHex;
+    ctx.font = '800 19px Outfit, sans-serif';
+    ctx.fillText('WIZARD MODE • QUIZ POWERS', w * 0.5, 194);
+  }
+
+  const tex = configureTexture(c, true, 8);
+  _apronTexCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Sukuria viršutinės korpuso sienelės (Backboard) apšviestą teminį mini-paveikslą.
+ */
+export function createBackboardTexture(tableId = 'station', tableName = 'KOSMINĖ STOTIS', primaryHex = '#38bdf8', secondaryHex = '#fbbf24') {
+  const key = `${tableId}_${tableName}_${primaryHex}`;
+  if (_backboardTexCache.has(key)) return _backboardTexCache.get(key);
+
+  const w = 1024;
+  const h = 256;
+  const c = createCanvas(w, h);
+  const ctx = c.getContext('2d');
+
+  // Sodrus teminis fonas
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  if (tableId === 'workshop' || tableId === 'gear_vault' || tableId === 'train_tunnel') {
+    bg.addColorStop(0, '#2a160a');
+    bg.addColorStop(0.55, '#4a2e19');
+    bg.addColorStop(1, '#140b05');
+  } else if (tableId === 'volcano' || tableId === 'lava_minecarts' || tableId === 'coral_cave') {
+    bg.addColorStop(0, '#1f0b07');
+    bg.addColorStop(0.55, '#5c1d0c');
+    bg.addColorStop(1, '#0c0504');
+  } else {
+    bg.addColorStop(0, '#071128');
+    bg.addColorStop(0.55, '#11224d');
+    bg.addColorStop(1, '#040710');
+  }
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Teminiai siluetai kairėje ir dešinėje
+  ctx.save();
+  if (tableId === 'workshop' || tableId === 'gear_vault' || tableId === 'train_tunnel') {
+    for (const [gx, gy, gr] of [[135, 138, 62], [228, 172, 42], [888, 138, 62], [795, 172, 42]]) {
+      ctx.fillStyle = '#92400e';
+      ctx.strokeStyle = '#05070b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      for (let i = 0; i < 24; i++) {
+        const r = i % 2 === 0 ? gr : gr * 0.8;
+        const a = (i / 24) * Math.PI * 2;
+        const px = gx + Math.cos(a) * r;
+        const py = gy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#070a12';
+      ctx.beginPath();
+      ctx.arc(gx, gy, gr * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (tableId === 'volcano' || tableId === 'lava_minecarts' || tableId === 'coral_cave') {
+    // Ugnikalnio kalnų siluetas + lavos švytėjimas
+    const glow = ctx.createRadialGradient(w * 0.5, 195, 10, w * 0.5, 195, 280);
+    glow.addColorStop(0, 'rgba(249, 115, 22, 0.72)');
+    glow.addColorStop(1, 'rgba(249, 115, 22, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = '#140906';
+    ctx.strokeStyle = '#ea580c';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(40, h);
+    ctx.lineTo(185, 88);
+    ctx.lineTo(295, 175);
+    ctx.lineTo(w - 295, 175);
+    ctx.lineTo(w - 185, 88);
+    ctx.lineTo(w - 40, h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    // Kosminės planetos ir žvaigždės
+    for (const [px, py, pr, col] of [[148, 132, 56, '#0284c7'], [876, 134, 48, '#7c3aed']]) {
+      const pg = ctx.createRadialGradient(px - 16, py - 16, 6, px, py, pr);
+      pg.addColorStop(0, '#38bdf8');
+      pg.addColorStop(0.65, col);
+      pg.addColorStop(1, '#040814');
+      ctx.fillStyle = pg;
+      ctx.strokeStyle = '#05070b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // Tamsus Stern stiliaus rėmas
+  ctx.strokeStyle = '#05070b';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(7, 7, w - 14, h - 14);
+  ctx.strokeStyle = primaryHex;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(18, 18, w - 36, h - 36);
+
+  // Centrinė vardinė plokštelė
+  ctx.fillStyle = 'rgba(5, 7, 12, 0.84)';
+  rRect(ctx, 250, 54, 524, 148, 18);
+  ctx.fill();
+  ctx.strokeStyle = secondaryHex;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 44px Fredoka, Outfit, sans-serif';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = '#020408';
+  const title = String(tableName || 'BOSAS PINBALL').toUpperCase().slice(0, 24);
+  ctx.strokeText(title, w * 0.5, 114);
+  ctx.fillStyle = '#fde047';
+  ctx.fillText(title, w * 0.5, 114);
+
+  ctx.font = '800 20px Outfit, sans-serif';
+  ctx.fillStyle = primaryHex;
+  ctx.fillText('BOSAS.EU • STERN ARCADE EDITION', w * 0.5, 166);
+
+  const tex = configureTexture(c, true, 8);
+  _backboardTexCache.set(key, tex);
+  return tex;
 }

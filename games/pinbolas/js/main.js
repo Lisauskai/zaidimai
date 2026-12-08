@@ -7,8 +7,8 @@ import {
 import { PROFILES } from '../../../shared/edu-bank.js?v=20261207g';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261207g';
 import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207q';
-import { PinballCamera, getFloorForY, getTableFloors } from './camera.js?v=20261207q';
-import { PinballRenderer } from './renderer.js?v=20261207q';
+import { PinballCamera, getFloorForY, getTableFloors } from './camera.js?v=20261208a';
+import { PinballRenderer } from './renderer.js?v=20261208a';
 import {
   TABLES,
   getTableById,
@@ -226,7 +226,7 @@ async function init3DRenderer() {
     const gl = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
     if (!gl) throw new Error('WebGL not supported');
 
-    const { PinballRenderer3D } = await import('./renderer3d.js?v=20261207q');
+    const { PinballRenderer3D } = await import('./renderer3d.js?v=20261208a');
     renderer3d = new PinballRenderer3D(canvas3d);
     renderer = renderer3d;
     canvas3d.classList.remove('hidden');

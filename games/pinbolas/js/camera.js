@@ -217,3 +217,73 @@ export class PinballCamera {
     ctx.restore();
   }
 }
+
+/**
+ * Apskaičiuoja 3D perspektyvinės kameros atstumą ir griežtas Z ribas, kad
+ * viršutinis korpuso skydas (Backboard) remtųsi į ekrano viršų ir niekada
+ * nesimatytų tuščios erdvės virš stalo.
+ */
+export function computeCamera3DBounds(opts = {}) {
+  const tableWidth = Math.max(200, Number(opts.tableWidth) || TABLE_WIDTH);
+  const tableHeight = Math.max(200, Number(opts.tableHeight) || TABLE_HEIGHT);
+  const viewW = Math.max(120, Number(opts.viewW) || 600);
+  const viewH = Math.max(160, Number(opts.viewH) || 820);
+  const fovDeg = Number(opts.fovDeg) || 40;
+  const tiltDeg = Number(opts.tiltDeg) || 44;
+  const backboardTopY = Number.isFinite(opts.backboardTopY) ? opts.backboardTopY : 1.85;
+  const lookY = Number.isFinite(opts.lookY) ? opts.lookY : 0.12;
+  const lookOffsetZ = Number.isFinite(opts.lookOffsetZ) ? opts.lookOffsetZ : 0.55;
+  const scale = Number(opts.scale) || 0.01;
+
+  const aspect = Math.max(0.42, viewW / Math.max(1, viewH));
+  const halfFov = ((fovDeg * Math.PI) / 180) * 0.5;
+  const tanHalfFov = Math.tan(halfFov);
+  const halfTableW = tableWidth * scale * 0.5 + 0.34;
+  const halfTableH = tableHeight * scale * 0.5;
+  const minWidthDist = halfTableW / (aspect * tanHalfFov);
+
+  let dist;
+  if (tableHeight <= 1150) {
+    const fitHeightDist = (tableHeight * scale * 0.55) / tanHalfFov;
+    dist = clamp(Math.max(minWidthDist, fitHeightDist), 10.0, 21.5);
+  } else {
+    dist = clamp(minWidthDist, 9.8, 20.5);
+  }
+
+  const tiltRad = (tiltDeg * Math.PI) / 180;
+  const camY = dist * Math.cos(tiltRad);
+  const camZOffset = dist * Math.sin(tiltRad);
+  const pitch = Math.atan2(camY - lookY, camZOffset + lookOffsetZ);
+  const topAngle = Math.max(0.08, pitch - halfFov);
+  const botAngle = Math.min(Math.PI * 0.495, pitch + halfFov);
+
+  const topReach = Math.max(0, (camY - backboardTopY) / Math.tan(topAngle) - camZOffset);
+  const botReach = Math.max(0, camZOffset - (camY - 0.22) / Math.tan(botAngle));
+
+  const zBackboard = -halfTableH - 0.12;
+  const zApron = halfTableH + 0.32;
+  const minZ = zBackboard + topReach + 0.08;
+  const maxZ = zApron - botReach;
+
+  const clampZ = (rawZ) => {
+    const val = Number.isFinite(rawZ) ? rawZ : minZ;
+    if (minZ <= maxZ) return clamp(val, minZ, maxZ);
+    return minZ;
+  };
+
+  return {
+    dist,
+    minZ,
+    maxZ,
+    camY,
+    camZOffset,
+    pitch,
+    topAngle,
+    botAngle,
+    topReach,
+    botReach,
+    zBackboard,
+    zApron,
+    clampZ
+  };
+}

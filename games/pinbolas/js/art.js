@@ -1,24 +1,21 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – STALO LENTOS MENAS (OFFSCREEN CACHE) ====================
 // Nulinės DOM priklausomybės: tinka tiek OffscreenCanvas, tiek <canvas>, tiek Node.js auditui.
 
-import { FLOORS, getTableFloors } from './camera.js?v=20261207q';
+import { FLOORS, getTableFloors } from './camera.js?v=20261208a';
 
-const TABLE_SKIN_FILES = {
-  station: '../assets/table_station.svg?v=20261207m',
-  workshop: '../assets/table_workshop.svg?v=20261207m',
-  volcano: '../assets/table_volcano.svg?v=20261207m'
-};
-
+const MAIN_RASTER_TABLES = new Set(['station', 'workshop', 'volcano']);
 const _skinImages = new Map();
 const _skinVersions = new Map();
+const _skinMissing = new Set();
 
 export function getTableSkinVersion(tableId) {
   return _skinVersions.get(tableId) || 0;
 }
 
 export function preloadTableSkin(tableId) {
-  const relPath = TABLE_SKIN_FILES[tableId];
-  if (!relPath || typeof Image === 'undefined') return null;
+  if (!MAIN_RASTER_TABLES.has(tableId) || _skinMissing.has(tableId) || typeof Image === 'undefined') {
+    return null;
+  }
   const existing = _skinImages.get(tableId);
   if (existing) return existing;
 
@@ -27,10 +24,26 @@ export function preloadTableSkin(tableId) {
   img.onload = () => {
     _skinVersions.set(tableId, (_skinVersions.get(tableId) || 0) + 1);
   };
+  img.onerror = () => {
+    if (!img._triedPng) {
+      img._triedPng = true;
+      const pngRel = `../assets/playfield_${tableId}.png`;
+      try {
+        img.src = new URL(pngRel, import.meta.url).href;
+      } catch (e) {
+        img.src = pngRel;
+      }
+    } else {
+      _skinMissing.add(tableId);
+      _skinImages.delete(tableId);
+    }
+  };
+
+  const webpRel = `../assets/playfield_${tableId}.webp`;
   try {
-    img.src = new URL(relPath, import.meta.url).href;
+    img.src = new URL(webpRel, import.meta.url).href;
   } catch (e) {
-    img.src = relPath;
+    img.src = webpRel;
   }
   return img;
 }
@@ -130,6 +143,103 @@ function drawStarburst(ctx, cx, cy, outerR, innerR, spikes, fillStyle, strokeSty
   ctx.restore();
 }
 
+const JEWEL_PALETTES = {
+  ruby: { inner: '#ef4444', mid: '#dc2626', outer: '#7f1d1d', spec: 'rgba(254, 202, 202, 0.55)' },
+  emerald: { inner: '#10b981', mid: '#059669', outer: '#064e3b', spec: 'rgba(167, 243, 208, 0.55)' },
+  blue: { inner: '#0ea5e9', mid: '#0284c7', outer: '#1e3a8a', spec: 'rgba(186, 230, 253, 0.55)' },
+  amber: { inner: '#f59e0b', mid: '#d97706', outer: '#78350f', spec: 'rgba(253, 230, 138, 0.55)' }
+};
+
+/**
+ * Piešia brangakmenio stiliaus šviesos įdėklą (Stern Jewel Backlit Insert) su 2.5–3 px juodu rėmeliu.
+ */
+export function drawJewelInsert(ctx, shape, x, y, opts = {}) {
+  const palette = JEWEL_PALETTES[opts.tone] || {
+    inner: opts.inner || '#0ea5e9',
+    mid: opts.mid || '#0284c7',
+    outer: opts.outer || '#1e3a8a',
+    spec: 'rgba(226, 232, 240, 0.45)'
+  };
+  const r = opts.radius || 22;
+  const w = opts.width || r * 2.8;
+  const h = opts.height || r * 1.15;
+  const ang = opts.angle || 0;
+  const borderWidth = opts.borderWidth || 3;
+
+  ctx.save();
+  ctx.translate(x, y);
+  if (ang) ctx.rotate(ang);
+
+  const tracePath = () => {
+    if (shape === 'arrow') {
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 1.18);
+      ctx.lineTo(r * 0.78, -r * 0.08);
+      ctx.lineTo(r * 0.36, -r * 0.08);
+      ctx.lineTo(r * 0.36, r * 0.95);
+      ctx.lineTo(-r * 0.36, r * 0.95);
+      ctx.lineTo(-r * 0.36, -r * 0.08);
+      ctx.lineTo(-r * 0.78, -r * 0.08);
+      ctx.closePath();
+    } else if (shape === 'star') {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const sr = i % 2 === 0 ? r : r * 0.46;
+        const a = (i * Math.PI) / 5 - Math.PI * 0.5;
+        const px = Math.cos(a) * sr;
+        const py = Math.sin(a) * sr;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    } else if (shape === 'pill') {
+      rRect(ctx, -w * 0.5, -h * 0.5, w, h, h * 0.45);
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+    }
+  };
+
+  const gradR = shape === 'pill' ? Math.max(w, h) * 0.6 : r * 1.1;
+  const g = ctx.createRadialGradient(0, -r * 0.15, 2, 0, 0, gradR);
+  g.addColorStop(0, palette.inner);
+  g.addColorStop(0.62, palette.mid);
+  g.addColorStop(1, palette.outer);
+
+  // Juodas įdėklo rėmelis (2.5-3 px)
+  tracePath();
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = borderWidth;
+  ctx.strokeStyle = '#05070b';
+  ctx.stroke();
+
+  // Subtilus briaunos blyksnis (be balto išdegimo)
+  ctx.save();
+  tracePath();
+  ctx.clip();
+  ctx.fillStyle = palette.spec;
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.18, -r * 0.36, r * 0.36, r * 0.14, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  if (opts.label) {
+    if (ang) ctx.rotate(-ang);
+    ctx.font = opts.font || '800 11px Outfit, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#05070b';
+    ctx.strokeText(opts.label, 0, 0.5);
+    ctx.fillStyle = opts.labelColor || '#f8fafc';
+    ctx.fillText(opts.label, 0, 0.5);
+  }
+  ctx.restore();
+}
+
 function drawUnderGlassGear(ctx, gx, gy, radius, teeth, colorCore, colorRim) {
   ctx.save();
   ctx.translate(gx, gy);
@@ -138,7 +248,7 @@ function drawUnderGlassGear(ctx, gx, gy, radius, teeth, colorCore, colorRim) {
   const innerR = radius - 3;
 
   // Šešėlis po stiklu
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
   ctx.beginPath();
   ctx.arc(4, 6, outerR, 0, Math.PI * 2);
   ctx.fill();
@@ -147,8 +257,8 @@ function drawUnderGlassGear(ctx, gx, gy, radius, teeth, colorCore, colorRim) {
   grad.addColorStop(0, colorCore);
   grad.addColorStop(1, colorRim);
   ctx.fillStyle = grad;
-  ctx.strokeStyle = 'rgba(254, 240, 138, 0.35)';
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = '#05070b';
+  ctx.lineWidth = 3;
 
   ctx.beginPath();
   for (let i = 0; i < teeth; i++) {
@@ -166,39 +276,52 @@ function drawUnderGlassGear(ctx, gx, gy, radius, teeth, colorCore, colorRim) {
   ctx.stroke();
 
   // Stipinai ir vidinis žiedas
-  ctx.fillStyle = 'rgba(18, 9, 4, 0.65)';
+  ctx.fillStyle = 'rgba(10, 6, 3, 0.78)';
+  ctx.strokeStyle = '#05070b';
+  ctx.lineWidth = 2;
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2;
     ctx.beginPath();
     ctx.arc(Math.cos(a) * radius * 0.52, Math.sin(a) * radius * 0.52, radius * 0.19, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
   }
 
-  ctx.fillStyle = '#1c1008';
+  ctx.fillStyle = '#120a05';
   ctx.beginPath();
   ctx.arc(0, 0, radius * 0.24, 0, Math.PI * 2);
   ctx.fill();
-  drawScrew(ctx, 0, 0, 4.5, '#fbbf24');
+  ctx.stroke();
+  drawScrew(ctx, 0, 0, 4.5, '#d97706');
   ctx.restore();
 }
 
-// ==================== 1 STALAS: ANTIGRAVITACIJOS STOTIS ====================
-function paintStationArtwork(ctx, w, h) {
+// ==================== 1 STALAS: KOSMINĖ STOTIS (STERN DIDELIO KONTRASTO PALETĖ) ====================
+function paintStationArtwork(ctx, w, h, physics = null) {
   const rand = makePrng(10101);
-  const cx = h >= 1500 ? 372 : w * 0.5;
+  const cx = physics?.playCenterX ?? (h >= 1500 ? (w - 56) * 0.5 : w * 0.5);
+  const laneLeft = physics?.plunger?.laneLeft ?? w - 80;
 
-  // 1. Daugiaspalvės kosminės ūkanos
+  // 0. Sodrus tamsus kosminis fonas
+  const spaceBg = ctx.createLinearGradient(0, 0, 0, h);
+  spaceBg.addColorStop(0, '#060b18');
+  spaceBg.addColorStop(0.5, '#0b1633');
+  spaceBg.addColorStop(1, '#050812');
+  ctx.fillStyle = spaceBg;
+  ctx.fillRect(24, 0, laneLeft - 24, h);
+
+  // 1. Daugiaspalvės sodrios kosminės ūkanos
   const nebulae = [
-    [cx - 80, h * 0.16, 260, 'rgba(56, 189, 248, 0.20)'],
-    [cx + 120, h * 0.22, 220, 'rgba(167, 139, 250, 0.16)'],
-    [cx, h * 0.47, 300, 'rgba(52, 211, 153, 0.15)'],
-    [cx - 110, h * 0.62, 210, 'rgba(244, 114, 182, 0.13)'],
-    [cx + 40, h * 0.82, 250, 'rgba(56, 189, 248, 0.18)']
+    [cx - 90, h * 0.18, 250, 'rgba(14, 165, 233, 0.24)'],
+    [cx + 120, h * 0.26, 220, 'rgba(124, 58, 237, 0.22)'],
+    [cx, h * 0.48, 290, 'rgba(16, 185, 129, 0.18)'],
+    [cx - 110, h * 0.65, 210, 'rgba(225, 29, 72, 0.18)'],
+    [cx + 40, h * 0.82, 240, 'rgba(14, 165, 233, 0.22)']
   ];
   for (const [nx, ny, nr, col] of nebulae) {
     const g = ctx.createRadialGradient(nx, ny, 8, nx, ny, nr);
     g.addColorStop(0, col);
-    g.addColorStop(0.55, col.replace(/[\d.]+\)$/, '0.06)'));
+    g.addColorStop(0.55, col.replace(/[\d.]+\)$/, '0.07)'));
     g.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = g;
     ctx.beginPath();
@@ -206,196 +329,150 @@ function paintStationArtwork(ctx, w, h) {
     ctx.fill();
   }
 
-  // 2. Žvaigždžių laukas (180 sėklinių žvaigždžių + kelios 4-spindulės žvaigždės)
-  for (let i = 0; i < 180; i++) {
-    const sx = 28 + rand() * (w - 56);
+  // 2. Žvaigždžių laukas
+  for (let i = 0; i < 160; i++) {
+    const sx = 30 + rand() * (laneLeft - 48);
     const sy = 24 + rand() * (h - 60);
-    const sr = 0.6 + rand() * 1.7;
-    const alpha = 0.25 + rand() * 0.68;
-    ctx.fillStyle = i % 9 === 0 ? `rgba(125, 211, 252, ${alpha})` : `rgba(248, 250, 252, ${alpha})`;
+    const sr = 0.7 + rand() * 1.5;
+    const alpha = 0.28 + rand() * 0.62;
+    ctx.fillStyle = i % 9 === 0 ? `rgba(56, 189, 248, ${alpha})` : `rgba(226, 232, 240, ${alpha})`;
     ctx.beginPath();
     ctx.arc(sx, sy, sr, 0, Math.PI * 2);
     ctx.fill();
-    if (i % 22 === 0) {
-      ctx.strokeStyle = `rgba(186, 230, 253, ${alpha * 0.7})`;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(sx - 6, sy);
-      ctx.lineTo(sx + 6, sy);
-      ctx.moveTo(sx, sy - 6);
-      ctx.lineTo(sx, sy + 6);
-      ctx.stroke();
-    }
   }
 
-  // 3. Šlifuoto safyro-metalo korpuso plokštės ir mikro-tekstūra
+  // 3. Tamsios šarvuotos kosminės plokštės su aiškiais juodais kontūrais
   ctx.save();
-  for (let y = 70; y < h - 80; y += 260) {
-    const plateH = 228;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
-    rRect(ctx, 34, y, w - 98, plateH, 16);
+  for (let y = 70; y < h - 90; y += 260) {
+    const plateH = 224;
+    ctx.fillStyle = 'rgba(6, 10, 22, 0.56)';
+    rRect(ctx, 34, y, laneLeft - 48, plateH, 16);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#02050c';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.26)';
+    ctx.lineWidth = 1.2;
     ctx.stroke();
     drawScrew(ctx, 48, y + 14, 3);
-    drawScrew(ctx, w - 78, y + 14, 3);
+    drawScrew(ctx, laneLeft - 28, y + 14, 3);
     drawScrew(ctx, 48, y + plateH - 14, 3);
-    drawScrew(ctx, w - 78, y + plateH - 14, 3);
-  }
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.022)';
-  ctx.lineWidth = 1;
-  for (let y = 24; y < h; y += 14) {
-    ctx.beginPath();
-    ctx.moveTo(28, y);
-    ctx.lineTo(w - 60, y);
-    ctx.stroke();
+    drawScrew(ctx, laneLeft - 28, y + plateH - 14, 3);
   }
   ctx.restore();
 
   if (h >= 1500) {
-    // 4. 3 AUKŠTAS: Planeta su žiedais ir orbitiniais lankais
-    const px = 372;
-    const py = 355;
+    // 4. Planeta su žiedais ir tamsiu kontūru
+    const px = cx;
+    const py = Math.round(h * 0.2);
     ctx.save();
-    // Planeta
-    const pGrad = ctx.createRadialGradient(px - 36, py - 38, 12, px, py, 108);
-    pGrad.addColorStop(0, '#7dd3fc');
-    pGrad.addColorStop(0.45, '#1d4ed8');
-    pGrad.addColorStop(0.85, '#0f172a');
-    pGrad.addColorStop(1, '#020617');
-    ctx.globalAlpha = 0.52;
+    const pGrad = ctx.createRadialGradient(px - 32, py - 34, 12, px, py, 104);
+    pGrad.addColorStop(0, '#0ea5e9');
+    pGrad.addColorStop(0.5, '#1e3a8a');
+    pGrad.addColorStop(1, '#040814');
     ctx.fillStyle = pGrad;
-    ctx.beginPath();
-    ctx.arc(px, py, 96, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Žiedai aplink planetą
-    ctx.globalAlpha = 0.75;
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
-    ctx.lineWidth = 9;
-    ctx.beginPath();
-    ctx.ellipse(px, py + 6, 178, 42, -0.22, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.48)';
+    ctx.strokeStyle = '#02050c';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.ellipse(px, py + 6, 196, 50, -0.22, 0, Math.PI * 2);
+    ctx.arc(px, py, 92, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#02050c';
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.ellipse(px, py + 6, 174, 40, -0.22, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
+    ctx.lineWidth = 7;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(14, 165, 233, 0.7)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(px, py + 6, 192, 48, -0.22, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
 
-    // A-N-T-I skydelis viršuje
-    drawCallout(ctx, 'MULTIPLIER', 372, 82, { color: '#7dd3fc', font: '800 12px Fredoka, Outfit, sans-serif' });
-
-    // 5. 2 AUKŠTAS: Futuristinis Reaktoriaus / Erdvėlaivio medalionas centre
-    const my = 1030;
+    // 5. Centrinis Reaktoriaus medalionas
+    const my = Math.round(h * 0.48);
     ctx.save();
-    const medG = ctx.createRadialGradient(cx, my, 18, cx, my, 165);
-    medG.addColorStop(0, 'rgba(34, 211, 238, 0.25)');
-    medG.addColorStop(0.6, 'rgba(15, 23, 42, 0.72)');
-    medG.addColorStop(1, 'rgba(56, 189, 248, 0.04)');
+    const medG = ctx.createRadialGradient(cx, my, 16, cx, my, 154);
+    medG.addColorStop(0, 'rgba(14, 165, 233, 0.3)');
+    medG.addColorStop(0.65, 'rgba(6, 11, 24, 0.85)');
+    medG.addColorStop(1, 'rgba(5, 8, 18, 0.15)');
     ctx.fillStyle = medG;
-    ctx.beginPath();
-    ctx.arc(cx, my, 155, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.strokeStyle = '#02050c';
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(cx, my, 148, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(52, 211, 153, 0.34)';
+    ctx.strokeStyle = 'rgba(14, 165, 233, 0.55)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(16, 185, 129, 0.5)';
     ctx.lineWidth = 2.5;
     ctx.setLineDash([14, 8]);
     ctx.beginPath();
-    ctx.arc(cx, my, 122, 0, Math.PI * 2);
+    ctx.arc(cx, my, 120, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
-
-    // Šarvuoto erdvėlaivio sparnai / energijos gyslos
-    ctx.strokeStyle = 'rgba(125, 211, 252, 0.28)';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(cx, 760);
-    ctx.lineTo(cx, 1340);
-    ctx.moveTo(cx - 145, my - 110);
-    ctx.lineTo(cx, my);
-    ctx.lineTo(cx + 145, my - 110);
-    ctx.moveTo(cx - 135, my + 110);
-    ctx.lineTo(cx, my);
-    ctx.lineTo(cx + 135, my + 110);
-    ctx.stroke();
-
-    // Kniedės aplink medalioną
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      drawScrew(ctx, cx + Math.cos(a) * 140, my + Math.sin(a) * 140, 2.8);
-    }
     ctx.restore();
 
-    // 6. 1 AUKŠTAS: JACKPOT žvaigždė, kreipiamosios juostos ir žymėjimai
-    drawStarburst(ctx, 372, 1720, 68, 36, 12, 'rgba(251, 191, 36, 0.16)', 'rgba(253, 224, 71, 0.38)');
-    // Ryškios nukreipiamosios juostos link inlanes
-    ctx.save();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
-    ctx.lineWidth = 10;
-    ctx.beginPath();
-    ctx.moveTo(50, 1730);
-    ctx.lineTo(50, 1875);
-    ctx.moveTo(692, 1730);
-    ctx.lineTo(692, 1875);
-    ctx.stroke();
+    // 6. Brangakmenio stiliaus šviesos įdėklai su juodais kontūrais
+    drawJewelInsert(ctx, 'arrow', cx - 185, Math.round(h * 0.56), { tone: 'blue', radius: 21, angle: -0.22 });
+    drawJewelInsert(ctx, 'arrow', cx + 185, Math.round(h * 0.56), { tone: 'emerald', radius: 21, angle: 0.22 });
+    drawJewelInsert(ctx, 'pill', cx - 190, Math.round(h * 0.46), { tone: 'blue', width: 112, height: 28, label: 'HYPER LOCK' });
+    drawJewelInsert(ctx, 'pill', cx + 190, Math.round(h * 0.62), { tone: 'emerald', width: 112, height: 28, label: 'WARP RAMP' });
+    drawJewelInsert(ctx, 'star', cx, Math.round(h * 0.72), { tone: 'ruby', radius: 42, label: 'JACKPOT' });
+    drawJewelInsert(ctx, 'circle', cx, Math.round(h * 0.83), { tone: 'amber', radius: 26, label: '×2' });
 
-    // Kickback įspėjamieji dryžiai
-    ctx.fillStyle = 'rgba(251, 191, 36, 0.2)';
-    for (let i = 0; i < 5; i++) {
-      ctx.fillRect(30, 1860 + i * 11, 38, 5);
-    }
-    ctx.restore();
-
-    // Aiškūs lentos užrašai
-    drawCallout(ctx, 'PLASMA CORE', 372, 245, { color: '#fda4af', font: '800 12px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, '0G PORTAL', 126, 495, { color: '#86efac', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'QUIZ POD', 628, 610, { color: '#fde68a', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'BALL LOCK', 96, 995, { color: '#7dd3fc', font: '800 11px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'GRAVITY VORTEX', 372, 1235, { color: '#7dd3fc', font: '800 13px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'HYPER RAMP', 138, 1280, { color: '#7dd3fc', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'ORBIT RAMP', 575, 1475, { color: '#6ee7b7', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'JACKPOT', 372, 1692, { color: '#fde047', font: '800 15px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'MULTIPLIER', 372, 1940, { color: '#38bdf8', font: '800 12px Fredoka, Outfit, sans-serif' });
+    drawCallout(ctx, 'MULTIPLIER', cx, 78, { color: '#7dd3fc', font: '800 12px Fredoka, Outfit, sans-serif' });
+    drawCallout(ctx, 'PLASMA CORE', cx, Math.round(h * 0.14), { color: '#fda4af', font: '800 12px Fredoka, Outfit, sans-serif' });
+    drawCallout(ctx, '0G PORTAL', 124, Math.round(h * 0.29), { color: '#6ee7b7', font: '800 11px Outfit, sans-serif' });
+    drawCallout(ctx, 'BALL LOCK', 98, Math.round(h * 0.5), { color: '#7dd3fc', font: '800 11px Fredoka, Outfit, sans-serif' });
+    drawCallout(ctx, 'GRAVITY VORTEX', cx, Math.round(h * 0.59), { color: '#7dd3fc', font: '800 12px Fredoka, Outfit, sans-serif' });
   } else {
-    // 0G Slaptas kambarys: Reaktoriaus žvaigždė centre
-    drawStarburst(ctx, w * 0.5, h * 0.5, 130, 72, 12, 'rgba(56, 189, 248, 0.14)', 'rgba(251, 191, 36, 0.3)');
+    drawJewelInsert(ctx, 'star', w * 0.5, h * 0.5, { tone: 'blue', radius: 74 });
     drawCallout(ctx, 'ZERO-G REACTOR', w * 0.5, h * 0.5, { color: '#7dd3fc', font: '800 18px Fredoka, Outfit, sans-serif' });
   }
 }
 
-// ==================== 2 STALAS: BUBIŲ IŠRADĖJO DIRBTUVĖS (ŠVIESUS MEDAUS/ĄŽUOLO PARKETAS) ====================
-function paintWorkshopArtwork(ctx, w, h) {
+// ==================== 2 STALAS: BUBIŲ IŠRADĖJO DIRBTUVĖS (SODRUS TAMSUS RIEŠUTMEDIS #4a2e19) ====================
+function paintWorkshopArtwork(ctx, w, h, physics = null) {
   const rand = makePrng(20202);
-  const cx = h >= 1500 ? 372 : w * 0.5;
+  const cx = physics?.playCenterX ?? (h >= 1500 ? (w - 56) * 0.5 : w * 0.5);
+  const laneLeft = physics?.plunger?.laneLeft ?? w - 80;
 
-  // 1. Šiltos šviesios medaus / ąžuolo parketo lentos su rievių raštu
+  // 1. Sodrus tamsus riešutmedis (#4a2e19) – maksimalus kontrastas geltonoms mentelėms ir chromo kamuoliukui!
   const plankW = 74;
-  for (let x = 24, idx = 0; x < w - 24; x += plankW, idx++) {
-    const pw = Math.min(plankW, w - 24 - x);
+  const walnutPalettes = [
+    ['#4a2e19', '#3d2413', '#321c0e'],
+    ['#3f2614', '#4e311b', '#331d0f'],
+    ['#54351e', '#452a16', '#362010'],
+    ['#382111', '#482c18', '#2c180b']
+  ];
+  for (let x = 24, idx = 0; x < laneLeft; x += plankW, idx++) {
+    const pw = Math.min(plankW, laneLeft - x);
+    const pal = walnutPalettes[idx % walnutPalettes.length];
     const pGrad = ctx.createLinearGradient(x, 0, x + pw, 0);
-    pGrad.addColorStop(0, idx % 2 === 0 ? '#c68642' : '#b87634');
-    pGrad.addColorStop(0.5, idx % 2 === 0 ? '#e5b37b' : '#d49553');
-    pGrad.addColorStop(1, '#a16227');
+    pGrad.addColorStop(0, pal[0]);
+    pGrad.addColorStop(0.55, pal[1]);
+    pGrad.addColorStop(1, pal[2]);
     ctx.fillStyle = pGrad;
-    ctx.fillRect(x, 24, pw, h - 24);
+    ctx.fillRect(x, 0, pw, h);
 
-    // Medienos rievės
+    // Sodrios tamsios medienos rievės
     ctx.save();
-    ctx.strokeStyle = 'rgba(120, 53, 15, 0.2)';
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = 'rgba(20, 9, 3, 0.45)';
+    ctx.lineWidth = 1.4;
     for (let g = 0; g < 6; g++) {
       const gx = x + 8 + g * 11;
       if (gx >= x + pw - 2) break;
       ctx.beginPath();
-      ctx.moveTo(gx, 24);
+      ctx.moveTo(gx, 0);
       for (let y = 80; y <= h; y += 120) {
         const wave = Math.sin(y * 0.008 + idx + g) * 3.5;
         ctx.lineTo(gx + wave, y);
@@ -404,123 +481,141 @@ function paintWorkshopArtwork(ctx, w, h) {
     }
     ctx.restore();
 
-    // Siūlė tarp lentų
-    ctx.strokeStyle = 'rgba(92, 40, 10, 0.55)';
-    ctx.lineWidth = 2;
+    // Tamsi lentos sandūra
+    ctx.strokeStyle = '#180b04';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(x, 24);
+    ctx.moveTo(x, 0);
     ctx.lineTo(x, h);
     ctx.stroke();
   }
 
-  // Šilto saulėto lako spindesys centre
-  const varnish = ctx.createRadialGradient(cx, h * 0.45, 40, cx, h * 0.45, 420);
-  varnish.addColorStop(0, 'rgba(254, 240, 138, 0.28)');
-  varnish.addColorStop(0.6, 'rgba(245, 158, 11, 0.12)');
-  varnish.addColorStop(1, 'rgba(120, 53, 15, 0.18)');
-  ctx.fillStyle = varnish;
-  ctx.fillRect(24, 24, w - 48, h - 24);
+  // Subtilus tamsus vinjetinis perėjimas kraštuose (jokio balto/geltono išdegimo!)
+  const vignette = ctx.createRadialGradient(cx, h * 0.48, 80, cx, h * 0.48, 520);
+  vignette.addColorStop(0, 'rgba(90, 54, 28, 0.16)');
+  vignette.addColorStop(1, 'rgba(12, 6, 2, 0.34)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(24, 0, laneLeft - 24, h);
 
-  // 2. Varinės ir žalvarinės šoninės plokštės su varžtais
-  for (const bx of [26, w - 58]) {
-    const bGrad = ctx.createLinearGradient(bx, 0, bx + 32, 0);
-    bGrad.addColorStop(0, 'rgba(180, 83, 9, 0.36)');
-    bGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.22)');
-    bGrad.addColorStop(1, 'rgba(120, 53, 15, 0.38)');
+  // 2. Tamsaus vario šoninės juostos su juodais kontūrais ir žalvario varžtais
+  for (const bx of [26, laneLeft - 34]) {
+    const bGrad = ctx.createLinearGradient(bx, 0, bx + 30, 0);
+    bGrad.addColorStop(0, '#2a1306');
+    bGrad.addColorStop(0.5, '#6b3414');
+    bGrad.addColorStop(1, '#1e0d04');
     ctx.fillStyle = bGrad;
-    ctx.fillRect(bx, 24, 32, h - 48);
+    ctx.fillRect(bx, 24, 30, h - 48);
+    ctx.strokeStyle = '#05070b';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(bx, 24, 30, h - 48);
     for (let y = 75; y < h - 60; y += 135) {
-      drawScrew(ctx, bx + 16, y, 3.5, '#fbbf24');
+      drawScrew(ctx, bx + 15, y, 3.5, '#d97706');
     }
   }
 
-  // 3. Išradėjo brėžinio tinklelis ir apskritimai centre
+  // 3. Tamsiai žalia brėžinio plokštė su auksiniu ir juodu rėmeliu
+  const gridTop = h >= 1500 ? 810 : 120;
+  const gridBot = h >= 1500 ? 1270 : h - 120;
   ctx.save();
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.10)';
+  const bpG = ctx.createLinearGradient(0, gridTop, 0, gridBot);
+  bpG.addColorStop(0, '#064e3b');
+  bpG.addColorStop(1, '#042f24');
+  ctx.fillStyle = bpG;
+  rRect(ctx, 118, gridTop, laneLeft - 212, gridBot - gridTop, 18);
+  ctx.fill();
+  ctx.strokeStyle = '#05070b';
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(110, 231, 183, 0.16)';
   ctx.lineWidth = 1;
-  const gridTop = h >= 1500 ? 790 : 120;
-  const gridBot = h >= 1500 ? 1320 : h - 120;
-  for (let x = 70; x < w - 90; x += 36) {
+  for (let x = 140; x < laneLeft - 110; x += 36) {
     ctx.beginPath();
-    ctx.moveTo(x, gridTop);
-    ctx.lineTo(x, gridBot);
+    ctx.moveTo(x, gridTop + 12);
+    ctx.lineTo(x, gridBot - 12);
     ctx.stroke();
   }
-  for (let y = gridTop; y <= gridBot; y += 36) {
+  for (let y = gridTop + 20; y <= gridBot - 12; y += 36) {
     ctx.beginPath();
-    ctx.moveTo(70, y);
-    ctx.lineTo(w - 90, y);
+    ctx.moveTo(130, y);
+    ctx.lineTo(laneLeft - 106, y);
     ctx.stroke();
   }
-  ctx.strokeStyle = 'rgba(125, 211, 252, 0.18)';
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+  ctx.lineWidth = 2;
   ctx.setLineDash([8, 6]);
   ctx.beginPath();
-  ctx.arc(cx, h >= 1500 ? 1055 : h * 0.5, 168, 0, Math.PI * 2);
+  ctx.arc(cx, h >= 1500 ? (gridTop + gridBot) * 0.5 : h * 0.5, 154, 0, Math.PI * 2);
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.restore();
 
-  // 4. Dideli mechaniniai krumpliaračiai po stiklu
+  // 4. Dideli mechaniniai krumpliaračiai po stiklu su aiškiais juodais kontūrais
   const underGears = h >= 1500
     ? [
-        [210, 480, 72, 14, '#d97706', '#78350f'],
+        [210, 480, 72, 14, '#d97706', '#6b3410'],
         [525, 515, 56, 12, '#b45309', '#451a03'],
-        [240, 1085, 76, 14, '#f59e0b', '#78350f'],
+        [240, 1085, 76, 14, '#eab308', '#713f12'],
         [505, 1015, 86, 16, '#d97706', '#451a03'],
-        [372, 1680, 74, 14, '#fbbf24', '#78350f']
+        [372, 1680, 74, 14, '#f59e0b', '#78350f']
       ]
     : [
-        [220, h * 0.45, 78, 14, '#f59e0b', '#78350f'],
-        [560, h * 0.55, 84, 16, '#d97706', '#451a03']
+        [220, h * 0.45, 78, 14, '#d97706', '#6b3410'],
+        [560, h * 0.55, 84, 16, '#b45309', '#451a03']
       ];
   for (const [gx, gy, gr, gt, c1, c2] of underGears) {
     drawUnderGlassGear(ctx, gx, gy, gr, gt, c1, c2);
   }
 
-  // 5. Variniai garo vamzdžiai su flanšais ir švytinčios Teslos vakuuminės lempos
+  // 5. Variniai garo vamzdžiai su tamsiu kontūru
   const drawSteamPipe = (x, y1, y2) => {
     ctx.save();
     const pg = ctx.createLinearGradient(x - 7, 0, x + 7, 0);
-    pg.addColorStop(0, '#7c2d12');
-    pg.addColorStop(0.45, '#fdba74');
-    pg.addColorStop(1, '#431407');
+    pg.addColorStop(0, '#431407');
+    pg.addColorStop(0.45, '#c2410c');
+    pg.addColorStop(1, '#290d05');
     ctx.fillStyle = pg;
+    ctx.strokeStyle = '#05070b';
+    ctx.lineWidth = 2.5;
     ctx.fillRect(x - 6, y1, 12, y2 - y1);
+    ctx.strokeRect(x - 6, y1, 12, y2 - y1);
     for (let y = y1 + 40; y < y2 - 20; y += 140) {
-      ctx.fillStyle = '#fbbf24';
+      ctx.fillStyle = '#d97706';
       rRect(ctx, x - 10, y - 4, 20, 8, 2);
       ctx.fill();
+      ctx.stroke();
     }
     ctx.restore();
   };
   drawSteamPipe(78, 240, h - 280);
   if (h >= 1500) drawSteamPipe(676, 280, h - 280);
 
-  // Vakuuminės lempos (viršuje ir viduryje)
+  // Vakuuminės lempos (sodri gintarinė šviesa, be balto išdegimo)
   const tubes = h >= 1500 ? [[135, 290], [608, 290], [118, 1320], [625, 1320]] : [[115, 210], [685, 210]];
   for (const [tx, ty] of tubes) {
     ctx.save();
-    const glow = ctx.createRadialGradient(tx, ty - 10, 2, tx, ty - 10, 34);
-    glow.addColorStop(0, 'rgba(251, 146, 60, 0.55)');
-    glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+    const glow = ctx.createRadialGradient(tx, ty - 10, 2, tx, ty - 10, 26);
+    glow.addColorStop(0, 'rgba(245, 158, 11, 0.38)');
+    glow.addColorStop(1, 'rgba(245, 158, 11, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(tx, ty - 10, 34, 0, Math.PI * 2);
+    ctx.arc(tx, ty - 10, 26, 0, Math.PI * 2);
     ctx.fill();
 
-    // Žalvario cokolis + stiklinė kolba
-    ctx.fillStyle = '#d97706';
+    ctx.fillStyle = '#92400e';
+    ctx.strokeStyle = '#05070b';
+    ctx.lineWidth = 2;
     rRect(ctx, tx - 9, ty + 2, 18, 11, 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(254, 215, 170, 0.3)';
-    ctx.strokeStyle = 'rgba(253, 186, 116, 0.75)';
-    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(217, 119, 6, 0.35)';
     rRect(ctx, tx - 7, ty - 22, 14, 25, 7);
     ctx.fill();
     ctx.stroke();
-    // Švytintis volframo siūlelis
-    ctx.strokeStyle = '#fde047';
+    ctx.strokeStyle = '#f59e0b';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(tx - 3, ty);
@@ -531,33 +626,40 @@ function paintWorkshopArtwork(ctx, w, h) {
   }
 
   if (h >= 1500) {
-    drawCallout(ctx, 'B-U-B-I-A-I', 372, 76, { color: '#fde68a', font: '800 12px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'GOLEM FORGE', 372, 255, { color: '#fdba74', font: '800 12px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'SEIFO LIUKAS', 602, 545, { color: '#86efac', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'TESLA PENTAGON', 372, 955, { color: '#7dd3fc', font: '800 12px Fredoka, Outfit, sans-serif' });
+    // 6. Brangakmenio stiliaus šviesos įdėklai
+    drawJewelInsert(ctx, 'arrow', 165, 1525, { tone: 'amber', radius: 22, angle: -0.2 });
+    drawJewelInsert(ctx, 'arrow', 595, 1215, { tone: 'emerald', radius: 20, angle: 0.25 });
+    drawJewelInsert(ctx, 'pill', cx, 1480, { tone: 'blue', width: 136, height: 30, label: 'TESLA CHARGE' });
+    drawJewelInsert(ctx, 'star', cx, 1705, { tone: 'ruby', radius: 40, label: 'JACKPOT' });
+    drawJewelInsert(ctx, 'pill', cx, 1815, { tone: 'amber', width: 130, height: 28, label: 'DIRBTUVĖS' });
+
+    drawCallout(ctx, 'B-U-B-I-A-I', cx, 76, { color: '#fde68a', font: '800 12px Fredoka, Outfit, sans-serif' });
+    drawCallout(ctx, 'GOLEM FORGE', cx, 255, { color: '#fdba74', font: '800 12px Fredoka, Outfit, sans-serif' });
+    drawCallout(ctx, 'SEIFO LIUKAS', 602, 545, { color: '#6ee7b7', font: '800 11px Outfit, sans-serif' });
+    drawCallout(ctx, 'TESLA PENTAGON', cx, 955, { color: '#7dd3fc', font: '800 12px Fredoka, Outfit, sans-serif' });
     drawCallout(ctx, 'CAPTIVE BELL', 605, 1265, { color: '#fde047', font: '800 11px Outfit, sans-serif' });
     drawCallout(ctx, 'QUIZ GEAR', 132, 1110, { color: '#7dd3fc', font: '800 11px Outfit, sans-serif' });
     drawCallout(ctx, 'SPIRAL PIPE', 162, 1575, { color: '#fdba74', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'JACKPOT', 372, 1692, { color: '#fde047', font: '800 15px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'CENTER POST', 372, 2052, { color: '#fbbf24', font: '800 10px Outfit, sans-serif' });
+    drawCallout(ctx, 'CENTER POST', cx, 2052, { color: '#fbbf24', font: '800 10px Outfit, sans-serif' });
   } else {
+    drawJewelInsert(ctx, 'star', w * 0.5, h * 0.5, { tone: 'amber', radius: 64 });
     drawCallout(ctx, 'GEAR VAULT • ×2 BALLS', w * 0.5, 58, { color: '#fde68a', font: '800 16px Fredoka, Outfit, sans-serif' });
   }
   void rand;
 }
 
-// ==================== 3 STALAS: UGNIKALNIO LOBIŲ SALA IR POVANDENINIS KORALŲ URVAS ====================
-function paintVolcanoArtwork(ctx, w, h) {
+// ==================== 3 STALAS: UGNIKALNIO LOBIŲ SALA IR KORALŲ URVAS ====================
+function paintVolcanoArtwork(ctx, w, h, physics = null) {
   const rand = makePrng(30303);
-  const cx = h >= 1500 ? 372 : w * 0.5;
+  const cx = physics?.playCenterX ?? (h >= 1500 ? (w - 56) * 0.5 : w * 0.5);
+  const laneLeft = physics?.plunger?.laneLeft ?? w - 80;
 
   if (h < 1500) {
-    // Povandeninis Koralų Urvas: šviesos spinduliai iš viršaus, koralai ir burbuliukai
     for (let i = 0; i < 5; i++) {
       const rx = 120 + i * 140;
       const beam = ctx.createLinearGradient(rx, 0, rx + 80, h * 0.85);
-      beam.addColorStop(0, 'rgba(103, 232, 249, 0.16)');
-      beam.addColorStop(1, 'rgba(45, 212, 191, 0)');
+      beam.addColorStop(0, 'rgba(14, 165, 233, 0.16)');
+      beam.addColorStop(1, 'rgba(16, 185, 129, 0)');
       ctx.fillStyle = beam;
       ctx.beginPath();
       ctx.moveTo(rx - 30, 0);
@@ -571,79 +673,100 @@ function paintVolcanoArtwork(ctx, w, h) {
       const bx = 40 + rand() * (w - 80);
       const by = 40 + rand() * (h - 80);
       const br = 2 + rand() * 5;
-      ctx.strokeStyle = 'rgba(165, 243, 252, 0.35)';
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.35)';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.arc(bx, by, br, 0, Math.PI * 2);
       ctx.stroke();
     }
-    drawStarburst(ctx, w * 0.5, h * 0.48, 125, 68, 10, 'rgba(45, 212, 191, 0.12)', 'rgba(103, 232, 249, 0.28)');
+    drawJewelInsert(ctx, 'star', w * 0.5, h * 0.48, { tone: 'emerald', radius: 74 });
     drawCallout(ctx, 'CORAL CAVE • ×5 PEARLS', w * 0.5, 64, { color: '#67e8f9', font: '800 16px Fredoka, Outfit, sans-serif' });
     return;
   }
 
-  // 1. Bazalto uolienos viršus, turkio lagūna viduryje ir šiltas smėlio paplūdimys apačioje
-  const topRock = ctx.createLinearGradient(0, 0, 0, 760);
-  topRock.addColorStop(0, '#451a03');
-  topRock.addColorStop(0.7, '#7c2d12');
-  topRock.addColorStop(1, '#14532d');
+  const rockBottom = Math.round(h * 0.37);
+  const lagBottom = Math.round(h * 0.76);
+
+  // 1. Bazalto uoliena viršuje, gili turkio lagūna viduryje ir sodrus tamsiai auksinis paplūdimys apačioje (be akinančios šviesios spalvos!)
+  const topRock = ctx.createLinearGradient(0, 0, 0, rockBottom);
+  topRock.addColorStop(0, '#1a0d0a');
+  topRock.addColorStop(0.7, '#2e150e');
+  topRock.addColorStop(1, '#123822');
   ctx.fillStyle = topRock;
-  ctx.fillRect(24, 0, w - 48, 760);
+  ctx.fillRect(24, 0, laneLeft - 24, rockBottom);
 
-  const lagoonG = ctx.createLinearGradient(0, 750, 0, 1465);
-  lagoonG.addColorStop(0, '#0d9488');
-  lagoonG.addColorStop(0.5, '#06b6d4');
-  lagoonG.addColorStop(1, '#67e8f9');
+  const lagoonG = ctx.createLinearGradient(0, rockBottom, 0, lagBottom);
+  lagoonG.addColorStop(0, '#0a4f68');
+  lagoonG.addColorStop(0.55, '#087f8c');
+  lagoonG.addColorStop(1, '#0d9488');
   ctx.fillStyle = lagoonG;
-  ctx.fillRect(24, 750, w - 48, 715);
+  ctx.fillRect(24, rockBottom, laneLeft - 24, lagBottom - rockBottom);
 
-  const sandG = ctx.createLinearGradient(0, 1455, 0, h);
-  sandG.addColorStop(0, '#fef08a');
-  sandG.addColorStop(0.5, '#fcd34d');
-  sandG.addColorStop(1, '#d97706');
+  const sandG = ctx.createLinearGradient(0, lagBottom, 0, h);
+  sandG.addColorStop(0, '#6b3410');
+  sandG.addColorStop(0.5, '#854414');
+  sandG.addColorStop(1, '#4a2209');
   ctx.fillStyle = sandG;
-  ctx.fillRect(24, 1455, w - 48, h - 1455);
+  ctx.fillRect(24, lagBottom, laneLeft - 24, h - lagBottom);
 
-  // 2. Tekančios magmos upės nuo 3 aukšto kraterio žemyn į 2 aukštą
+  // Zonų skiriamieji juodi kontūrai
+  ctx.strokeStyle = '#05070b';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(24, rockBottom);
+  ctx.lineTo(laneLeft, rockBottom);
+  ctx.moveTo(24, lagBottom);
+  ctx.lineTo(laneLeft, lagBottom);
+  ctx.stroke();
+
+  // 2. Tekančios magmos upės su juodu kontūru nuo kraterio žemyn
   ctx.save();
   ctx.lineCap = 'round';
   const lavaStreams = [
-    [[372, 310], [270, 440], [185, 640], [130, 860]],
-    [[372, 310], [474, 440], [565, 640], [615, 860]],
-    [[372, 330], [340, 520], [372, 740]]
+    [[cx, 290], [cx - 120, 410], [cx - 210, 560], [cx - 260, rockBottom + 40]],
+    [[cx, 290], [cx + 120, 410], [cx + 210, 560], [cx + 260, rockBottom + 40]],
+    [[cx, 305], [cx - 34, 480], [cx, rockBottom + 10]]
   ];
   for (const pts of lavaStreams) {
-    ctx.strokeStyle = 'rgba(239, 68, 68, 0.22)';
-    ctx.lineWidth = 18;
+    ctx.strokeStyle = '#090403';
+    ctx.lineWidth = 20;
     ctx.beginPath();
     ctx.moveTo(pts[0][0], pts[0][1]);
     for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.28)';
-    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#ea580c';
+    ctx.lineWidth = 10;
+    ctx.stroke();
+
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 3.5;
     ctx.stroke();
   }
   ctx.restore();
 
-  // 3. Džiunglių smaragdiniai palmės lapai šonuose ir apatinėje oloje
+  // 3. Džiunglių smaragdiniai palmės lapai su tamsiais kontūrais
   ctx.save();
   const fronds = [
-    [60, 1020, 0.35], [60, 1280, 0.25], [60, 1520, 0.4],
-    [680, 980, Math.PI - 0.35], [680, 1260, Math.PI - 0.25], [680, 1680, Math.PI - 0.4]
+    [62, Math.round(h * 0.56), 0.35],
+    [62, Math.round(h * 0.72), 0.25],
+    [62, Math.round(h * 0.84), 0.4],
+    [laneLeft - 42, Math.round(h * 0.54), Math.PI - 0.35],
+    [laneLeft - 42, Math.round(h * 0.7), Math.PI - 0.25],
+    [laneLeft - 42, Math.round(h * 0.86), Math.PI - 0.4]
   ];
   for (const [fx, fy, ang] of fronds) {
     ctx.save();
     ctx.translate(fx, fy);
     ctx.rotate(ang);
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
-    ctx.strokeStyle = 'rgba(52, 211, 153, 0.28)';
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = 'rgba(6, 95, 70, 0.72)';
+    ctx.strokeStyle = '#05070b';
+    ctx.lineWidth = 2.5;
     for (let k = -2; k <= 2; k++) {
       ctx.save();
       ctx.rotate(k * 0.24);
       ctx.beginPath();
-      ctx.ellipse(58, 0, 56, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(56, 0, 54, 11, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
@@ -652,34 +775,40 @@ function paintVolcanoArtwork(ctx, w, h) {
   }
   ctx.restore();
 
-  // 4. Judančios Lobių Skrynios bėgio griovelis 2 aukšte (y = 1095)
+  // 4. Judančios Lobių Skrynios bėgio griovelis lagūnoje
+  const trackY = Math.round(h * 0.61);
   ctx.save();
-  ctx.strokeStyle = 'rgba(251, 191, 36, 0.25)';
-  ctx.lineWidth = 10;
+  ctx.strokeStyle = '#05070b';
+  ctx.lineWidth = 14;
   ctx.lineCap = 'round';
   ctx.beginPath();
   for (let i = -20; i <= 20; i++) {
     const t = (i / 20) * (Math.PI * 0.5);
-    const px = 372 + Math.sin(t) * 165;
-    const py = 1095 + (1 - Math.cos(t * 2)) * 13;
+    const px = cx + Math.sin(t) * 175;
+    const py = trackY + (1 - Math.cos(t * 2)) * 14;
     if (i === -20) ctx.moveTo(px, py);
     else ctx.lineTo(px, py);
   }
   ctx.stroke();
+  ctx.strokeStyle = '#d97706';
+  ctx.lineWidth = 7;
+  ctx.stroke();
   ctx.restore();
 
-  // 5. Auksinė Lobių Salos rozetė 1 aukšto centre
-  drawStarburst(ctx, 372, 1720, 74, 38, 12, 'rgba(251, 191, 36, 0.16)', 'rgba(249, 115, 22, 0.38)');
+  // 5. Brangakmenio stiliaus šviesos įdėklai (Jewel Inserts)
+  drawJewelInsert(ctx, 'pill', cx, rockBottom + 32, { tone: 'ruby', width: 124, height: 28, label: 'LAVA RUSH' });
+  drawJewelInsert(ctx, 'arrow', cx - 225, Math.round(h * 0.75), { tone: 'emerald', radius: 22, angle: -0.22 });
+  drawJewelInsert(ctx, 'arrow', cx + 225, Math.round(h * 0.72), { tone: 'amber', radius: 22, angle: 0.22 });
+  drawJewelInsert(ctx, 'pill', cx, Math.round(h * 0.78), { tone: 'emerald', width: 120, height: 28, label: 'TIKI LOBIS' });
+  drawJewelInsert(ctx, 'star', cx, Math.round(h * 0.85), { tone: 'amber', radius: 42, label: 'JACKPOT' });
 
   // 6. Aiškūs lentos užrašai
-  drawCallout(ctx, 'L-A-V-A', 372, 74, { color: '#fbbf24', font: '800 12px Fredoka, Outfit, sans-serif' });
-  drawCallout(ctx, 'VOLCANO CRATER', 372, 236, { color: '#fca5a5', font: '800 12px Fredoka, Outfit, sans-serif' });
-  drawCallout(ctx, 'TREASURE TRACK', 372, 1148, { color: '#fde68a', font: '800 12px Fredoka, Outfit, sans-serif' });
-  drawCallout(ctx, 'VINE RAMP', 145, 1502, { color: '#6ee7b7', font: '800 11px Outfit, sans-serif' });
-  drawCallout(ctx, 'MAGMA RAMP', 595, 1402, { color: '#fdba74', font: '800 11px Outfit, sans-serif' });
-  drawCallout(ctx, 'JUNGLE QUIZ', 642, 1766, { color: '#fde68a', font: '800 11px Outfit, sans-serif' });
-  drawCallout(ctx, 'TREASURE JACKPOT', 372, 1692, { color: '#fde047', font: '800 14px Fredoka, Outfit, sans-serif' });
-  drawCallout(ctx, 'MULTIPLIER', 372, 1940, { color: '#f97316', font: '800 12px Fredoka, Outfit, sans-serif' });
+  drawCallout(ctx, 'L-A-V-A', cx, 74, { color: '#fbbf24', font: '800 12px Fredoka, Outfit, sans-serif' });
+  drawCallout(ctx, 'VOLCANO CRATER', cx, 224, { color: '#fca5a5', font: '800 12px Fredoka, Outfit, sans-serif' });
+  drawCallout(ctx, 'TREASURE TRACK', cx, trackY + 46, { color: '#fde68a', font: '800 12px Fredoka, Outfit, sans-serif' });
+  drawCallout(ctx, 'VINE RAMP', 152, Math.round(h * 0.83), { color: '#6ee7b7', font: '800 11px Outfit, sans-serif' });
+  drawCallout(ctx, 'MAGMA RAMP', laneLeft - 148, Math.round(h * 0.79), { color: '#fdba74', font: '800 11px Outfit, sans-serif' });
+  drawCallout(ctx, 'JUNGLE QUIZ', laneLeft - 115, Math.round(h * 0.89), { color: '#fde68a', font: '800 11px Outfit, sans-serif' });
 }
 
 // ==================== APATINĖ STALO PANELĖ (PINBALL APRON) ====================
@@ -869,29 +998,30 @@ function paintLavaMinecartsArtwork(ctx, w, h) {
 }
 
 // ==================== PAGRINDINĖ KEPIMO FUNKCIJA ====================
-export function paintPlayfieldArt(ctx, physics) {
+export function paintPlayfieldArt(ctx, physics, opts = {}) {
   const w = physics.width;
   const h = physics.height;
   const id = physics.table?.id || 'station';
   const theme = physics.table?.theme || {};
+  const for3D = Boolean(opts?.for3D);
 
-  // 1. Pagrindinis kabinos fonas (ryškus ir 100 % nepermatomas)
+  // 1. Pagrindinis kabinos fonas (sodrus, be išdegimo)
   const baseGrad = ctx.createLinearGradient(0, 0, 0, h);
-  baseGrad.addColorStop(0, theme.bgTop || '#172554');
-  baseGrad.addColorStop(0.5, theme.bgMid || '#1e1b4b');
-  baseGrad.addColorStop(1, theme.bgBot || '#0f172a');
+  baseGrad.addColorStop(0, theme.bgTop || '#0b132b');
+  baseGrad.addColorStop(0.5, theme.bgMid || '#0a1024');
+  baseGrad.addColorStop(1, theme.bgBot || '#05070e');
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // 2. Stalo unikalus iliustruotas SVG skinas (tik 800x2200 Dirbtuvių stalui; kiti turi dinaminį Canvas meną)
-  const svgImg = h >= 2000 ? preloadTableSkin(id) : null;
-  if (svgImg && svgImg.complete && svgImg.naturalWidth > 0) {
-    ctx.drawImage(svgImg, 0, 0, w, h);
+  // 2. Rastrinė PNG/WebP tekstūra (tik 2D atsarginiam režimui; 3D režime krauna materials3d.js)
+  const rasterImg = !for3D && h >= 1500 ? preloadTableSkin(id) : null;
+  if (rasterImg && rasterImg.complete && rasterImg.naturalWidth > 0) {
+    ctx.drawImage(rasterImg, 0, 0, w, h);
   } else {
     if (id === 'station' || id === 'zero_g_reactor') {
-      paintStationArtwork(ctx, w, h);
+      paintStationArtwork(ctx, w, h, physics);
     } else if (id === 'workshop' || id === 'gear_vault') {
-      paintWorkshopArtwork(ctx, w, h);
+      paintWorkshopArtwork(ctx, w, h, physics);
     } else if (id === 'asteroid_shooter') {
       paintAsteroidShooterArtwork(ctx, w, h);
     } else if (id === 'train_tunnel') {
@@ -899,27 +1029,28 @@ export function paintPlayfieldArt(ctx, physics) {
     } else if (id === 'lava_minecarts') {
       paintLavaMinecartsArtwork(ctx, w, h);
     } else {
-      paintVolcanoArtwork(ctx, w, h);
+      paintVolcanoArtwork(ctx, w, h, physics);
     }
 
-    // 6. Apatinė dekoratyvinė pinbolo panelė (Apron), kai piešiama Canvas atsarginė versija
-    if (h >= 1500) {
+    // 6. Apatinė dekoratyvinė pinbolo panelė (Apron), kai piešiama 2D versija
+    if (!for3D && h >= 1500) {
       paintLowerApron(ctx, physics);
     }
   }
 
-  // 3. Šoninės šlifuoto metalo kabinos juostos ir įgilinti LED kanalai
-  for (const sx of [0, w - 24]) {
-    const railG = ctx.createLinearGradient(sx, 0, sx + 24, 0);
-    railG.addColorStop(0, '#0f172a');
-    railG.addColorStop(0.5, '#1e293b');
-    railG.addColorStop(1, '#090d1c');
-    ctx.fillStyle = railG;
-    ctx.fillRect(sx, 0, 24, h);
+  // 3. Šoninės kabinos juostos (tik 2D režimui; 3D režime jas pakeičia matinis juodas korpusas)
+  if (!for3D) {
+    for (const sx of [0, w - 24]) {
+      const railG = ctx.createLinearGradient(sx, 0, sx + 24, 0);
+      railG.addColorStop(0, '#070a12');
+      railG.addColorStop(0.5, '#111827');
+      railG.addColorStop(1, '#05070c');
+      ctx.fillStyle = railG;
+      ctx.fillRect(sx, 0, 24, h);
 
-    // Įgilintas LED kanalas viduryje (x=7..17 arba w-17..w-7)
-    ctx.fillStyle = '#030612';
-    ctx.fillRect(sx + 6, 220, 12, h - 280);
+      ctx.fillStyle = '#03050a';
+      ctx.fillRect(sx + 6, 220, 12, h - 280);
+    }
   }
 
   // 4. Aukštų perėjimo juostos (pagrindiniuose staluose pagal table.floorZones)

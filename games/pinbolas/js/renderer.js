@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – 2.5D PBR RENDERER & ŠVIESOS ŠOU ====================
-import { FLOORS } from './camera.js?v=20261207q';
+import { FLOORS } from './camera.js?v=20261208a';
 import { getBallSkin } from './powers.js?v=20261207q';
-import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261207q';
+import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261208a';
 
 const MAX_PARTICLES = 160;
 

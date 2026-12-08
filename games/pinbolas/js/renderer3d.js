@@ -8,8 +8,12 @@ import {
   createEnvironmentMap,
   createSharedMaterials,
   createPlayfieldMaterial,
-  createCabinetMaterial
-} from './materials3d.js?v=20261207q';
+  createCabinetMaterial,
+  createBumperCapTexture,
+  createApronCardTexture,
+  createBackboardTexture
+} from './materials3d.js?v=20261208a';
+import { computeCamera3DBounds } from './camera.js?v=20261208a';
 
 const S = 0.01; // 100 px = 1 Three.js vienetas
 const MAX_SPARKS = 160;
@@ -131,24 +135,25 @@ export class PinballRenderer3D {
 
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 0.92;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x040816);
-    this.scene.fog = new THREE.FogExp2(0x040816, 0.016);
+    this.scene.background = new THREE.Color(0x05070c);
+    this.scene.fog = null;
     this.scene.environment = createEnvironmentMap(this.renderer);
 
     this.camera3d = new THREE.PerspectiveCamera(40, 1, 0.2, 85);
     this.cameraMode = 'arcade'; // 'arcade' (~44 deg) | 'tactical' (~24 deg from vertical)
     this._camFocusX = 0;
     this._camFocusZ = 6.5;
+    this._snapCamNextFrame = true;
 
     this.composer = new EffectComposer(this.renderer);
     this.renderPass = new RenderPass(this.scene, this.camera3d);
-    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(600, 800), 0.55, 0.45, 0.72);
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(600, 800), 0.28, 0.25, 1.35);
     this.outputPass = new OutputPass();
     this.composer.addPass(this.renderPass);
     this.composer.addPass(this.bloomPass);
@@ -165,35 +170,35 @@ export class PinballRenderer3D {
       }
     }
 
-    // Pagrindinis apšvietimas + dinaminis 6 PointLight baseinas
-    this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.62);
+    // Švarus Stern kontrastinis apšvietimas (jokio baltumo išdegimo!)
+    this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x0b0f19, 0.45);
     this.scene.add(this.hemiLight);
 
-    this.dirLight = new THREE.DirectionalLight(0xfffbeb, 1.55);
-    this.dirLight.position.set(4.5, 16, 5.5);
+    this.dirLight = new THREE.DirectionalLight(0xfffcf5, 1.35);
+    this.dirLight.position.set(2.6, 15.5, 6.2);
     this.dirLight.castShadow = true;
-    this.dirLight.shadow.mapSize.set(1024, 1024);
+    this.dirLight.shadow.mapSize.set(2048, 2048);
     this.dirLight.shadow.camera.near = 2;
-    this.dirLight.shadow.camera.far = 42;
-    this.dirLight.shadow.camera.left = -7;
-    this.dirLight.shadow.camera.right = 7;
-    this.dirLight.shadow.camera.top = 13;
-    this.dirLight.shadow.camera.bottom = -13;
-    this.dirLight.shadow.bias = -0.0008;
+    this.dirLight.shadow.camera.far = 36;
+    this.dirLight.shadow.camera.left = -6.5;
+    this.dirLight.shadow.camera.right = 6.5;
+    this.dirLight.shadow.camera.top = 10;
+    this.dirLight.shadow.camera.bottom = -10;
+    this.dirLight.shadow.bias = -0.0005;
     this.scene.add(this.dirLight);
     this.scene.add(this.dirLight.target);
 
-    this.ballLight = new THREE.PointLight(0x38bdf8, 0, 4.2, 1.6);
+    this.ballLight = new THREE.PointLight(0x38bdf8, 0, 1.6, 2.0);
     this.scene.add(this.ballLight);
 
-    this.accentLight = new THREE.PointLight(0xf97316, 0.8, 7.5, 1.4);
+    this.accentLight = new THREE.PointLight(0xf97316, 0, 2.2, 2.0);
     this.scene.add(this.accentLight);
 
     this.impactLights = [];
     for (let i = 0; i < 4; i++) {
-      const pl = new THREE.PointLight(0xffffff, 0, 3.8, 1.6);
+      const pl = new THREE.PointLight(0xffffff, 0, 1.6, 2.0);
       this.scene.add(pl);
-      this.impactLights.push({ light: pl, timer: 0, maxTimer: 0.3, peak: 4.5 });
+      this.impactLights.push({ light: pl, timer: 0, maxTimer: 0.12, peak: 1.8 });
     }
     this._impactLightCursor = 0;
 
@@ -378,17 +383,19 @@ export class PinballRenderer3D {
     }
   }
 
-  _triggerImpactLight(xPx, yPx, color, peak = 4.5, dur = 0.28) {
+  _triggerImpactLight(xPx, yPx, color, peak = 1.8, dur = 0.12) {
     const slot = this.impactLights[this._impactLightCursor];
     this._impactLightCursor = (this._impactLightCursor + 1) % this.impactLights.length;
     const w = this.view.width || 800;
     const h = this.view.height || 2200;
-    slot.light.position.set((xPx - w * 0.5) * S, 0.55, (yPx - h * 0.5) * S);
+    const cappedPeak = Math.min(Number(peak) || 1.8, 1.8);
+    const cappedDur = Math.min(Number(dur) || 0.12, 0.12);
+    slot.light.position.set((xPx - w * 0.5) * S, 0.48, (yPx - h * 0.5) * S);
     slot.light.color.setHex(parseHexColor(color, 0xfde047));
-    slot.light.intensity = peak;
-    slot.peak = peak;
-    slot.timer = dur;
-    slot.maxTimer = dur;
+    slot.light.intensity = cappedPeak;
+    slot.peak = cappedPeak;
+    slot.timer = cappedDur;
+    slot.maxTimer = cappedDur;
   }
 
   spawnShockwave(x, y, color = '#38bdf8', maxRadius = 105) {
@@ -401,7 +408,7 @@ export class PinballRenderer3D {
       life: 0.36,
       maxLife: 0.36
     });
-    this._triggerImpactLight(x, y, color, maxRadius > 120 ? 6.5 : 4.2, 0.32);
+    this._triggerImpactLight(x, y, color, 1.8, 0.12);
   }
 
   triggerScreenStrobe(color = '#fde047', duration = 0.65) {
@@ -533,12 +540,10 @@ export class PinballRenderer3D {
     };
     this.view = view;
 
-    const bgHex = parseHexColor(theme.bgBot, 0x050919);
-    this.scene.background.setHex(bgHex);
-    this.scene.fog.color.setHex(bgHex);
+    this.scene.background.setHex(0x05070c);
 
-    // 1. Stalo lenta (procedūrinė PBR tekstūra su bump & roughness)
-    const boardMat = createPlayfieldMaterial(id, w, h);
+    // 1. Stalo lenta (pusiau matinė be veidrodinio blyksnio + automatinis PNG/WebP tekstūrų krovimas)
+    const boardMat = createPlayfieldMaterial(id, w, h, this.renderer, physics);
     boardMat._sharedMat = true;
     const boardGeo = new THREE.BoxGeometry(w * S, 0.24, h * S);
     const boardMesh = new THREE.Mesh(boardGeo, boardMat);
@@ -546,63 +551,156 @@ export class PinballRenderer3D {
     boardMesh.receiveShadow = true;
     grp.add(boardMesh);
 
-    // 2. Pinbolo korpusas (Cabinet sienelės + priekinis Apron + šoninės LED juostos)
+    // 2. „Stern“ stiliaus matinis juodas korpusas (Cabinet) su siauru poliruoto aliuminio kraštu
     const cabMat = createCabinetMaterial(id);
     cabMat._sharedMat = true;
-    const wallT = 0.28;
-    const wallH = 0.85;
-    const leftCab = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, h * S + 0.56), cabMat);
-    leftCab.position.set(-w * 0.5 * S - wallT * 0.5 + 0.12, 0.24, 0);
+    const wallT = 0.32;
+    const wallH = 0.92;
+    const leftCab = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, h * S + 0.64), cabMat);
+    leftCab.position.set(-w * 0.5 * S - wallT * 0.5 + 0.12, 0.28, 0);
     leftCab.castShadow = true;
     leftCab.receiveShadow = true;
     grp.add(leftCab);
 
-    const rightCab = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, h * S + 0.56), cabMat);
-    rightCab.position.set(w * 0.5 * S + wallT * 0.5 - 0.12, 0.24, 0);
+    const rightCab = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, h * S + 0.64), cabMat);
+    rightCab.position.set(w * 0.5 * S + wallT * 0.5 - 0.12, 0.28, 0);
     rightCab.castShadow = true;
     rightCab.receiveShadow = true;
     grp.add(rightCab);
 
-    const topCab = new THREE.Mesh(new THREE.BoxGeometry(w * S + 0.36, wallH, wallT), cabMat);
-    topCab.position.set(0, 0.24, -h * 0.5 * S - wallT * 0.5 + 0.12);
+    // Siauras poliruoto aliuminio korpuso viršutinis kraštas (be švytinčio rūko)
+    for (const sideX of [-w * 0.5 * S + 0.12 - wallT * 0.5, w * 0.5 * S - 0.12 + wallT * 0.5]) {
+      const capEdge = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.035, h * S + 0.64), this.mats.aluminumTrim);
+      capEdge.position.set(sideX, 0.745, 0);
+      grp.add(capEdge);
+    }
+
+    // Viršutinis apšviestas „Stern“ galinis skydas (Backboard) – užpildo 3 aukšto viršų ir eliminuoja tuščią erdvę!
+    const topCab = new THREE.Mesh(new THREE.BoxGeometry(w * S + 0.56, 2.05, 0.28), cabMat);
+    topCab.position.set(0, 0.88, -h * 0.5 * S - 0.14);
+    topCab.receiveShadow = true;
     grp.add(topCab);
 
-    const botCab = new THREE.Mesh(new THREE.BoxGeometry(w * S + 0.36, 0.56, wallT), cabMat);
-    botCab.position.set(0, 0.12, h * 0.5 * S + wallT * 0.5 - 0.12);
+    const bbCapRail = new THREE.Mesh(new THREE.BoxGeometry(w * S + 0.58, 0.05, 0.3), this.mats.aluminumTrim);
+    bbCapRail.position.set(0, 1.91, -h * 0.5 * S - 0.14);
+    grp.add(bbCapRail);
+
+    const bbTex = createBackboardTexture(
+      id,
+      physics.table?.name || id.toUpperCase(),
+      theme.primary || '#38bdf8',
+      theme.secondary || '#fbbf24'
+    );
+    const bbArtMat = new THREE.MeshStandardMaterial({
+      map: bbTex,
+      emissiveMap: bbTex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.38,
+      roughness: 0.55,
+      metalness: 0.0,
+      envMapIntensity: 0.1
+    });
+    const bbArt = new THREE.Mesh(new THREE.PlaneGeometry(w * S - 0.12, 1.54), bbArtMat);
+    bbArt.position.set(0, 0.92, -h * 0.5 * S + 0.012);
+    grp.add(bbArt);
+
+    const botCab = new THREE.Mesh(new THREE.BoxGeometry(w * S + 0.56, 0.58, 0.28), cabMat);
+    botCab.position.set(0, 0.14, h * 0.5 * S + 0.14);
     grp.add(botCab);
 
-    // Apatinis 3D Apron skydas (pagrindiniams stalams su dinaminėmis koordinatėmis)
+    const botCapRail = new THREE.Mesh(new THREE.BoxGeometry(w * S + 0.58, 0.04, 0.3), this.mats.aluminumTrim);
+    botCapRail.position.set(0, 0.435, h * 0.5 * S + 0.14);
+    grp.add(botCapRail);
+
+    // Apatinis kontrastinis „Stern Apron“ skydas su kairiąja/dešiniąja kortelėmis ir šviečiančiu centriniu logotipu
+    const trimCol = parseHexColor(theme.primary, 0x38bdf8);
     if (physics.hasPlunger) {
       const laneLeft = physics.plunger?.laneLeft ?? w - 80;
       const playCx = physics.playCenterX ?? (24 + laneLeft) * 0.5;
-      const apronLeft = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.28, 0.65), this.mats.gunmetal);
-      apronLeft.position.set(toX(playCx - 224), 0.14, toZ(h - 36));
-      apronLeft.rotation.y = 0.16;
+      const apronMat = new THREE.MeshStandardMaterial({
+        color: 0x0b0e16,
+        roughness: 0.55,
+        metalness: 0.18,
+        envMapIntensity: 0.15
+      });
+
+      const apronLeft = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.28, 0.82), apronMat);
+      apronLeft.position.set(toX(playCx - 235), 0.14, toZ(h - 36));
+      apronLeft.rotation.y = 0.18;
+      apronLeft.castShadow = true;
+      apronLeft.receiveShadow = true;
       grp.add(apronLeft);
-      const apronRight = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.28, 0.65), this.mats.gunmetal);
-      apronRight.position.set(toX(playCx + 258), 0.14, toZ(h - 36));
-      apronRight.rotation.y = -0.16;
+
+      const apronLeftEdge = new THREE.Mesh(new THREE.BoxGeometry(2.77, 0.03, 0.04), this.mats.aluminumTrim);
+      apronLeftEdge.position.set(toX(playCx - 235) + Math.sin(0.18) * 0.39, 0.285, toZ(h - 36) - Math.cos(0.18) * 0.39);
+      apronLeftEdge.rotation.y = 0.18;
+      grp.add(apronLeftEdge);
+
+      const leftCardTex = createApronCardTexture(
+        'left',
+        physics.table?.name || id,
+        physics.table?.badge || '',
+        theme.primary || '#38bdf8',
+        theme.secondary || '#fbbf24'
+      );
+      const leftCard = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.15, 0.72),
+        new THREE.MeshStandardMaterial({ map: leftCardTex, roughness: 0.55, metalness: 0.0, envMapIntensity: 0.1 })
+      );
+      leftCard.rotation.x = -Math.PI * 0.5;
+      leftCard.rotation.z = 0.18;
+      leftCard.position.set(toX(playCx - 235), 0.292, toZ(h - 36));
+      grp.add(leftCard);
+
+      const apronRight = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.28, 0.82), apronMat);
+      apronRight.position.set(toX(playCx + 265), 0.14, toZ(h - 36));
+      apronRight.rotation.y = -0.18;
+      apronRight.castShadow = true;
+      apronRight.receiveShadow = true;
       grp.add(apronRight);
+
+      const apronRightEdge = new THREE.Mesh(new THREE.BoxGeometry(2.47, 0.03, 0.04), this.mats.aluminumTrim);
+      apronRightEdge.position.set(toX(playCx + 265) - Math.sin(0.18) * 0.39, 0.285, toZ(h - 36) - Math.cos(0.18) * 0.39);
+      apronRightEdge.rotation.y = -0.18;
+      grp.add(apronRightEdge);
+
+      const rightCardTex = createApronCardTexture(
+        'right',
+        physics.table?.name || id,
+        physics.table?.badge || '',
+        theme.primary || '#38bdf8',
+        theme.secondary || '#fbbf24'
+      );
+      const rightCard = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.98, 0.72),
+        new THREE.MeshStandardMaterial({ map: rightCardTex, roughness: 0.55, metalness: 0.0, envMapIntensity: 0.1 })
+      );
+      rightCard.rotation.x = -Math.PI * 0.5;
+      rightCard.rotation.z = -0.18;
+      rightCard.position.set(toX(playCx + 265), 0.292, toZ(h - 36));
+      grp.add(rightCard);
+
+      // Šviečiantis centrinis Stern stiliaus logotipas tarp/po mentelių
+      const centerHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.35, 0.06, 24), this.mats.gunmetal);
+      centerHousing.position.set(toX(playCx), 0.03, toZ(h - 24));
+      grp.add(centerHousing);
+
+      const centerEmblem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.24, 0.03, 24),
+        new THREE.MeshStandardMaterial({
+          color: trimCol,
+          emissive: trimCol,
+          emissiveIntensity: 1.65,
+          roughness: 0.2
+        })
+      );
+      centerEmblem.position.set(toX(playCx), 0.068, toZ(h - 24));
+      grp.add(centerEmblem);
     }
 
-    // Blizgantis stiklo krašto bėgelis aplink korpusą
-    const trimCol = parseHexColor(theme.primary, 0x38bdf8);
-    const trimMat = new THREE.MeshStandardMaterial({
-      color: trimCol,
-      metalness: 0.7,
-      roughness: 0.2,
-      emissive: trimCol,
-      emissiveIntensity: 0.4
-    });
-    for (const sideX of [-w * 0.5 * S + 0.16, w * 0.5 * S - 0.16]) {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.03, h * S - 0.4), trimMat);
-      strip.position.set(sideX, 0.67, 0);
-      grp.add(strip);
-    }
-
-    // 48+ šviečiančios 3D LED kapsulės palei bėgius ir lanką
-    const bulbGeo = new THREE.SphereGeometry(0.045, 10, 10);
-    const bezelGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.03, 12);
+    // Mažyčiai HDR LED taškai palei šonus, lanką ir Backboard viršų (tik jie gauna subtilų Bloom!)
+    const bulbGeo = new THREE.SphereGeometry(0.036, 10, 10);
+    const bezelGeo = new THREE.CylinderGeometry(0.056, 0.056, 0.03, 12);
     const archRx = (w - 48) * 0.5;
     const archRy = Math.min(232, Math.round(h * 0.13));
     const archCy = archRy + 28;
@@ -617,11 +715,11 @@ export class PinballRenderer3D {
       const mat = new THREE.MeshStandardMaterial({
         color: trimCol,
         emissive: trimCol,
-        emissiveIntensity: 0.8,
+        emissiveIntensity: 0.5,
         roughness: 0.2
       });
       const bulb = new THREE.Mesh(bulbGeo, mat);
-      bulb.position.set(toX(px), 0.05, toZ(py));
+      bulb.position.set(toX(px), 0.048, toZ(py));
       grp.add(bulb);
       view.leds.push({ mesh: bulb, mat, py, idx: ledIdx++ });
     };
@@ -636,16 +734,35 @@ export class PinballRenderer3D {
         addLed(w * 0.5 + Math.cos(ang) * (archRx - 4), archCy + Math.sin(ang) * (archRy - 4));
       }
     }
+    // Backboard viršutinė LED lempučių eilė
+    for (let i = 0; i < 11; i++) {
+      const lx = (-w * 0.5 * S + 0.55) + (i / 10) * (w * S - 1.1);
+      const bz = new THREE.Mesh(bezelGeo, this.mats.gunmetal);
+      bz.rotation.x = Math.PI * 0.5;
+      bz.position.set(lx, 1.76, -h * 0.5 * S + 0.018);
+      grp.add(bz);
+      const mat = new THREE.MeshStandardMaterial({
+        color: trimCol,
+        emissive: trimCol,
+        emissiveIntensity: 1.55,
+        roughness: 0.2
+      });
+      const bulb = new THREE.Mesh(bulbGeo, mat);
+      bulb.position.set(lx, 1.76, -h * 0.5 * S + 0.042);
+      grp.add(bulb);
+      view.leds.push({ mesh: bulb, mat, py: 0, idx: ledIdx++ });
+    }
 
-    // Animuotas vanduo (Ugnikalnio lagūna / Koralų urvas) arba lava (Lavos kasykla)
+    // Animuotas vanduo (Ugnikalnio lagūna / Koralų urvas) be akinančio blyksnio arba lava
     if (id === 'volcano' || id === 'coral_cave') {
       const waterMat = new THREE.MeshPhysicalMaterial({
-        color: 0x06b6d4,
-        roughness: 0.08,
-        metalness: 0.15,
-        clearcoat: 1.0,
+        color: 0x0891b2,
+        roughness: 0.35,
+        metalness: 0.0,
+        clearcoat: 0.0,
+        envMapIntensity: 0.15,
         transparent: true,
-        opacity: 0.42
+        opacity: 0.24
       });
       const laneLeft = physics.plunger?.laneLeft ?? w - 80;
       const wW = id === 'coral_cave' ? 7.2 : (laneLeft - 24) * S;
@@ -659,10 +776,10 @@ export class PinballRenderer3D {
       view.waterMat = waterMat;
     } else if (id === 'lava_minecarts') {
       const lavaMat = new THREE.MeshStandardMaterial({
-        color: 0xf97316,
-        emissive: 0xea580c,
-        emissiveIntensity: 1.6,
-        roughness: 0.35
+        color: 0xea580c,
+        emissive: 0xc2410c,
+        emissiveIntensity: 0.95,
+        roughness: 0.45
       });
       const lavaFloor = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 1.8), lavaMat);
       lavaFloor.rotation.x = -Math.PI * 0.5;
@@ -685,9 +802,9 @@ export class PinballRenderer3D {
         : new THREE.MeshStandardMaterial({
             color: wc,
             metalness: 0.72,
-            roughness: 0.28,
+            roughness: 0.34,
             emissive: wc,
-            emissiveIntensity: 0.18
+            emissiveIntensity: 0.05
           });
       const bar = new THREE.Mesh(new THREE.BoxGeometry(len, 0.2, 0.065), wMat);
       bar.position.set((toX(wall.x1) + toX(wall.x2)) * 0.5, 0.1, (toZ(wall.y1) + toZ(wall.y2)) * 0.5);
@@ -716,103 +833,122 @@ export class PinballRenderer3D {
       view.gates.push({ gate, baseRot: gate.rotation.y, g });
     }
 
-    // 4. 3D Mentelės (ExtrudeGeometry + guminė juosta + chromuotas varžtas)
-    const capScrewGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.25, 16);
+    // 4. Itin ryškios „Stern“ 3D Mentelės (stora juoda/raudona guminė juosta + ryškus geltonas viršus + chromuotas varžtas)
+    const capScrewGeo = new THREE.CylinderGeometry(0.062, 0.062, 0.27, 16);
+    const screwRingGeo = new THREE.CylinderGeometry(0.088, 0.088, 0.02, 16);
+    const flipperTopHex = id === 'workshop' ? 0xfef9c3 : id === 'volcano' ? 0xfef08a : 0xfde047;
+    const flipperRubberMat = id === 'station' ? this.mats.rubberRed : this.mats.rubberBlack;
     for (const f of physics.flippers) {
       const fPivot = new THREE.Group();
       fPivot.position.set(toX(f.x), 0.02, toZ(f.y));
       grp.add(fPivot);
 
-      const fShape = makeFlipperShape(f.length * S, f.baseRadius * S, f.tipRadius * S);
+      const bandGeo = new THREE.ExtrudeGeometry(
+        makeFlipperShape(f.length * S, f.baseRadius * S + 0.036, f.tipRadius * S + 0.03),
+        { depth: 0.175, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008 }
+      );
+      bandGeo.rotateX(-Math.PI * 0.5);
+      const bandMesh = new THREE.Mesh(bandGeo, flipperRubberMat);
+      bandMesh.castShadow = true;
+      fPivot.add(bandMesh);
+
+      const fShape = makeFlipperShape(f.length * S, Math.max(0.04, f.baseRadius * S - 0.01), Math.max(0.03, f.tipRadius * S - 0.01));
       const coreGeo = new THREE.ExtrudeGeometry(fShape, {
-        depth: 0.19,
+        depth: 0.055,
         bevelEnabled: true,
-        bevelSize: 0.015,
-        bevelThickness: 0.015
+        bevelSize: 0.008,
+        bevelThickness: 0.008
       });
       coreGeo.rotateX(-Math.PI * 0.5);
-      const fCol = parseHexColor(f.color || theme.primary, 0x38bdf8);
       const coreMat = new THREE.MeshStandardMaterial({
-        color: fCol,
-        metalness: 0.35,
-        roughness: 0.28,
-        emissive: fCol,
-        emissiveIntensity: 0.22
+        color: flipperTopHex,
+        metalness: 0.08,
+        roughness: 0.32,
+        emissive: flipperTopHex,
+        emissiveIntensity: 0.06,
+        envMapIntensity: 0.22
       });
       const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+      coreMesh.position.y = 0.175;
       coreMesh.castShadow = true;
       fPivot.add(coreMesh);
 
-      const bandGeo = new THREE.ExtrudeGeometry(
-        makeFlipperShape(f.length * S, f.baseRadius * S + 0.022, f.tipRadius * S + 0.02),
-        { depth: 0.11, bevelEnabled: false }
-      );
-      bandGeo.rotateX(-Math.PI * 0.5);
-      const bandMesh = new THREE.Mesh(bandGeo, this.mats.gunmetal);
-      bandMesh.position.y = 0.04;
-      fPivot.add(bandMesh);
+      const screwRing = new THREE.Mesh(screwRingGeo, this.mats.rubberBlack);
+      screwRing.position.y = 0.232;
+      fPivot.add(screwRing);
 
       const screw = new THREE.Mesh(capScrewGeo, this.mats.chrome);
-      screw.position.y = 0.12;
+      screw.position.y = 0.125;
       fPivot.add(screw);
 
       fPivot.rotation.y = -f.angle;
       view.flippers.set(f.id, fPivot);
     }
 
-    // 5. Daugiasluoksniai 3D Pop-Bamperiai (šviečiantis LED sijonas + chromo žiedas + kupolas)
+    // 5. Daugiasluoksniai „Stern“ 3D Pop-Bamperiai (tamsus korpusas + spalvotas žiedas + emaliuotas kupolas su juodu raštu)
     for (const b of physics.bumpers) {
       const bGrp = new THREE.Group();
       bGrp.position.set(toX(b.x), 0, toZ(b.y));
       grp.add(bGrp);
 
       const br = b.radius * S;
-      const bCol = parseHexColor(b.color, 0xf472b6);
+      const bColStr = b.color || '#ef4444';
+      const bCol = parseHexColor(bColStr, 0xef4444);
 
-      const skirtMat = new THREE.MeshStandardMaterial({
-        color: bCol,
-        emissive: bCol,
-        emissiveIntensity: 1.0,
-        roughness: 0.25
-      });
-      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(br * 1.15, br * 1.25, 0.07, 22), skirtMat);
-      skirt.position.y = 0.04;
-      bGrp.add(skirt);
+      const housing = new THREE.Mesh(new THREE.CylinderGeometry(br * 1.14, br * 1.24, 0.08, 24), this.mats.gunmetal);
+      housing.position.y = 0.04;
+      bGrp.add(housing);
 
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(br * 0.58, br * 0.65, 0.22, 18), this.mats.chrome);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(br * 0.54, br * 0.62, 0.22, 18), this.mats.chrome);
       stem.position.y = 0.15;
       stem.castShadow = true;
       bGrp.add(stem);
 
+      const rubberImpact = new THREE.Mesh(new THREE.TorusGeometry(br * 0.88, 0.028, 10, 24), this.mats.rubberBlack);
+      rubberImpact.rotation.x = Math.PI * 0.5;
+      rubberImpact.position.y = 0.18;
+      bGrp.add(rubberImpact);
+
       const domeGroup = new THREE.Group();
       bGrp.add(domeGroup);
 
-      const collar = new THREE.Mesh(new THREE.TorusGeometry(br * 0.92, 0.028, 10, 24), this.mats.chrome);
+      const skirtMat = new THREE.MeshStandardMaterial({
+        color: bCol,
+        emissive: bCol,
+        emissiveIntensity: 0.4,
+        roughness: 0.28
+      });
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(br * 0.94, 0.032, 10, 24), skirtMat);
       collar.rotation.x = Math.PI * 0.5;
-      collar.position.y = 0.26;
+      collar.position.y = 0.255;
       domeGroup.add(collar);
 
-      const capMat = new THREE.MeshPhysicalMaterial({
+      const capTex = createBumperCapTexture(bColStr, b.label || String(b.score || 150));
+      const capSideMat = new THREE.MeshStandardMaterial({
         color: bCol,
-        roughness: 0.18,
-        metalness: 0.22,
-        clearcoat: 0.9,
+        roughness: 0.34,
+        metalness: 0.1,
         emissive: bCol,
-        emissiveIntensity: 0.45
+        emissiveIntensity: 0.08,
+        envMapIntensity: 0.2
       });
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(br * 0.9, br * 0.98, 0.11, 24), capMat);
+      const capMat = new THREE.MeshStandardMaterial({
+        map: capTex,
+        roughness: 0.28,
+        metalness: 0.08,
+        emissive: bCol,
+        emissiveIntensity: 0.06,
+        envMapIntensity: 0.22
+      });
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(br * 0.92, br * 0.98, 0.11, 24), [capSideMat, capMat, capSideMat]);
       cap.position.y = 0.31;
       cap.castShadow = true;
       domeGroup.add(cap);
 
-      const emblem = new THREE.Mesh(new THREE.CylinderGeometry(br * 0.5, br * 0.5, 0.025, 16), this.mats.gold);
-      emblem.position.y = 0.37;
-      domeGroup.add(emblem);
-
-      view.bumpers.set(b.id, { domeGroup, skirtMat, capMat, baseEmissive: 0.45 });
+      view.bumpers.set(b.id, { domeGroup, skirtMat, capMat, baseEmissive: 0.06 });
     }
 
-    // 6. 3D Slingshots (3 aukšti chromo stulpeliai + guminė juosta + pakeltas spalvotas plastikas)
+    // 6. 3D Slingshots (chromo stulpeliai + tamsi guminė juosta + sodrus spalvotas plastikas)
     const slingPostGeo = new THREE.CylinderGeometry(0.065, 0.075, 0.3, 14);
     for (const s of physics.slingshots) {
       const sCol = parseHexColor(s.color, 0x38bdf8);
@@ -836,25 +972,25 @@ export class PinballRenderer3D {
       const coverMat = new THREE.MeshPhysicalMaterial({
         color: sCol,
         emissive: sCol,
-        emissiveIntensity: 0.35,
+        emissiveIntensity: 0.16,
         transparent: true,
-        opacity: 0.85,
-        roughness: 0.14,
-        clearcoat: 1.0
+        opacity: 0.88,
+        roughness: 0.24,
+        clearcoat: 0.2,
+        envMapIntensity: 0.25
       });
       const cover = new THREE.Mesh(coverGeo, coverMat);
       cover.position.set(toX(cx), 0.27, toZ(cy));
       cover.castShadow = true;
       grp.add(cover);
 
-      // Aktyvios guminės juostos atskiras šviesos segmentas
       const dx = (s.p1.x - s.p0.x) * S;
       const dz = (s.p1.y - s.p0.y) * S;
       const activeBarMat = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
+        color: sCol,
         emissive: sCol,
-        emissiveIntensity: 0.7,
-        roughness: 0.35
+        emissiveIntensity: 0.25,
+        roughness: 0.6
       });
       const activeBar = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(dx, dz), 0.12, 0.07), activeBarMat);
       activeBar.position.set((toX(s.p0.x) + toX(s.p1.x)) * 0.5, 0.13, (toZ(s.p0.y) + toZ(s.p1.y)) * 0.5);
@@ -864,7 +1000,19 @@ export class PinballRenderer3D {
       view.slingshots.set(s.id, { coverMat, activeBarMat, sCol });
     }
 
-    // 7. Pakeltos 3D Rampos (TubeGeometry chromo bėgiai + akrilo lovelis + atramos)
+    // 7. Tikri ploni chromuoti vielos bėgiai (4-Wire Chrome Wireform Ramps) – 100 % pramatoma apačia!
+    const wireRadius = 2.2 * S; // 0.022
+    const legFlangeGeo = new THREE.CylinderGeometry(0.055, 0.06, 0.02, 10);
+    const arrowShape = new THREE.Shape();
+    arrowShape.moveTo(0, 0.19);
+    arrowShape.lineTo(0.12, 0.02);
+    arrowShape.lineTo(0.055, 0.02);
+    arrowShape.lineTo(0.055, -0.15);
+    arrowShape.lineTo(-0.055, -0.15);
+    arrowShape.lineTo(-0.055, 0.02);
+    arrowShape.lineTo(-0.12, 0.02);
+    arrowShape.closePath();
+
     for (const ramp of physics.ramps) {
       if (!ramp.points || ramp.points.length < 2) continue;
       const nPts = ramp.points.length;
@@ -878,65 +1026,113 @@ export class PinballRenderer3D {
       const rCol = parseHexColor(ramp.color, 0x38bdf8);
       const halfW = (ramp.width || 48) * 0.5 * S;
 
-      // Dvigubi chromo bėgiai (wireforms) + permatoma juosta
-      const steps = 28;
-      const leftPts = [];
-      const rightPts = [];
-      const centerPts = [];
+      // 4 ploni lygiagretūs chromuoti strypai: 2 apačioje (bėgių pagrindas), 2 šonuose (apsauginiai kraštai)
+      const steps = 32;
+      const botLeftPts = [];
+      const botRightPts = [];
+      const sideLeftPts = [];
+      const sideRightPts = [];
       for (let i = 0; i <= steps; i++) {
         const u = i / steps;
         const p = curve.getPoint(u);
         const t = curve.getTangent(u);
         const perp = new THREE.Vector3(-t.z, 0, t.x).normalize();
-        leftPts.push(p.clone().addScaledVector(perp, halfW).add(new THREE.Vector3(0, 0.13, 0)));
-        rightPts.push(p.clone().addScaledVector(perp, -halfW).add(new THREE.Vector3(0, 0.13, 0)));
-        centerPts.push(p);
+        const bl = p.clone().addScaledVector(perp, halfW * 0.42).add(new THREE.Vector3(0, 0.01, 0));
+        const br = p.clone().addScaledVector(perp, -halfW * 0.42).add(new THREE.Vector3(0, 0.01, 0));
+        const sl = p.clone().addScaledVector(perp, halfW * 0.96).add(new THREE.Vector3(0, 0.125, 0));
+        const sr = p.clone().addScaledVector(perp, -halfW * 0.96).add(new THREE.Vector3(0, 0.125, 0));
+        botLeftPts.push(bl);
+        botRightPts.push(br);
+        sideLeftPts.push(sl);
+        sideRightPts.push(sr);
 
-        if (i > 2 && i < steps - 2 && i % 6 === 0 && p.y > 0.18) {
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, p.y, 8), this.mats.chrome);
+        // Ploni U-rėmelio skersiniai laikikliai
+        if (i > 1 && i < steps - 1 && i % 5 === 0) {
+          const tieGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([sl, bl, br, sr]), 10, 0.014, 6, false);
+          grp.add(new THREE.Mesh(tieGeo, this.mats.wireformChrome));
+        }
+
+        // Tamsios metalinės atramos (gunmetal) po rampa
+        if (i > 2 && i < steps - 2 && i % 6 === 0 && p.y > 0.14) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, p.y, 8), this.mats.gunmetal);
           leg.position.set(p.x, p.y * 0.5, p.z);
+          leg.castShadow = true;
           grp.add(leg);
+          const flange = new THREE.Mesh(legFlangeGeo, this.mats.gunmetal);
+          flange.position.set(p.x, 0.01, p.z);
+          grp.add(flange);
         }
       }
 
-      const railGeoL = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leftPts), 32, 0.024, 8, false);
-      const railGeoR = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rightPts), 32, 0.024, 8, false);
-      const railMat = new THREE.MeshStandardMaterial({
-        color: 0xf8fafc,
-        metalness: 1.0,
-        roughness: 0.06,
-        emissive: rCol,
-        emissiveIntensity: 0.25
-      });
-      grp.add(new THREE.Mesh(railGeoL, railMat));
-      grp.add(new THREE.Mesh(railGeoR, railMat));
+      grp.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(botLeftPts), 36, wireRadius, 8, false), this.mats.wireformChrome));
+      grp.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(botRightPts), 36, wireRadius, 8, false), this.mats.wireformChrome));
+      grp.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sideLeftPts), 36, wireRadius, 8, false), this.mats.wireformChrome));
+      grp.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sideRightPts), 36, wireRadius, 8, false), this.mats.wireformChrome));
 
-      const deckGeo = new THREE.TubeGeometry(curve, 32, halfW * 0.65, 6, false);
-      deckGeo.scale(1, 0.14, 1);
-      const deckMesh = new THREE.Mesh(deckGeo, this.mats.acrylicClear);
-      grp.add(deckMesh);
-
-      // Įvažiavimo neoninis vartų lankas
-      const entryTorus = new THREE.Mesh(
-        new THREE.TorusGeometry(halfW * 1.05, 0.03, 10, 24, Math.PI),
-        new THREE.MeshStandardMaterial({ color: rCol, emissive: rCol, emissiveIntensity: 1.1 })
-      );
+      // Tamsus metalinis įvažiavimo lankas su sodriu spalvotu akcentu
       const p0 = ramp.points[0];
       const p1 = ramp.points[1];
+      const entryRotY = Math.atan2(-(p1.y - p0.y), p1.x - p0.x) + Math.PI * 0.5;
+      const entryTorus = new THREE.Mesh(
+        new THREE.TorusGeometry(halfW * 1.04, 0.034, 10, 24, Math.PI),
+        this.mats.gunmetal
+      );
       entryTorus.position.set(toX(p0.x), 0.14, toZ(p0.y));
-      entryTorus.rotation.y = Math.atan2(-(p1.y - p0.y), p1.x - p0.x) + Math.PI * 0.5;
+      entryTorus.rotation.y = entryRotY;
       grp.add(entryTorus);
 
-      view.ramps.push({ ramp, railMat, rCol });
+      const entryAccentMat = new THREE.MeshStandardMaterial({
+        color: rCol,
+        emissive: rCol,
+        emissiveIntensity: 0.65,
+        roughness: 0.25
+      });
+      const entryAccent = new THREE.Mesh(
+        new THREE.TorusGeometry(halfW * 1.04, 0.018, 8, 20, Math.PI * 0.55),
+        entryAccentMat
+      );
+      entryAccent.position.set(toX(p0.x), 0.145, toZ(p0.y));
+      entryAccent.rotation.y = entryRotY;
+      entryAccent.rotation.z = Math.PI * 0.225;
+      grp.add(entryAccent);
+
+      // Juodai įrėmintas brangakmenio stiliaus įvažiavimo rodyklės įdėklas prieš rampą
+      const dirX = p1.x - p0.x;
+      const dirY = p1.y - p0.y;
+      const dirLen = Math.hypot(dirX, dirY) || 1;
+      const arrowX = toX(p0.x - (dirX / dirLen) * 34);
+      const arrowZ = toZ(p0.y - (dirY / dirLen) * 34);
+      const arrowGroup = new THREE.Group();
+      arrowGroup.position.set(arrowX, 0.01, arrowZ);
+      arrowGroup.rotation.y = entryRotY;
+
+      const bezelMesh = new THREE.Mesh(
+        new THREE.ShapeGeometry(arrowShape),
+        new THREE.MeshBasicMaterial({ color: 0x05070b })
+      );
+      bezelMesh.rotation.x = -Math.PI * 0.5;
+      bezelMesh.scale.set(1.22, 1.22, 1);
+      arrowGroup.add(bezelMesh);
+
+      const jewelMesh = new THREE.Mesh(
+        new THREE.ShapeGeometry(arrowShape),
+        new THREE.MeshStandardMaterial({ color: rCol, emissive: rCol, emissiveIntensity: 0.95, roughness: 0.2 })
+      );
+      jewelMesh.rotation.x = -Math.PI * 0.5;
+      jewelMesh.position.y = 0.004;
+      arrowGroup.add(jewelMesh);
+      grp.add(arrowGroup);
+
+      view.ramps.push({ ramp, railMat: entryAccentMat, rCol });
     }
 
-    // 8. Drop Targets, Rollovers, Spinners, Sinkholes, Ball Locks, Kickers, Teleporters, Posts, Gears, Captives
+    // 8. Drop Targets, Jewel Rollovers, Spinners, Sinkholes, Ball Locks, Kickers, Teleporters, Posts, Gears, Captives
     for (const dtT of physics.dropTargets) {
       const dx = (dtT.x2 - dtT.x1) * S;
       const dz = (dtT.y2 - dtT.y1) * S;
       const len = Math.max(0.24, Math.hypot(dx, dz));
       const c = parseHexColor(dtT.color, 0xfbbf24);
-      const mat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.55, roughness: 0.28 });
+      const mat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.22, roughness: 0.28 });
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, 0.26, 0.075), mat);
       mesh.position.set((toX(dtT.x1) + toX(dtT.x2)) * 0.5, 0.13, (toZ(dtT.y1) + toZ(dtT.y2)) * 0.5);
       mesh.rotation.y = Math.atan2(-dz, dx);
@@ -945,11 +1141,20 @@ export class PinballRenderer3D {
       view.dropTargets.set(dtT.id, { mesh, mat, c });
     }
 
+    const jewelBezelMat = new THREE.MeshBasicMaterial({ color: 0x05070b });
+    jewelBezelMat._sharedMat = true;
     for (const ro of physics.rollovers) {
-      const c = parseHexColor(ro.color, 0x34d399);
-      const mat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25, roughness: 0.2 });
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(ro.radius * S, ro.radius * S, 0.02, 18), mat);
-      disc.position.set(toX(ro.x), 0.012, toZ(ro.y));
+      const c = parseHexColor(ro.color, 0x10b981);
+      const bezel = new THREE.Mesh(
+        new THREE.CylinderGeometry(ro.radius * S + 0.032, ro.radius * S + 0.032, 0.016, 18),
+        jewelBezelMat
+      );
+      bezel.position.set(toX(ro.x), 0.008, toZ(ro.y));
+      grp.add(bezel);
+
+      const mat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.2, roughness: 0.22 });
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(ro.radius * S, ro.radius * S, 0.022, 18), mat);
+      disc.position.set(toX(ro.x), 0.013, toZ(ro.y));
       grp.add(disc);
       view.rollovers.set(ro.id, { mat, c });
     }
@@ -973,16 +1178,24 @@ export class PinballRenderer3D {
       shGrp.position.set(toX(sh.x), 0.015, toZ(sh.y));
       grp.add(shGrp);
       const c = parseHexColor(sh.color, 0xa855f7);
-      const ringMat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.0, roughness: 0.2 });
+      const outerBezel = new THREE.Mesh(
+        new THREE.TorusGeometry(sh.radius * S + 0.038, 0.022, 8, 26),
+        jewelBezelMat
+      );
+      outerBezel.rotation.x = Math.PI * 0.5;
+      outerBezel.position.y = 0.015;
+      shGrp.add(outerBezel);
+
+      const ringMat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.72, roughness: 0.22 });
       const hole = new THREE.Mesh(new THREE.CylinderGeometry(sh.radius * S, sh.radius * S, 0.03, 24), this.mats.gunmetal);
       shGrp.add(hole);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(sh.radius * S, 0.035, 10, 26), ringMat);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(sh.radius * S, 0.034, 10, 26), ringMat);
       ring.rotation.x = Math.PI * 0.5;
       ring.position.y = 0.02;
       shGrp.add(ring);
       let vortex = null;
       if (sh.mode === 'secret_portal') {
-        const vMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.65, side: THREE.DoubleSide });
+        const vMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
         vortex = new THREE.Mesh(new THREE.RingGeometry(sh.radius * 0.4 * S, sh.radius * 1.45 * S, 24), vMat);
         vortex.rotation.x = -Math.PI * 0.5;
         vortex.position.y = 0.04;
@@ -999,7 +1212,7 @@ export class PinballRenderer3D {
       const c = parseHexColor(bl.color, 0x38bdf8);
       const ring = new THREE.Mesh(
         new THREE.TorusGeometry(bl.radius * S, 0.04, 12, 26),
-        new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.0 })
+        new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.75 })
       );
       ring.rotation.x = Math.PI * 0.5;
       blGrp.add(ring);
@@ -1025,8 +1238,11 @@ export class PinballRenderer3D {
       kGrp.position.set(toX(k.x), 0.02, toZ(k.y));
       grp.add(kGrp);
       const c = parseHexColor(k.color, 0xf97316);
-      const ringMat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.1 });
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(k.radius * S, 0.04, 12, 24), ringMat);
+      const bezel = new THREE.Mesh(new THREE.TorusGeometry(k.radius * S + 0.036, 0.022, 8, 24), jewelBezelMat);
+      bezel.rotation.x = Math.PI * 0.5;
+      kGrp.add(bezel);
+      const ringMat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.65 });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(k.radius * S, 0.038, 12, 24), ringMat);
       ring.rotation.x = Math.PI * 0.5;
       kGrp.add(ring);
       view.kickers.set(k.id, { ringMat, c });
@@ -1037,17 +1253,17 @@ export class PinballRenderer3D {
       wrGrp.position.set(toX(wr.x), 0.03, toZ(wr.y));
       grp.add(wrGrp);
       const c = parseHexColor(wr.color, 0x22d3ee);
-      const outerMat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.3, roughness: 0.15 });
+      const outerMat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.78, roughness: 0.18 });
       const outer = new THREE.Mesh(new THREE.TorusGeometry(wr.radius * S, 0.045, 12, 28), outerMat);
       outer.rotation.x = Math.PI * 0.5;
       wrGrp.add(outer);
 
-      const innerMat = new THREE.MeshStandardMaterial({ color: 0xa78bfa, emissive: 0xa78bfa, emissiveIntensity: 1.2, roughness: 0.2 });
+      const innerMat = new THREE.MeshStandardMaterial({ color: 0xa78bfa, emissive: 0xa78bfa, emissiveIntensity: 0.7, roughness: 0.22 });
       const inner = new THREE.Mesh(new THREE.TorusGeometry(wr.radius * 0.68 * S, 0.03, 10, 22), innerMat);
       inner.rotation.x = Math.PI * 0.5;
       wrGrp.add(inner);
 
-      const coreMat = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.35 });
+      const coreMat = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.25 });
       const core = new THREE.Mesh(new THREE.CircleGeometry(wr.radius * 0.62 * S, 24), coreMat);
       core.rotation.x = -Math.PI * 0.5;
       wrGrp.add(core);
@@ -1070,7 +1286,7 @@ export class PinballRenderer3D {
       cBall.position.set(toX(cb.bx), cb.radius * S, toZ(cb.by));
       cBall.castShadow = true;
       grp.add(cBall);
-      const bellMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.9, roughness: 0.15, emissive: 0xca8a04, emissiveIntensity: 0.4 });
+      const bellMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.88, roughness: 0.2, emissive: 0xca8a04, emissiveIntensity: 0.25 });
       const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, 0.22, 16), bellMat);
       bell.position.set(toX(cb.x2), 0.14, toZ(cb.y2));
       grp.add(bell);
@@ -1092,7 +1308,7 @@ export class PinballRenderer3D {
 
     for (const p of physics.posts) {
       const c = parseHexColor(p.color, 0x10b981);
-      const pMat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.55 });
+      const pMat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.18 });
       const mesh = new THREE.Mesh(new THREE.CylinderGeometry(p.radius * S, p.radius * 1.1 * S, 0.26, 16), pMat);
       mesh.position.set(toX(p.x), 0.13, toZ(p.y));
       mesh.castShadow = true;
@@ -1445,8 +1661,8 @@ export class PinballRenderer3D {
     if (this.builtTableKey !== buildKey) {
       this.builtTableKey = buildKey;
       this._buildSceneForPhysics(physics);
-      this._camFocusZ = physics.hasPlunger ? Math.max(0, physics.height * S * 0.5 - 3.5) : 0;
       this._camFocusX = 0;
+      this._snapCamNextFrame = true;
     }
 
     const v = this.view;
@@ -1466,29 +1682,29 @@ export class PinballRenderer3D {
       entry.domeGroup.position.y = fl * 0.09;
       const sc = 1 + fl * 0.16;
       entry.domeGroup.scale.set(sc, 1, sc);
-      entry.capMat.emissiveIntensity = entry.baseEmissive + fl * 2.1;
-      entry.skirtMat.emissiveIntensity = 0.9 + fl * 2.2;
+      entry.capMat.emissiveIntensity = entry.baseEmissive + fl * 0.4;
+      entry.skirtMat.emissiveIntensity = 0.4 + fl * 1.1;
     }
 
     for (const s of physics.slingshots) {
       const entry = v.slingshots.get(s.id);
       if (!entry) continue;
       const fl = s.flash || 0;
-      entry.coverMat.emissiveIntensity = 0.35 + fl * 1.8;
-      entry.activeBarMat.emissiveIntensity = 0.6 + fl * 2.4;
+      entry.coverMat.emissiveIntensity = 0.16 + fl * 0.7;
+      entry.activeBarMat.emissiveIntensity = 0.25 + fl * 0.95;
     }
 
     for (const dtT of physics.dropTargets) {
       const entry = v.dropTargets.get(dtT.id);
       if (!entry) continue;
       entry.mesh.position.y = dtT.down ? -0.14 : 0.13;
-      entry.mat.emissiveIntensity = dtT.down ? 0.1 : 0.55 + (dtT.flash || 0) * 1.5;
+      entry.mat.emissiveIntensity = dtT.down ? 0.06 : 0.22 + (dtT.flash || 0) * 0.8;
     }
 
     for (const ro of physics.rollovers) {
       const entry = v.rollovers.get(ro.id);
       if (!entry) continue;
-      entry.mat.emissiveIntensity = ro.lit ? 1.55 : 0.25 + 0.15 * Math.sin(this.time * 4);
+      entry.mat.emissiveIntensity = ro.lit ? 1.65 : 0.18 + 0.06 * Math.sin(this.time * 4);
     }
 
     for (const sp of physics.spinners) {
@@ -1502,7 +1718,7 @@ export class PinballRenderer3D {
     for (const sh of physics.sinkholes) {
       const entry = v.sinkholes.get(sh.id);
       if (!entry) continue;
-      entry.ringMat.emissiveIntensity = 0.9 + 0.4 * Math.sin(this.time * 5) + (sh.flash || 0);
+      entry.ringMat.emissiveIntensity = 0.65 + 0.2 * Math.sin(this.time * 5) + (sh.flash || 0) * 0.7;
       if (entry.vortex) {
         entry.vortex.visible = Boolean(sh.unlocked);
         if (sh.unlocked) {
@@ -1516,7 +1732,7 @@ export class PinballRenderer3D {
     for (const k of physics.kickers) {
       const entry = v.kickers.get(k.id);
       if (entry) {
-        entry.ringMat.emissiveIntensity = 1.0 + (k.flash || 0) * 1.8;
+        entry.ringMat.emissiveIntensity = 0.65 + (k.flash || 0) * 0.9;
       }
     }
 
@@ -1525,9 +1741,9 @@ export class PinballRenderer3D {
       if (entry) {
         entry.outer.rotation.z = this.time * 2.2;
         entry.inner.rotation.z = -this.time * 3.8;
-        const activeBoost = wr.capturedBallId !== null ? 1.8 : wr.flash || 0;
-        entry.outerMat.emissiveIntensity = 1.2 + activeBoost;
-        entry.coreMat.opacity = wr.capturedBallId !== null ? 0.72 : 0.28 + 0.1 * Math.sin(this.time * 6);
+        const activeBoost = wr.capturedBallId !== null ? 0.85 : (wr.flash || 0) * 0.65;
+        entry.outerMat.emissiveIntensity = 0.78 + activeBoost;
+        entry.coreMat.opacity = wr.capturedBallId !== null ? 0.55 : 0.22 + 0.08 * Math.sin(this.time * 6);
       }
     }
 
@@ -1549,7 +1765,7 @@ export class PinballRenderer3D {
       const entry = v.captiveBalls.get(cb.id);
       if (entry) {
         entry.cBall.position.set(toX(cb.bx), cb.radius * S, toZ(cb.by));
-        entry.bellMat.emissiveIntensity = 0.35 + (cb.bellFlash || 0) * 2.2;
+        entry.bellMat.emissiveIntensity = 0.25 + (cb.bellFlash || 0) * 0.95;
       }
     }
 
@@ -1585,7 +1801,7 @@ export class PinballRenderer3D {
     if (v.centerPost && physics.centerPost) {
       const cp = physics.centerPost;
       v.centerPost.mesh.position.y = -0.14 + cp.rise * 0.27;
-      v.centerPost.mat.emissiveIntensity = cp.active ? 1.1 + (cp.flash || 0) : 0.1;
+      v.centerPost.mat.emissiveIntensity = cp.active ? 0.75 + (cp.flash || 0) * 0.5 : 0.1;
     }
 
     if (v.centerShield) {
@@ -1612,35 +1828,35 @@ export class PinballRenderer3D {
       } else if (v.boss.type === 'golem') {
         v.boss.shieldArc.rotation.y = -b.shieldAngle + Math.PI * 0.5;
       } else if (v.boss.type === 'volcano') {
-        v.boss.magmaMat.emissiveIntensity = 1.3 + 0.5 * Math.sin(this.time * 5.5) + (b.flash || 0) * 1.5;
+        v.boss.magmaMat.emissiveIntensity = 0.95 + 0.25 * Math.sin(this.time * 5.5) + (b.flash || 0) * 0.8;
       }
       this.accentLight.position.set(toX(b.x), 0.9, toZ(b.y));
       this.accentLight.color.setHex(parseHexColor(b.color, 0xf43f5e));
-      this.accentLight.intensity = b.vulnerable ? 1.6 : 0.7;
+      this.accentLight.intensity = b.vulnerable ? 0.8 : 0.35;
     } else {
-      this.accentLight.intensity = v.lavaMat ? 1.2 : 0.35;
+      this.accentLight.intensity = v.lavaMat ? 0.5 : 0;
     }
 
-    // LED juostų šviesų šou
+    // LED juostų šviesų šou (švyti tik mažyčiai HDR LED taškai, be aplinkinio rūko!)
     const isStrobe = Boolean(extra.wizardActive) || extra.powerState?.activeId === 'rainbow_multiball' || (this.lightShow.timer > 0 && this.lightShow.mode === 'strobe');
     for (const led of v.leds) {
-      let bright = 0.25;
+      let bright = 0.15;
       let colHex = parseHexColor(physics.table?.theme?.primary, 0x38bdf8);
       if (isStrobe) {
         this._tmpColor.setHSL(((this.time * 0.8 + led.idx * 0.07) % 1), 1.0, 0.55);
         led.mat.color.copy(this._tmpColor);
         led.mat.emissive.copy(this._tmpColor);
-        bright = 1.4 + 0.8 * Math.sin(this.time * 22 + led.idx);
+        bright = 1.6 + 0.4 * Math.sin(this.time * 22 + led.idx);
       } else if (this.lightShow.timer > 0) {
         colHex = parseHexColor(this.lightShow.color, colHex);
         const dist = Math.abs(led.py - this.lightShow.originY);
         const wave = Math.max(0, 1 - dist / 460);
-        bright = 0.4 + 1.8 * wave * (this.lightShow.timer / Math.max(0.05, this.lightShow.maxTimer));
+        bright = 0.2 + 1.65 * wave * (this.lightShow.timer / Math.max(0.05, this.lightShow.maxTimer));
         led.mat.color.setHex(colHex);
         led.mat.emissive.setHex(colHex);
       } else {
         const wave = Math.sin(this.time * 4.5 - led.idx * 0.55);
-        bright = wave > 0.2 ? 0.55 + wave * 0.95 : 0.18;
+        bright = wave > 0.25 ? 0.95 + wave * 0.85 : 0.15;
         led.mat.color.setHex(colHex);
         led.mat.emissive.setHex(colHex);
       }
@@ -1648,7 +1864,7 @@ export class PinballRenderer3D {
     }
 
     if (v.waterMat) {
-      v.waterMat.opacity = 0.36 + 0.08 * Math.sin(this.time * 2.4);
+      v.waterMat.opacity = 0.22 + 0.04 * Math.sin(this.time * 2.4);
     }
 
     // Slaptųjų kambarių elementai
@@ -1775,13 +1991,9 @@ export class PinballRenderer3D {
     if (this.trailMesh.instanceColor) this.trailMesh.instanceColor.needsUpdate = true;
 
     if (hasBall && activePower) {
-      this.ballLight.position.set(firstBallX, 0.45, firstBallZ);
-      this.ballLight.color.setHex(parseHexColor(powerState?.color, 0x38bdf8));
-      this.ballLight.intensity = 2.6;
-    } else if (hasBall) {
       this.ballLight.position.set(firstBallX, 0.4, firstBallZ);
-      this.ballLight.color.setHex(0xe0f2fe);
-      this.ballLight.intensity = 0.55;
+      this.ballLight.color.setHex(parseHexColor(powerState?.color, 0x38bdf8));
+      this.ballLight.intensity = 0.85;
     } else {
       this.ballLight.intensity = 0;
     }
@@ -1820,47 +2032,52 @@ export class PinballRenderer3D {
       }
     }
 
-    // 4. Prisitaikanti 3D Perspektyvinė kamera (Arcade 44° vs Tactical 24° nuo vertikalės)
-    const aspect = Math.max(0.42, viewW / Math.max(1, viewH));
-    const fovRad = (40 * Math.PI) / 180;
-    const tanHalfFov = Math.tan(fovRad * 0.5);
-    const halfTableW = physics.width * S * 0.5 + 0.42;
-    const minWidthDist = halfTableW / (aspect * tanHalfFov);
+    // 4. Prisitaikanti ir griežtai apribota 3D Perspektyvinė kamera (jokios tuščios erdvės virš Backboard!)
+    const tiltDeg = this.cameraMode === 'tactical' ? 24 : 44;
+    const lookOffsetZ = this.cameraMode === 'arcade' ? 0.55 : 0.15;
+    const camBounds = computeCamera3DBounds({
+      tableWidth: physics.width,
+      tableHeight: physics.height,
+      viewW,
+      viewH,
+      fovDeg: 40,
+      tiltDeg,
+      backboardTopY: 1.85,
+      lookY: 0.12,
+      lookOffsetZ,
+      scale: S
+    });
 
-    let dist;
     let desiredFocusX = 0;
-    let desiredFocusZ = 0;
-    if (physics.height <= 1150) {
-      // Slaptas kambarys: visas kambarys matomas iškart
-      const fitHeightDist = (physics.height * S * 0.56) / tanHalfFov;
-      dist = clamp(Math.max(minWidthDist, fitHeightDist), 10.5, 22);
-    } else {
-      const maxPanZ = Math.max(0, physics.height * S * 0.5 - 3.0);
+    let rawFocusZ = physics.hasPlunger ? camBounds.maxZ : 0;
+    if (physics.height > 1150) {
       const targetBall = camera2d.pickTargetBall(physics.balls);
       if (targetBall && Number.isFinite(targetBall.y)) {
-        desiredFocusX = toX(targetBall.x) * 0.28;
-        desiredFocusZ = clamp(toZ(targetBall.y) + clamp(targetBall.vy * 0.0012, -1.2, 1.2), -maxPanZ, maxPanZ);
-      } else {
-        desiredFocusZ = maxPanZ * 0.82;
+        desiredFocusX = clamp(toX(targetBall.x) * 0.14, -0.55, 0.55);
+        rawFocusZ = toZ(targetBall.y) + clamp(targetBall.vy * 0.0012, -1.1, 1.1);
       }
-      dist = clamp(minWidthDist, 10.2, 20.5);
+    }
+    const desiredFocusZ = camBounds.clampZ(rawFocusZ);
+
+    if (this._snapCamNextFrame) {
+      this._camFocusX = desiredFocusX;
+      this._camFocusZ = desiredFocusZ;
+      this._snapCamNextFrame = false;
+    } else {
+      this._camFocusX += (desiredFocusX - this._camFocusX) * 0.14;
+      this._camFocusZ = camBounds.clampZ(this._camFocusZ + (desiredFocusZ - this._camFocusZ) * 0.14);
     }
 
-    this._camFocusX += (desiredFocusX - this._camFocusX) * 0.14;
-    this._camFocusZ += (desiredFocusZ - this._camFocusZ) * 0.14;
-
-    const tiltDeg = this.cameraMode === 'tactical' ? 24 : 44;
-    const tiltRad = (tiltDeg * Math.PI) / 180;
-    const camY = dist * Math.cos(tiltRad);
-    const camZ = this._camFocusZ + dist * Math.sin(tiltRad);
-    const shakeX = (camera2d.shakeX || 0) * 0.012;
-    const shakeZ = (camera2d.shakeY || 0) * 0.012;
+    const camY = camBounds.camY;
+    const camZ = this._camFocusZ + camBounds.camZOffset;
+    const shakeX = clamp((camera2d.shakeX || 0) * 0.01, -0.06, 0.06);
+    const shakeZ = clamp((camera2d.shakeY || 0) * 0.01, -0.05, 0.05);
 
     this.camera3d.position.set(this._camFocusX + shakeX, camY, camZ + shakeZ);
-    this.camera3d.lookAt(this._camFocusX * 0.65, 0.12, this._camFocusZ - (this.cameraMode === 'arcade' ? 0.55 : 0.15));
+    this.camera3d.lookAt(this._camFocusX * 0.65, 0.12, this._camFocusZ - lookOffsetZ);
     this.camera3d.updateMatrixWorld();
 
-    this.dirLight.position.set(this._camFocusX + 4.2, 15, this._camFocusZ + 3.5);
+    this.dirLight.position.set(this._camFocusX + 2.6, 15.5, this._camFocusZ + 6.2);
     this.dirLight.target.position.set(this._camFocusX, 0, this._camFocusZ);
     this.dirLight.target.updateMatrixWorld();
 
