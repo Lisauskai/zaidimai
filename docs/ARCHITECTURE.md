@@ -75,7 +75,16 @@ bosas.eu/
     └── pinbolas/               # 5. Antigravitacijos Pinbolas (Stern / Demon's Tilt stiliaus 2D pinbolas)
         ├── index.html
         ├── style.css
-        ├── assets/             # Vektoriniai SVG ir pasirenkami rastriniai playfield_<id>.webp / .png bei secret_<roomId>.webp / .png fonai
+        ├── assets/             # Vektoriniai SVG ir optimizuoti rastriniai playfield_<id>.webp (< 600 KB) bei 800×1050 secret_<roomId>.webp (< 400 KB) fonai
+        │   ├── playfield_station.webp
+        │   ├── playfield_workshop.webp
+        │   ├── playfield_volcano.webp
+        │   ├── secret_asteroid_shooter.webp
+        │   ├── secret_coral_cave.webp
+        │   ├── secret_gear_vault.webp
+        │   ├── secret_lava_minecarts.webp
+        │   ├── secret_train_tunnel.webp
+        │   ├── secret_zero_g_reactor.webp
         │   ├── table_station.svg
         │   ├── table_workshop.svg
         │   └── table_volcano.svg
@@ -234,7 +243,7 @@ Kadangi `shared/edu-gate.js` viduje importuoja:
 
 ### Kitos `?v=` versijos projektuose
 - Visi `/shared/` moduliai ir visų 5 žaidimų bei `/admin/` `/shared/*` importai sinchronizuoti su `?v=20261207g`.
-- `games/pinbolas/` ir `/admin/` atnaujinti fizikos, renderinimo, slaptųjų kambarių, kameros, stalų ir valdymo moduliai (`physics.js`, `camera.js`, `art.js`, `renderer.js`, `secret-rooms.js`, `main.js`, `tables/registry.js`, `tables/station.js`, `tables/workshop.js`, `tables/volcano.js`, `games/pinbolas/index.html`, `admin/admin.js`, `admin/index.html`) naudoja `?v=20261208i` (`games/pinbolas/style.css` – `?v=20261208h`; `missions.js` – `?v=20261208e`; `admin/style.css` – `?v=20261208c`); likę `pinbolas` moduliai (`powers.js`, `power-quiz.js`) naudoja `?v=20261207q`, `audio.js` – `?v=20261207n`, `dmd.js` – `?v=20261207k`, o šakninis `style.css` – `?v=20261207e`. Pagrindinių 3 stalų iliustracijos saugomos optimizuotu `.webp` formatu (`/games/pinbolas/assets/playfield_*.webp`, `< 600 KB`).
+- `games/pinbolas/` ir `/admin/` atnaujinti atvaizdavimo, krovimo, stiliaus ir valdymo failai (`main.js`, `renderer.js`, `art.js`, `games/pinbolas/style.css`, `games/pinbolas/index.html`, `admin/admin.js`, `admin/index.html`, `DOC_CACHE_VER` bei `SKIN_ASSET_VER`) naudoja `?v=20261208j`; kiti `pinbolas` moduliai (`physics.js`, `camera.js`, `secret-rooms.js`, `tables/registry.js`, `tables/station.js`, `tables/workshop.js`, `tables/volcano.js`) naudoja `?v=20261208i` (`missions.js` – `?v=20261208e`; `admin/style.css` – `?v=20261208c`); likę `pinbolas` moduliai (`powers.js`, `power-quiz.js`) naudoja `?v=20261207q`, `audio.js` – `?v=20261207n`, `dmd.js` – `?v=20261207k`, o šakninis `style.css` – `?v=20261207e`. Pagrindinių 3 stalų iliustracijos saugomos optimizuotu `.webp` formatu (`/games/pinbolas/assets/playfield_*.webp`, `< 600 KB`), o visų 6 slaptųjų kambarių fonai – `800×1050` `.webp` formatu (`/games/pinbolas/assets/secret_*.webp`, `< 400 KB`).
 - `games/gynyba/`: `balance.js`/`engine.js`/`renderer.js` naudoja `?v=20261121s`.
 - `games/logika/`: vidiniai galvosūkių moduliai naudoja `?v=20261113n`.
 - **Taisyklė keitimams:** keičiant bet kurio žaidimo vidinį JS ar CSS failą, būtina sinchroniškai pakelti to žaidimo failų `?v=` parametrą, kad GitHub Pages / Cloudflare CDN neliktų pasenusių naršyklės podėlio (*cache*) kopijų.

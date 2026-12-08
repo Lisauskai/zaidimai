@@ -8,7 +8,7 @@ import { PROFILES } from '../../../shared/edu-bank.js?v=20261207g';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261207g';
 import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261208i';
 import { PinballCamera, getFloorForY, getTableFloors } from './camera.js?v=20261208i';
-import { PinballRenderer } from './renderer.js?v=20261208i';
+import { PinballRenderer } from './renderer.js?v=20261208j';
 import {
   TABLES,
   getTableById,
@@ -208,6 +208,10 @@ const renderer = new PinballRenderer();
 const audio = new PinballAudio();
 
 let rafId = null;
+let loopRunning = false;
+let currentDpr = 1;
+let canvasViewW = 0;
+let canvasViewH = 0;
 let lastTimestamp = 0;
 let gamePaused = false;
 let gameFinishing = false;
@@ -1001,8 +1005,15 @@ function resizeCanvas() {
   const rawDpr = window.devicePixelRatio || 1;
   const dpr = Math.min(rawDpr, w * h >= 260000 || rawDpr > 2 ? 1.5 : 2);
 
-  canvas.width = Math.floor(w * dpr);
-  canvas.height = Math.floor(h * dpr);
+  currentDpr = dpr;
+  canvasViewW = w;
+  canvasViewH = h;
+
+  const targetW = Math.floor(w * dpr);
+  const targetH = Math.floor(h * dpr);
+  if (canvas.width !== targetW) canvas.width = targetW;
+  if (canvas.height !== targetH) canvas.height = targetH;
+
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   camera.resize(w, h);
   dmd.resize();
@@ -1011,6 +1022,13 @@ function resizeCanvas() {
 window.addEventListener('resize', () => {
   if (currentScreen === 'game') resizeCanvas();
 });
+
+if (typeof ResizeObserver !== 'undefined' && canvasWrap) {
+  const wrapResizeObserver = new ResizeObserver(() => {
+    if (currentScreen === 'game') resizeCanvas();
+  });
+  wrapResizeObserver.observe(canvasWrap);
+}
 
 function getEffectiveMultiplier() {
   const wizMult = missionManager?.wizardMode.active ? 3 : 1;
@@ -1564,45 +1582,58 @@ function gameLoop(timestamp) {
 
   const activePhys = secretRoomManager.active ? secretRoomManager.physics : physics;
   if (activePhys) {
-    const rawDpr = window.devicePixelRatio || 1;
-  const dpr = Math.min(rawDpr, w * h >= 260000 || rawDpr > 2 ? 1.5 : 2);
+    if (canvas.width <= 0 || canvas.height <= 0 || canvasViewW <= 0 || canvasViewH <= 0) {
+      resizeCanvas();
+    }
+    const dpr = currentDpr || 1;
+    const viewW = canvasViewW || canvas.width / dpr;
+    const viewH = canvasViewH || canvas.height / dpr;
     const bucket = currentProfile ? saveData[currentProfile] : null;
     const rawSkin = bucket?.selectedSkin || 'chrome';
     const skinDef = BALL_SKINS[rawSkin];
     const activeSkin =
       skinDef && getAccumulatedPoints(bucket) >= skinDef.unlockPoints ? skinDef.id : 'chrome';
-    renderer.render(ctx, activePhys, camera, canvas.width / dpr, canvas.height / dpr, {
-      missionHighlights: secretRoomManager.active ? [] : missionManager?.getHighlightedTargets(physics),
-      powerState: secretRoomManager.active ? null : powerManager.getRenderState(),
-      ballSkinId: activeSkin,
-      multiplier: secretRoomManager.active ? 1 : getEffectiveMultiplier(),
-      wizardActive: !secretRoomManager.active && Boolean(missionManager?.wizardMode.active),
-      flashAlpha: secretRoomManager.flashAlpha,
-      secretRoomExitBanner: !secretRoomManager.active ? secretRoomExitBanner : null,
-      secretRoom: secretRoomManager.active
-        ? {
-            name: secretRoomManager.roomDef.name,
-            timeLeft: secretRoomManager.timeLeft,
-            roomScore: secretRoomManager.roomScore,
-            introTimer: secretRoomManager.introTimer,
-            ruleText: secretRoomManager.roomDef.ruleText || '',
-            gravityFlipInterval: secretRoomManager.roomDef.gravityFlipInterval || 0,
-            gravityDir: secretRoomManager.gravityDir
-          }
-        : null
-    });
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    try {
+      renderer.render(ctx, activePhys, camera, viewW, viewH, {
+        missionHighlights: secretRoomManager.active ? [] : missionManager?.getHighlightedTargets(physics),
+        powerState: secretRoomManager.active ? null : powerManager.getRenderState(),
+        ballSkinId: activeSkin,
+        multiplier: secretRoomManager.active ? 1 : getEffectiveMultiplier(),
+        wizardActive: !secretRoomManager.active && Boolean(missionManager?.wizardMode.active),
+        flashAlpha: secretRoomManager.flashAlpha,
+        secretRoomExitBanner: !secretRoomManager.active ? secretRoomExitBanner : null,
+        secretRoom: secretRoomManager.active
+          ? {
+              name: secretRoomManager.roomDef.name,
+              timeLeft: secretRoomManager.timeLeft,
+              roomScore: secretRoomManager.roomScore,
+              introTimer: secretRoomManager.introTimer,
+              ruleText: secretRoomManager.roomDef.ruleText || '',
+              gravityFlipInterval: secretRoomManager.roomDef.gravityFlipInterval || 0,
+              gravityDir: secretRoomManager.gravityDir
+            }
+          : null
+      });
+    } catch (err) {
+      console.error('[Pinbolas] Render error:', err);
+    }
   }
 
-  rafId = requestAnimationFrame(gameLoop);
+  if (loopRunning) {
+    rafId = requestAnimationFrame(gameLoop);
+  }
 }
 
 function startLoop() {
   stopLoop();
+  loopRunning = true;
   lastTimestamp = 0;
   rafId = requestAnimationFrame(gameLoop);
 }
 
 function stopLoop() {
+  loopRunning = false;
   if (rafId !== null) {
     cancelAnimationFrame(rafId);
     rafId = null;

@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – STERN / DEMON'S TILT 2D RENDERER ====================
 import { FLOORS } from './camera.js?v=20261208i';
 import { getBallSkin } from './powers.js?v=20261207q';
-import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261208i';
+import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261208j';
 
 const MAX_PARTICLES = 160;
 
@@ -267,14 +267,19 @@ export class PinballRenderer {
     const boardCanvas = this._getOrBuildBoardCanvas(physics, boardOpts);
     let visTop = 0;
     let visBot = physics.height;
-    if (boardCanvas) {
-      const pad = Math.abs(camera.shakeY || 0) + 28;
-      const sy = Math.max(0, Math.min(boardCanvas.height - 1, Math.floor((camera.y || 0) - pad)));
-      const visH = Math.ceil((camera.visibleWorldH || physics.height) + pad * 2);
-      const sh = Math.max(1, Math.min(boardCanvas.height - sy, visH));
+    if (boardCanvas && boardCanvas.width > 0 && boardCanvas.height > 0) {
+      const bw = Math.floor(boardCanvas.width);
+      const bh = Math.floor(boardCanvas.height);
+      const camY = Number.isFinite(camera?.y) ? camera.y : 0;
+      const shakeY = Number.isFinite(camera?.shakeY) ? Math.abs(camera.shakeY) : 0;
+      const visibleH =
+        Number.isFinite(camera?.visibleWorldH) && camera.visibleWorldH > 0 ? camera.visibleWorldH : bh;
+      const pad = Math.ceil(shakeY) + 28;
+      const sy = Math.max(0, Math.min(bh - 1, Math.floor(camY - pad)));
+      const sh = Math.max(1, Math.min(bh - sy, Math.ceil(visibleH + pad * 2)));
       visTop = sy;
       visBot = sy + sh;
-      ctx.drawImage(boardCanvas, 0, sy, boardCanvas.width, sh, 0, sy, boardCanvas.width, sh);
+      ctx.drawImage(boardCanvas, 0, sy, bw, sh, 0, sy, bw, sh);
     } else {
       paintPlayfieldArt(ctx, physics, boardOpts);
     }
@@ -417,7 +422,8 @@ export class PinballRenderer {
 
   _getGlowSprite(color) {
     if (!this._glowSprites) this._glowSprites = new Map();
-    if (this._glowSprites.has(color)) return this._glowSprites.get(color);
+    const key = typeof color === 'string' && color.trim() ? color.trim() : '#38bdf8';
+    if (this._glowSprites.has(key)) return this._glowSprites.get(key);
     let sp = null;
     if (typeof OffscreenCanvas !== 'undefined') {
       sp = new OffscreenCanvas(32, 32);
@@ -430,8 +436,13 @@ export class PinballRenderer {
     const sctx = sp.getContext('2d');
     if (!sctx) return null;
     const g = sctx.createRadialGradient(16, 16, 1.5, 16, 16, 16);
-    g.addColorStop(0, color);
-    g.addColorStop(0.42, color);
+    try {
+      g.addColorStop(0, key);
+      g.addColorStop(0.42, key);
+    } catch (e) {
+      g.addColorStop(0, '#38bdf8');
+      g.addColorStop(0.42, '#38bdf8');
+    }
     g.addColorStop(1, 'rgba(0, 0, 0, 0)');
     sctx.fillStyle = g;
     sctx.fillRect(0, 0, 32, 32);
@@ -439,7 +450,7 @@ export class PinballRenderer {
       const oldest = this._glowSprites.keys().next().value;
       this._glowSprites.delete(oldest);
     }
-    this._glowSprites.set(color, sp);
+    this._glowSprites.set(key, sp);
     return sp;
   }
 
@@ -1941,15 +1952,16 @@ export class PinballRenderer {
 
     // Smūgio blyksnis atmušimo vietoje
     if (flash > 0.05) {
+      const hitX = Number.isFinite(bf.lastHitX) ? bf.lastHitX : (bf.x1 + bf.x2) * 0.5;
       const sprite = this._getGlowSprite(col);
       ctx.globalAlpha = Math.min(0.95, flash);
       if (sprite) {
         const r = 34 + flash * 24;
-        ctx.drawImage(sprite, bf.lastHitX - r, bf.y - r, r * 2, r * 2);
+        ctx.drawImage(sprite, hitX - r, bf.y - r, r * 2, r * 2);
       } else {
         ctx.fillStyle = col;
         ctx.beginPath();
-        ctx.arc(bf.lastHitX, bf.y, 26 * flash + 8, 0, Math.PI * 2);
+        ctx.arc(hitX, bf.y, 26 * flash + 8, 0, Math.PI * 2);
         ctx.fill();
       }
     }

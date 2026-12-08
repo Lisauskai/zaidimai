@@ -12,6 +12,7 @@ export const SECRET_RASTER_ROOMS = new Set([
   'coral_cave',
   'lava_minecarts'
 ]);
+const SKIN_ASSET_VER = '20261208j';
 const _skinImages = new Map();
 const _skinVersions = new Map();
 const _skinMissing = new Set();
@@ -42,7 +43,7 @@ export function preloadTableSkin(tableId) {
   img.onerror = () => {
     if (!img._triedPng) {
       img._triedPng = true;
-      const pngRel = `../assets/${getSkinAssetName(tableId, 'png')}`;
+      const pngRel = `../assets/${getSkinAssetName(tableId, 'png')}?v=${SKIN_ASSET_VER}`;
       try {
         img.src = new URL(pngRel, import.meta.url).href;
       } catch (e) {
@@ -54,7 +55,7 @@ export function preloadTableSkin(tableId) {
     }
   };
 
-  const webpRel = `../assets/${webpFile}`;
+  const webpRel = `../assets/${webpFile}?v=${SKIN_ASSET_VER}`;
   try {
     img.src = new URL(webpRel, import.meta.url).href;
   } catch (e) {
