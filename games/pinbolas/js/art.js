@@ -518,8 +518,8 @@ function paintWorkshopArtwork(ctx, w, h, physics = null) {
   }
 
   // 3. Tamsiai žalia brėžinio plokštė su auksiniu ir juodu rėmeliu
-  const gridTop = h >= 1500 ? 810 : 120;
-  const gridBot = h >= 1500 ? 1270 : h - 120;
+  const gridTop = h >= 1500 ? 740 : 120;
+  const gridBot = h >= 1500 ? 1190 : h - 120;
   ctx.save();
   const bpG = ctx.createLinearGradient(0, gridTop, 0, gridBot);
   bpG.addColorStop(0, '#064e3b');
@@ -562,9 +562,9 @@ function paintWorkshopArtwork(ctx, w, h, physics = null) {
     ? [
         [210, 480, 72, 14, '#d97706', '#6b3410'],
         [525, 515, 56, 12, '#b45309', '#451a03'],
-        [240, 1085, 76, 14, '#eab308', '#713f12'],
-        [505, 1015, 86, 16, '#d97706', '#451a03'],
-        [372, 1680, 74, 14, '#f59e0b', '#78350f']
+        [240, 1020, 76, 14, '#eab308', '#713f12'],
+        [505, 955, 86, 16, '#d97706', '#451a03'],
+        [372, Math.round(h - 460), 74, 14, '#f59e0b', '#78350f']
       ]
     : [
         [220, h * 0.45, 78, 14, '#d97706', '#6b3410'],
@@ -598,7 +598,7 @@ function paintWorkshopArtwork(ctx, w, h, physics = null) {
   if (h >= 1500) drawSteamPipe(676, 280, h - 280);
 
   // Vakuuminės lempos (sodri gintarinė šviesa, be balto išdegimo)
-  const tubes = h >= 1500 ? [[135, 290], [608, 290], [118, 1320], [625, 1320]] : [[115, 210], [685, 210]];
+  const tubes = h >= 1500 ? [[135, 290], [608, 290], [118, Math.round(h - 620)], [625, Math.round(h - 620)]] : [[115, 210], [685, 210]];
   for (const [tx, ty] of tubes) {
     ctx.save();
     const glow = ctx.createRadialGradient(tx, ty - 10, 2, tx, ty - 10, 26);
@@ -837,9 +837,11 @@ function paintLowerApron(ctx, physics) {
   ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  // Kairė instrukcijų kortelė
+  // Kairė instrukcijų kortelė (patraukta arčiau vidaus, kad nenukirstų kampai)
+  const lxBox = 46;
+  const lyBox = h - 46;
   ctx.fillStyle = 'rgba(2, 6, 23, 0.9)';
-  rRect(ctx, 32, h - 42, 128, 34, 6);
+  rRect(ctx, lxBox, lyBox, 128, 32, 6);
   ctx.fill();
   ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
   ctx.lineWidth = 1.2;
@@ -847,14 +849,15 @@ function paintLowerApron(ctx, physics) {
   ctx.fillStyle = '#e2e8f0';
   ctx.font = '800 9px Outfit, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('BOSAS.EU • 3 BALLS', 96, h - 29);
+  ctx.fillText('BOSAS.EU • 3 BALLS', lxBox + 64, lyBox + 12);
   ctx.fillStyle = primary;
-  ctx.fillText(floorLabel, 96, h - 17);
+  ctx.fillText(floorLabel, lxBox + 64, lyBox + 24);
 
-  // Dešinė stalo pavadinimo lentelė
-  const rxBox = laneRight - 208;
+  // Dešinė stalo pavadinimo lentelė (patraukta į vidų nuo šoninio kampo)
+  const rwBox = 188;
+  const rxBox = laneRight - rwBox - 30;
   ctx.fillStyle = 'rgba(2, 6, 23, 0.9)';
-  rRect(ctx, rxBox, h - 42, 198, 34, 6);
+  rRect(ctx, rxBox, lyBox, rwBox, 32, 6);
   ctx.fill();
   ctx.strokeStyle = `${accent}99`;
   ctx.lineWidth = 1.2;
@@ -862,13 +865,13 @@ function paintLowerApron(ctx, physics) {
   ctx.fillStyle = '#fde68a';
   ctx.font = '800 10px Fredoka, Outfit, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(tableName.slice(0, 25), rxBox + 99, h - 28);
+  ctx.fillText(tableName.slice(0, 23), rxBox + rwBox * 0.5, lyBox + 12);
   ctx.fillStyle = '#94a3b8';
   ctx.font = '700 8px Outfit, sans-serif';
-  ctx.fillText('QUIZ POWER EDITION', rxBox + 99, h - 16);
+  ctx.fillText('QUIZ POWER EDITION', rxBox + rwBox * 0.5, lyBox + 24);
 
-  drawScrew(ctx, 42, h - 55, 3);
-  drawScrew(ctx, laneRight - 20, h - 58, 3);
+  drawScrew(ctx, 40, h - 58, 3);
+  drawScrew(ctx, laneRight - 22, h - 58, 3);
   ctx.restore();
 }
 
@@ -976,24 +979,68 @@ function paintLavaMinecartsArtwork(ctx, w, h) {
 }
 
 // ==================== PAGRINDINĖ KEPIMO FUNKCIJA ====================
-export function paintPlayfieldArt(ctx, physics) {
+export function paintPlayfieldArt(ctx, physics, options = {}) {
   const w = physics.width;
   const h = physics.height;
   const id = physics.table?.id || 'station';
   const theme = physics.table?.theme || {};
+  const cleanFrame = Boolean(options.cleanBlueprintFrame);
 
   // 1. Pagrindinis kabinos fonas (sodrus, be išdegimo)
-  const baseGrad = ctx.createLinearGradient(0, 0, 0, h);
-  baseGrad.addColorStop(0, theme.bgTop || '#0b132b');
-  baseGrad.addColorStop(0.5, theme.bgMid || '#0a1024');
-  baseGrad.addColorStop(1, theme.bgBot || '#05070e');
-  ctx.fillStyle = baseGrad;
-  ctx.fillRect(0, 0, w, h);
+  if (cleanFrame) {
+    ctx.fillStyle = '#070c18';
+    ctx.fillRect(0, 0, w, h);
+  } else {
+    const baseGrad = ctx.createLinearGradient(0, 0, 0, h);
+    baseGrad.addColorStop(0, theme.bgTop || '#0b132b');
+    baseGrad.addColorStop(0.5, theme.bgMid || '#0a1024');
+    baseGrad.addColorStop(1, theme.bgBot || '#05070e');
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, w, h);
+  }
 
-  // 2. Rastrinė playfield_<id>.webp / .png arba secret_<roomId>.webp / .png iliustracija arba sodrus vektorinis fonas
-  const rasterImg = preloadTableSkin(id);
-  if (rasterImg && rasterImg.complete && rasterImg.naturalWidth > 0) {
+  // 2. Rastrinė playfield_<id>.webp/.png arba secret_<roomId>.webp/.png iliustracija, arba švarus AI karkasas, arba atsarginis vektorinis fonas
+  const rasterImg = cleanFrame ? null : preloadTableSkin(id);
+  const hasRaster = Boolean(rasterImg && rasterImg.complete && rasterImg.naturalWidth > 0);
+
+  if (cleanFrame) {
+    // Tik švarus brėžinio karkasas (AI iliustravimui): zonos, apron linija ir spyruoklės takelio riba be jokių senų dekoracijų
+    if (physics.hasPlunger) {
+      const laneLeft = physics.plunger?.laneLeft ?? w - 80;
+      const laneRight = physics.plunger?.laneRight ?? w - 24;
+      const laneTop = physics.plunger?.laneTop ?? 280;
+      const laneBot = h - 80;
+      const floorList = getTableFloors(physics.table, h);
+      for (const fl of floorList) {
+        if (fl.yMin > 0) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([12, 8]);
+          ctx.beginPath();
+          ctx.moveTo(28, fl.yMin);
+          ctx.lineTo(laneLeft - 6, fl.yMin);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(laneLeft, laneTop, laneRight - laneLeft, laneBot - laneTop);
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(24, h - 76);
+      ctx.lineTo(laneRight, h - 76);
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (hasRaster) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(rasterImg, 0, 0, w, h);
+    ctx.restore();
   } else {
     if (id === 'station' || id === 'zero_g_reactor') {
       paintStationArtwork(ctx, w, h, physics);
@@ -1047,8 +1094,8 @@ export function paintPlayfieldArt(ctx, physics) {
     ctx.fillRect(innerX === 24 ? 22.5 : innerX - 1.5, 0, 2.2, h);
   }
 
-  // 4. Aukštų perėjimo juostos (pagrindiniuose staluose pagal table.floorZones)
-  if (physics.hasPlunger) {
+  // 4 & 5. Aukštų perėjimo juostos ir įgilintas plieninis spyruoklės takelis (tik kai NĖRA PNG ir NĖRA švaraus AI karkaso)
+  if (physics.hasPlunger && !hasRaster && !cleanFrame) {
     const floorList = getTableFloors(physics.table, h);
     const laneLeft = physics.plunger?.laneLeft ?? w - 80;
     for (const fl of floorList) {
@@ -1081,10 +1128,7 @@ export function paintPlayfieldArt(ctx, physics) {
       ctx.fillText(fl.name.toUpperCase(), 99, fl.yMin + 21);
       ctx.restore();
     }
-  }
 
-  // 5. Įgilintas plieninis spyruoklės takelis
-  if (physics.hasPlunger) {
     const p = physics.plunger;
     const laneBot = h - 80;
     const laneGrad = ctx.createLinearGradient(p.laneLeft, 0, p.laneRight, 0);
@@ -1114,11 +1158,13 @@ export function paintPlayfieldArt(ctx, physics) {
   }
 
   // 6. Vidinio stiklo gylio šoninis šešėlis (subtilus)
-  const vig = ctx.createLinearGradient(24, 0, w - 24, 0);
-  vig.addColorStop(0, 'rgba(0,0,0,0.28)');
-  vig.addColorStop(0.05, 'rgba(0,0,0,0)');
-  vig.addColorStop(0.95, 'rgba(0,0,0,0)');
-  vig.addColorStop(1, 'rgba(0,0,0,0.28)');
-  ctx.fillStyle = vig;
-  ctx.fillRect(24, 24, w - 48, h - 24);
+  if (!cleanFrame) {
+    const vig = ctx.createLinearGradient(24, 0, w - 24, 0);
+    vig.addColorStop(0, 'rgba(0,0,0,0.28)');
+    vig.addColorStop(0.05, 'rgba(0,0,0,0)');
+    vig.addColorStop(0.95, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.28)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(24, 24, w - 48, h - 24);
+  }
 }

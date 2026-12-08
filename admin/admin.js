@@ -36,16 +36,16 @@ import {
 import {
   generatePowerQuizQuestion
 } from '../games/pinbolas/js/power-quiz.js?v=20261207q';
-import { TABLES } from '../games/pinbolas/js/tables/registry.js?v=20261208b';
+import { TABLES } from '../games/pinbolas/js/tables/registry.js?v=20261208d';
 import { SECRET_ROOMS } from '../games/pinbolas/js/secret-rooms.js?v=20261208b';
 import { PinballPhysics } from '../games/pinbolas/js/physics.js?v=20261208b';
-import { PinballRenderer } from '../games/pinbolas/js/renderer.js?v=20261208c';
-import { preloadTableSkin, getSkinAssetName } from '../games/pinbolas/js/art.js?v=20261208c';
+import { PinballRenderer } from '../games/pinbolas/js/renderer.js?v=20261208d';
+import { preloadTableSkin, getSkinAssetName } from '../games/pinbolas/js/art.js?v=20261208d';
 
 const ADMIN_AUTH_KEY = 'bosas_admin_auth_v1';
 const ADMIN_SESSION_KEY = 'bosas_admin_session_v1';
 const ADMIN_USERNAME = 'tomas';
-const DOC_CACHE_VER = '20261208c';
+const DOC_CACHE_VER = '20261208d';
 
 const BACKUP_EXACT_KEYS = new Set([
   'bosas_edu_debt_v1',
@@ -327,7 +327,7 @@ const GAMES_CATALOG = [
     title: 'Antigravitacijos Pinbolas',
     icon: '⚡',
     badge: '2D Arkada (Stern stilius) • 10× Fizika',
-    summary: 'Itin aštrus top-down 2D arkadinis pinbolas („Stern / Demon’s Tilt“ stilius su 2× DPR ryškumu, playfield_*.webp/.png ir secret_*.webp/.png iliustracijų palaikymu, skaidriomis akrilo rampomis, Jewel įdėklais ir sandaria 10× sub-step fizika) su 3 skirtingų dydžių stalais (880×1650 Widebody, 800×2200 Bokštas, 920×1780 Baseinas), 3 judančiais žaislais, Warp Ring greitintuvu, 4 misijomis + Wizard Mode ir 6 slaptais kambariais.',
+    summary: 'Itin aštrus top-down 2D arkadinis pinbolas („Stern / Demon’s Tilt“ stilius su 2× DPR ryškumu, playfield_*.webp/.png ir secret_*.webp/.png iliustracijų palaikymu, skaidriomis akrilo rampomis, Jewel įdėklais ir sandaria 10× sub-step fizika) su 3 skirtingų dydžių stalais (880×1650 Widebody, 800×1880 Bokštas, 920×1780 Baseinas), 3 judančiais žaislais, Warp Ring greitintuvu, 4 misijomis + Wizard Mode ir 6 slaptais kambariais.',
     controls: [
       '<strong>Kompiuteris ir Telefonas:</strong> Kairės mentelės <code>←/A</code>, dešinės mentelės <code>→/D</code>, paleidiklis <code>Space/↓</code>, Nudge <code>↑/Shift</code>.',
       '<strong>Kompaktiškas žaidimo ekranas:</strong> <code>100dvh</code> su maksimaliu vertikaliu stalo aukščiu kompiuteryje ir plona 40 px viršutine juosta bei 52 px DMD telefonuose.',
@@ -347,7 +347,7 @@ const GAMES_CATALOG = [
     tableHeaders: ['Stalas ir Dydis', 'Unikalūs elementai ir judantis žaislas', 'Stalo Bosas', '2 Slapti kambariai (Misijų / Žaislo 3×)'],
     tableRows: [
       ['1. Kosminė Stotis (0 tšk.)<br><strong>880×1650 • 2 aukštai</strong>', '2 susikertančios X-Hyper rampos, dešinė šoninė mentelė → 3× Ball Lock, 🌀 Warp Ring greitintuvas, 🛸 NSO lėkštė (3× → Asteroidai)', 'Plazmos Reaktorius (6 smūgiai)', '1) ⚡ Zero-G Reaktorius (+10k)<br>2) ☄️ Asteroidų Šaudykla (+20k už bangą)'],
-      ['2. Bubių Dirbtuvės (100 000 tšk.)<br><strong>800×2200 • 3 aukštų bokštas</strong>', 'Kairysis Kickback, Center Post (15 s), Įkalintas kamuoliukas, Žalvario Krumpliaratis + 5 Teslos penkiakampis, 🚂 Garvežys (3× → Tunelis)', 'Geležinis Golemas (pro besisukantį skydą)', '1) ⚙️ Krumpliaračių Seifas (2 kamuoliukai, +10k)<br>2) 🚂 Garvežio Tunelis (vagonai +2,5k×, Auksinis +10k)'],
+      ['2. Bubių Dirbtuvės (100 000 tšk.)<br><strong>800×1880 • 3 aukštų bokštas</strong>', 'Kairysis Kickback, Center Post (15 s), Įkalintas kamuoliukas, Žalvario Krumpliaratis + 5 Teslos penkiakampis, 🚂 Garvežys (3× → Tunelis)', 'Geležinis Golemas (pro besisukantį skydą)', '1) ⚙️ Krumpliaračių Seifas (2 kamuoliukai, +10k)<br>2) 🚂 Garvežio Tunelis (vagonai +2,5k×, Auksinis +10k)'],
       ['3. Ugnikalnio Sala (250 000 tšk.)<br><strong>920×1780 • Baseinas + Kalnas</strong>', 'Be slingshots: 4 Tiki stulpeliai, 2 Lavos katapultos, 🏴‍☠️ Piratų laivas (3× → Kasykla), Judanti Skrynia, pakelta Kraterio terasa', 'Ugnikalnio Krateris (6 smūgiai → Išsiveržimo 3× Multiball)', '1) 🐚 Koralų Urvas (×5 perlai, +10k)<br>2) ⛏️ Lavos Kasyklos Vagonėliai (tiltas + magmos burbulai)']
     ]
   }
@@ -409,7 +409,8 @@ const state = {
   docsCache: {},
   checklistDone: new Set(),
   blueprintsFilter: 'all',
-  blueprintsOverlay: true
+  blueprintsOverlay: true,
+  blueprintsCleanFrame: false
 };
 
 function escapeHtml(str) {
@@ -1911,7 +1912,7 @@ function drawBlueprintOverlay(ctx, item, phys) {
   ctx.restore();
 }
 
-function renderBlueprintCanvas(item, showOverlay) {
+function renderBlueprintCanvas(item, showOverlay, cleanFrame = false) {
   const phys = createBlueprintPhysics(item.def);
   const cvs = document.createElement('canvas');
   cvs.width = phys.width;
@@ -1922,7 +1923,9 @@ function renderBlueprintCanvas(item, showOverlay) {
       applyTransform: () => {},
       drawMiniMap: () => {}
     };
-    blueprintRenderer.render(cctx, phys, flatCamera, phys.width, phys.height, {});
+    blueprintRenderer.render(cctx, phys, flatCamera, phys.width, phys.height, {
+      cleanBlueprintFrame: Boolean(cleanFrame)
+    });
     if (showOverlay) {
       drawBlueprintOverlay(cctx, item, phys);
     }
@@ -2213,8 +2216,16 @@ function renderBlueprintsGrid() {
       );
     }
 
-    const { canvas: bpCanvas, phys } = renderBlueprintCanvas(item, state.blueprintsOverlay);
+    const { canvas: bpCanvas, phys } = renderBlueprintCanvas(
+      item,
+      state.blueprintsOverlay,
+      state.blueprintsCleanFrame
+    );
     bpCanvas.className = 'bp-preview-canvas';
+
+    const dlName = state.blueprintsCleanFrame
+      ? item.downloadFilename.replace(/^blueprint_/, 'blueprint_clean_')
+      : item.downloadFilename;
 
     const card = document.createElement('article');
     card.className = 'glass-card bp-card';
@@ -2232,7 +2243,7 @@ function renderBlueprintsGrid() {
       <div class="bp-preview-wrap"></div>
       <div class="bp-card-actions">
         <button type="button" class="btn btn-primary btn-full bp-btn-download">
-          ⬇️ Atsisiųsti PNG (${escapeHtml(item.downloadFilename)})
+          ⬇️ Atsisiųsti PNG (${escapeHtml(dlName)})
         </button>
         <button type="button" class="btn btn-cyan-soft btn-full bp-btn-copy">
           📋 Kopijuoti tikslias koordinates (JSON)
@@ -2244,9 +2255,13 @@ function renderBlueprintsGrid() {
 
     const btnDownload = card.querySelector('.bp-btn-download');
     btnDownload.addEventListener('click', () => {
-      const fresh = renderBlueprintCanvas(item, state.blueprintsOverlay);
-      downloadCanvasAsPng(fresh.canvas, item.downloadFilename);
-      showBanner(statusEl, `⬇️ Sugeneruotas ir atsisiųstas 1:1 brėžinys ${item.downloadFilename} (${fresh.phys.width}×${fresh.phys.height} px).`, false);
+      const fresh = renderBlueprintCanvas(
+        item,
+        state.blueprintsOverlay,
+        state.blueprintsCleanFrame
+      );
+      downloadCanvasAsPng(fresh.canvas, dlName);
+      showBanner(statusEl, `⬇️ Sugeneruotas ir atsisiųstas 1:1 brėžinys ${dlName} (${fresh.phys.width}×${fresh.phys.height} px).`, false);
     });
 
     const btnCopy = card.querySelector('.bp-btn-copy');
@@ -2287,6 +2302,15 @@ function ensureBlueprintsLoaded() {
       toggleEl.checked = state.blueprintsOverlay;
       toggleEl.addEventListener('change', () => {
         state.blueprintsOverlay = Boolean(toggleEl.checked);
+        renderBlueprintsGrid();
+      });
+    }
+
+    const cleanEl = document.getElementById('bp-toggle-clean');
+    if (cleanEl) {
+      cleanEl.checked = state.blueprintsCleanFrame;
+      cleanEl.addEventListener('change', () => {
+        state.blueprintsCleanFrame = Boolean(cleanEl.checked);
         renderBlueprintsGrid();
       });
     }

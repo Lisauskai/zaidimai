@@ -8,13 +8,13 @@ import { PROFILES } from '../../../shared/edu-bank.js?v=20261207g';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261207g';
 import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261208b';
 import { PinballCamera, getFloorForY, getTableFloors } from './camera.js?v=20261208b';
-import { PinballRenderer } from './renderer.js?v=20261208c';
+import { PinballRenderer } from './renderer.js?v=20261208d';
 import {
   TABLES,
   getTableById,
   getAccumulatedPoints,
   isTableUnlocked
-} from './tables/registry.js?v=20261208b';
+} from './tables/registry.js?v=20261208d';
 import { MissionManager } from './missions.js?v=20261207q';
 import { SecretRoomManager } from './secret-rooms.js?v=20261208b';
 import { PowerManager, BALL_SKIN_LIST, BALL_SKINS } from './powers.js?v=20261207q';

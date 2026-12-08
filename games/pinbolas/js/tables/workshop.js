@@ -1,14 +1,14 @@
-// ==================== 2 STALAS: „BUBIŲ IŠRADĖJO DIRBTUVĖS“ (3 AUKŠTŲ MECHANINIS BOKŠTAS • 800×2200) ====================
+// ==================== 2 STALAS: „BUBIŲ IŠRADĖJO DIRBTUVĖS“ (3 AUKŠTŲ MECHANINIS BOKŠTAS • 800×1880) ====================
 import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261208b';
 
-const cabinet = createStandardCabinet('#f59e0b', 800, 2200);
+const cabinet = createStandardCabinet('#f59e0b', 800, 1880);
 
 const flippers = [
   // 1 AUKŠTAS (2 apatinės varinės mentelės su iššokančiu Center Post tarp jų)
-  { id: 'w_f1_l', side: 'left', floor: 1, x: 236, y: 2035, length: 116, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.56, upSpeed: 25, downSpeed: 18, restitution: 0.76, color: '#f59e0b' },
-  { id: 'w_f1_r', side: 'right', floor: 1, x: 508, y: 2035, length: 116, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 25, downSpeed: 18, restitution: 0.76, color: '#f59e0b' },
+  { id: 'w_f1_l', side: 'left', floor: 1, x: 236, y: 1715, length: 116, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.56, upSpeed: 25, downSpeed: 18, restitution: 0.76, color: '#f59e0b' },
+  { id: 'w_f1_r', side: 'right', floor: 1, x: 508, y: 1715, length: 116, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 25, downSpeed: 18, restitution: 0.76, color: '#f59e0b' },
   // 2 AUKŠTAS (1 kairioji vidurinė mentelė šūviams į dešinįjį Įkalinto kamuoliuko varpo takelį!)
-  { id: 'w_f2_l', side: 'left', floor: 2, x: 132, y: 1295, length: 112, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 26, downSpeed: 18, restitution: 0.76, color: '#fb923c' },
+  { id: 'w_f2_l', side: 'left', floor: 2, x: 132, y: 1245, length: 112, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 26, downSpeed: 18, restitution: 0.76, color: '#fb923c' },
   // 3 AUKŠTAS (2 viršutinės mentelės priešais Geležinį Golemą)
   { id: 'w_f3_l', side: 'left', floor: 3, x: 218, y: 665, length: 104, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#fbbf24' },
   { id: 'w_f3_r', side: 'right', floor: 3, x: 526, y: 665, length: 104, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.45, activeAngle: Math.PI + 0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#fbbf24' }
@@ -19,12 +19,12 @@ const leftInlaneGuide = createFlipperGuideWall(flippers[0], 70, { restitution: 0
 export const WORKSHOP_TABLE = {
   id: 'workshop',
   name: 'Bubių Išradėjo Dirbtuvės',
-  subtitle: 'Aukštas 3 aukštų bokštas: Garvežys ant tilto, Center Post, Kickback, Įkalintas kamuoliukas ir Krumpliaračiai',
+  subtitle: 'Kompaktiškas 3 aukštų bokštas (800×1880): Garvežys ant tilto, Center Post, Kickback, Įkalintas kamuoliukas ir Krumpliaračiai',
   badge: '2 STALAS • 3 AUKŠTŲ BOKŠTAS',
   floorZones: [
-    { id: 3, name: '3 aukštas (Laboratorija)', shortLabel: '3A', yMin: 0, yMax: 750, color: '#34d399' },
-    { id: 2, name: '2 aukštas (Dirbtuvės)', shortLabel: '2A', yMin: 750, yMax: 1450, color: '#a78bfa' },
-    { id: 1, name: '1 aukštas (Pagrindas)', shortLabel: '1A', yMin: 1450, yMax: 2200, color: '#f59e0b' }
+    { id: 3, name: '3 aukštas (Laboratorija)', shortLabel: '3A', yMin: 0, yMax: 720, color: '#34d399' },
+    { id: 2, name: '2 aukštas (Dirbtuvės)', shortLabel: '2A', yMin: 720, yMax: 1275, color: '#a78bfa' },
+    { id: 1, name: '1 aukštas (Pagrindas)', shortLabel: '1A', yMin: 1275, yMax: 1880, color: '#f59e0b' }
   ],
   theme: {
     primary: '#f59e0b',
@@ -81,7 +81,7 @@ export const WORKSHOP_TABLE = {
 
   geometry: {
     width: 800,
-    height: 2200,
+    height: 1880,
     drainY: cabinet.drainY,
     plunger: cabinet.plunger,
     oneWayGates: cabinet.oneWayGates,
@@ -104,7 +104,7 @@ export const WORKSHOP_TABLE = {
       createFlipperGuideWall(flippers[2], 24, { restitution: 0.38, color: '#fb923c' }),
 
       // 1 AUKŠTAS: kairysis apsauginis Kickback koridorius (tiksliai sujungtas su kairiuoju inlane bėgiu)
-      { x1: 70, y1: 1720, x2: 70, y2: leftInlaneGuide.y1, restitution: 0.45, color: '#f59e0b' },
+      { x1: 70, y1: 1400, x2: 70, y2: leftInlaneGuide.y1, restitution: 0.45, color: '#f59e0b' },
 
       // 1 AUKŠTAS: kreiptuvai į apatines varines menteles (tiksli liestinė)
       leftInlaneGuide,
@@ -114,14 +114,14 @@ export const WORKSHOP_TABLE = {
     flippers,
 
     kickbacks: [
-      { id: 'wkb_left', x: 25, y: 1735, w: 44, h: 125, impulseY: -1350, impulseX: 95, rechargeTime: 5, score: 150, color: '#f59e0b' }
+      { id: 'wkb_left', x: 25, y: 1415, w: 44, h: 125, impulseY: -1350, impulseX: 95, rechargeTime: 5, score: 150, color: '#f59e0b' }
     ],
 
     // Iššokantis apsauginis stulpelis tarp apatinių mentelių (15 sek. įkrovus 3 taikinius!)
     centerPost: {
       id: 'w_cpost',
       x: 372,
-      y: 2088,
+      y: 1768,
       radius: 15,
       duration: 15,
       chargeGoal: 3,
@@ -132,7 +132,7 @@ export const WORKSHOP_TABLE = {
 
     // Didelis besisukantis Žalvario Krumpliaratis centre
     gears: [
-      { id: 'wg_center', x: 372, y: 1030, radius: 58, teeth: 14, toothHeight: 9, omega: 1.85, color: '#f59e0b' }
+      { id: 'wg_center', x: 372, y: 1005, radius: 58, teeth: 14, toothHeight: 9, omega: 1.85, color: '#f59e0b' }
     ],
 
     // Garvežys su 2 vagonėliais ant 2-ojo aukšto tilto (3 smūgiai → „Garvežio Tunelis“!)
@@ -142,7 +142,7 @@ export const WORKSHOP_TABLE = {
         kind: 'train',
         name: 'Bubių Garvežys',
         x: 372,
-        y: 785,
+        y: 780,
         minX: 145,
         maxX: 598,
         width: 126,
@@ -164,14 +164,14 @@ export const WORKSHOP_TABLE = {
       { id: 'wb3_l', x: 195, y: 420, radius: 24, impulse: 730, score: 150, color: '#38bdf8', label: '⚡' },
       { id: 'wb3_r', x: 548, y: 420, radius: 24, impulse: 730, score: 150, color: '#38bdf8', label: '⚡' },
       // 2 AUKŠTAS: 5 tankūs Teslos / Žalvario bamperiai taisyklingame penkiakampyje aplink Krumpliaratį
-      { id: 'wb2_p0', x: 372, y: 875, radius: 24, impulse: 745, score: 140, color: '#38bdf8', label: '140' },
-      { id: 'wb2_p1', x: 519, y: 982, radius: 24, impulse: 745, score: 140, color: '#fbbf24', label: '140' },
-      { id: 'wb2_p2', x: 463, y: 1155, radius: 24, impulse: 745, score: 140, color: '#f97316', label: '140' },
-      { id: 'wb2_p3', x: 281, y: 1155, radius: 24, impulse: 745, score: 140, color: '#f97316', label: '140' },
-      { id: 'wb2_p4', x: 225, y: 982, radius: 24, impulse: 745, score: 140, color: '#fbbf24', label: '140' },
+      { id: 'wb2_p0', x: 372, y: 850, radius: 24, impulse: 745, score: 140, color: '#38bdf8', label: '140' },
+      { id: 'wb2_p1', x: 519, y: 957, radius: 24, impulse: 745, score: 140, color: '#fbbf24', label: '140' },
+      { id: 'wb2_p2', x: 463, y: 1130, radius: 24, impulse: 745, score: 140, color: '#f97316', label: '140' },
+      { id: 'wb2_p3', x: 281, y: 1130, radius: 24, impulse: 745, score: 140, color: '#f97316', label: '140' },
+      { id: 'wb2_p4', x: 225, y: 957, radius: 24, impulse: 745, score: 140, color: '#fbbf24', label: '140' },
       // 1 AUKŠTAS (2 žalvariniai bamperiai)
-      { id: 'wb1_l', x: 295, y: 1655, radius: 24, impulse: 700, score: 120, color: '#fbbf24', label: '120' },
-      { id: 'wb1_r', x: 449, y: 1655, radius: 24, impulse: 700, score: 120, color: '#fbbf24', label: '120' }
+      { id: 'wb1_l', x: 295, y: 1345, radius: 24, impulse: 700, score: 120, color: '#fbbf24', label: '120' },
+      { id: 'wb1_r', x: 449, y: 1345, radius: 24, impulse: 700, score: 120, color: '#fbbf24', label: '120' }
     ],
 
     // Dešinėje 2 aukšte – Įkalintas kamuoliukas su varpu (daugiklio takelis!)
@@ -179,9 +179,9 @@ export const WORKSHOP_TABLE = {
       {
         id: 'w_captive_bell',
         x1: 552,
-        y1: 1235,
+        y1: 1210,
         x2: 675,
-        y2: 1145,
+        y2: 1120,
         radius: 13,
         laneWidth: 36,
         restT: 0.22,
@@ -194,19 +194,19 @@ export const WORKSHOP_TABLE = {
 
     // Įstriži slingshots su anti-ping-pong geometrija
     slingshots: [
-      { id: 'ws_l', p0: { x: 112, y: 1790 }, p1: { x: 214, y: 1908 }, p2: { x: 108, y: 1898 }, impulse: 700, score: 85, color: '#f59e0b' },
-      { id: 'ws_r', p0: { x: 632, y: 1790 }, p1: { x: 530, y: 1908 }, p2: { x: 636, y: 1898 }, impulse: 700, score: 85, color: '#f59e0b' }
+      { id: 'ws_l', p0: { x: 112, y: 1470 }, p1: { x: 214, y: 1588 }, p2: { x: 108, y: 1578 }, impulse: 700, score: 85, color: '#f59e0b' },
+      { id: 'ws_r', p0: { x: 632, y: 1470 }, p1: { x: 530, y: 1588 }, p2: { x: 636, y: 1578 }, impulse: 700, score: 85, color: '#f59e0b' }
     ],
 
     dropTargets: [
       // 1 aukštas dešinėje: 3 žalvariniai taikiniai (įkrauna centrinį stulpelį!)
-      { id: 'wdt_1', groupId: 'gear_bank_1', x1: 625, y1: 1525, x2: 645, y2: 1575, score: 160, groupBonus: 600, color: '#fbbf24' },
-      { id: 'wdt_2', groupId: 'gear_bank_1', x1: 645, y1: 1582, x2: 665, y2: 1632, score: 160, groupBonus: 600, color: '#fbbf24' },
-      { id: 'wdt_3', groupId: 'gear_bank_1', x1: 665, y1: 1639, x2: 685, y2: 1689, score: 160, groupBonus: 600, color: '#fbbf24' },
+      { id: 'wdt_1', groupId: 'gear_bank_1', x1: 635, y1: 1275, x2: 653, y2: 1317, score: 160, groupBonus: 600, color: '#fbbf24' },
+      { id: 'wdt_2', groupId: 'gear_bank_1', x1: 653, y1: 1323, x2: 671, y2: 1365, score: 160, groupBonus: 600, color: '#fbbf24' },
+      { id: 'wdt_3', groupId: 'gear_bank_1', x1: 671, y1: 1371, x2: 689, y2: 1413, score: 160, groupBonus: 600, color: '#fbbf24' },
       // 1 aukštas kairėje: 3 variniai taikiniai
-      { id: 'wdt_4', groupId: 'gear_bank_2', x1: 62, y1: 1530, x2: 82, y2: 1580, score: 170, groupBonus: 600, color: '#38bdf8' },
-      { id: 'wdt_5', groupId: 'gear_bank_2', x1: 62, y1: 1590, x2: 82, y2: 1640, score: 170, groupBonus: 600, color: '#38bdf8' },
-      { id: 'wdt_6', groupId: 'gear_bank_2', x1: 62, y1: 1650, x2: 82, y2: 1700, score: 170, groupBonus: 600, color: '#38bdf8' }
+      { id: 'wdt_4', groupId: 'gear_bank_2', x1: 58, y1: 1265, x2: 74, y2: 1299, score: 170, groupBonus: 600, color: '#38bdf8' },
+      { id: 'wdt_5', groupId: 'gear_bank_2', x1: 58, y1: 1304, x2: 74, y2: 1338, score: 170, groupBonus: 600, color: '#38bdf8' },
+      { id: 'wdt_6', groupId: 'gear_bank_2', x1: 58, y1: 1343, x2: 74, y2: 1377, score: 170, groupBonus: 600, color: '#38bdf8' }
     ],
 
     rollovers: [
@@ -219,18 +219,18 @@ export const WORKSHOP_TABLE = {
     ],
 
     spinners: [
-      { id: 'wsp_brass', x: 372, y: 1300, width: 66, angle: 0, scorePerRev: 55, color: '#fbbf24' }
+      { id: 'wsp_brass', x: 372, y: 1235, width: 66, angle: 0, scorePerRev: 55, color: '#fbbf24' }
     ],
 
     sinkholes: [
-      // Viktorinos anga: centre kairėje šalia krumpliaračio!
+      // Viktorinos anga: dešinėje 2 aukšte (visiškai atskirta nuo kairiojo Spiralinio vamzdžio!)
       {
         id: 'wsh_quiz',
-        x: 132,
-        y: 1055,
+        x: 632,
+        y: 970,
         radius: 23,
         holdTime: 0.6,
-        ejectAngle: 0.78,
+        ejectAngle: 2.35,
         ejectSpeed: 740,
         score: 280,
         mode: 'quiz',
@@ -261,15 +261,15 @@ export const WORKSHOP_TABLE = {
         color: '#f59e0b',
         width: 50,
         score: 440,
-        entry: { x: 162, y: 1515, radius: 34, minSpeed: 230, dirX: 0, dirY: -1 },
+        entry: { x: 175, y: 1340, radius: 34, minSpeed: 230, dirX: -0.25, dirY: -0.97 },
         exit: { x: 290, y: 515, radius: 34 },
         points: [
-          { x: 162, y: 1525 },
-          { x: 105, y: 1370 },
-          { x: 82, y: 1180 },
-          { x: 102, y: 980 },
-          { x: 152, y: 795 },
-          { x: 210, y: 630 },
+          { x: 175, y: 1345 },
+          { x: 112, y: 1210 },
+          { x: 78, y: 1040 },
+          { x: 96, y: 860 },
+          { x: 150, y: 710 },
+          { x: 210, y: 590 },
           { x: 290, y: 515 }
         ]
       }

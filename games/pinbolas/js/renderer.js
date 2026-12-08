@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – STERN / DEMON'S TILT 2D RENDERER ====================
 import { FLOORS } from './camera.js?v=20261208b';
 import { getBallSkin } from './powers.js?v=20261207q';
-import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261208c';
+import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261208d';
 
 const MAX_PARTICLES = 160;
 
@@ -207,10 +207,11 @@ export class PinballRenderer {
   }
 
   // ==================== IŠ ANKSTO SUGENERUOTA 2.5D STALO LENTA (OFFSCREEN CACHE) ====================
-  _getOrBuildBoardCanvas(physics) {
+  _getOrBuildBoardCanvas(physics, options = {}) {
     const id = physics.table?.id || 'room';
     const skinVer = getTableSkinVersion(id);
-    const prefix = `${id}_${physics.width}_${physics.height}_s`;
+    const cleanFlag = options.cleanBlueprintFrame ? 1 : 0;
+    const prefix = `${id}_${physics.width}_${physics.height}_cf${cleanFlag}_s`;
     const key = `${prefix}${skinVer}`;
     if (this._boardCache.has(key)) return this._boardCache.get(key);
 
@@ -232,7 +233,7 @@ export class PinballRenderer {
 
     const octx = off.getContext('2d');
     if (octx) {
-      paintPlayfieldArt(octx, physics);
+      paintPlayfieldArt(octx, physics, options);
     }
     this._boardCache.set(key, off);
     return off;
@@ -243,28 +244,38 @@ export class PinballRenderer {
     ctx.save();
     ctx.clearRect(0, 0, viewW, viewH);
 
+    const cleanFrame = Boolean(extra.cleanBlueprintFrame);
+    const boardOpts = { cleanBlueprintFrame: cleanFrame };
+
     const theme = physics.table?.theme || {};
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, viewH);
-    bgGrad.addColorStop(0, theme.bgTop || '#070d22');
-    bgGrad.addColorStop(1, theme.bgBot || '#040814');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, viewW, viewH);
+    if (cleanFrame) {
+      ctx.fillStyle = '#070c18';
+      ctx.fillRect(0, 0, viewW, viewH);
+    } else {
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+      bgGrad.addColorStop(0, theme.bgTop || '#070d22');
+      bgGrad.addColorStop(1, theme.bgBot || '#040814');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
 
     ctx.save();
     camera.applyTransform(ctx);
 
     // 1. Statinė iš anksto iškepta aukštos raiškos stalo lenta (1 blit)
-    const boardCanvas = this._getOrBuildBoardCanvas(physics);
+    const boardCanvas = this._getOrBuildBoardCanvas(physics, boardOpts);
     if (boardCanvas) {
       ctx.drawImage(boardCanvas, 0, 0);
     } else {
-      paintPlayfieldArt(ctx, physics);
+      paintPlayfieldArt(ctx, physics, boardOpts);
     }
 
-    // 2. Stalo šviesos įdėklai (Light Inserts), 56 šoninės LED lemputės ir kampiniai flasheriai
+    // 2. Stalo šviesos įdėklai (Light Inserts), šoninės LED lemputės ir kampiniai flasheriai
     this._drawLightInserts(ctx, physics, extra);
     this._drawCabinetLEDs(ctx, physics, extra);
-    this._drawCornerFlashers(ctx, physics, extra);
+    if (!cleanFrame) {
+      this._drawCornerFlashers(ctx, physics, extra);
+    }
 
     // 3. Smūgio šviesos bangos per lentą
     this._drawShockwaves(ctx);
@@ -331,8 +342,10 @@ export class PinballRenderer {
     ctx.restore();
 
     // 9. Blizgus pinbolo stiklo atspindžio sluoksnis ir 4 kampų šviesos blyksniai (screen-space)
-    this._drawGlassOverlay(ctx, viewW, viewH);
-    this._drawScreenCornerStrobes(ctx, viewW, viewH);
+    if (!cleanFrame) {
+      this._drawGlassOverlay(ctx, viewW, viewH);
+      this._drawScreenCornerStrobes(ctx, viewW, viewH);
+    }
 
     if (extra.secretRoom) {
       this._drawSecretRoomBanner(ctx, extra.secretRoom, viewW);

@@ -109,7 +109,7 @@ export const STATION_TABLE = {
       { id: 'sb3_r', x: 599, y: 340, radius: 25, impulse: 730, score: 150, color: '#34d399', label: '150' },
       { id: 'sb1_l', x: 245, y: 985, radius: 26, impulse: 750, score: 130, color: '#f472b6', label: '130' },
       { id: 'sb1_r', x: 575, y: 985, radius: 26, impulse: 750, score: 130, color: '#38bdf8', label: '130' },
-      { id: 'sb1_c', x: 412, y: 1110, radius: 25, impulse: 720, score: 140, color: '#a78bfa', label: '140' }
+      { id: 'sb1_c', x: 340, y: 1120, radius: 25, impulse: 720, score: 140, color: '#a78bfa', label: '140' }
     ],
 
     // Kairėje šalia šoninės mentelės šūvio linijos – 3 kamuoliukų „Lock“ kapsulė
@@ -137,8 +137,8 @@ export const STATION_TABLE = {
         y: 745,
         radius: 36,
         spinTime: 0.42,
-        targetX: 412,
-        targetY: 265,
+        targetX: 475,
+        targetY: 270,
         ejectSpeed: 1580,
         score: 450,
         color: '#22d3ee',
@@ -237,7 +237,7 @@ export const STATION_TABLE = {
         width: 46,
         score: 450,
         entry: { x: 168, y: 920, radius: 34, minSpeed: 220, dirX: 0.42, dirY: -0.9 },
-        exit: { x: 752, y: 1265, radius: 36, dirX: 0, dirY: 1 },
+        exit: { x: 752, y: 1315, radius: 36, dirX: -0.14, dirY: 0.99 },
         points: [
           { x: 168, y: 920 },
           { x: 270, y: 740 },
@@ -246,8 +246,9 @@ export const STATION_TABLE = {
           { x: 469, y: 632 },
           { x: 525, y: 760 },
           { x: 550, y: 965 },
-          { x: 745, y: 1135 },
-          { x: 752, y: 1265 }
+          { x: 748, y: 1120 },
+          { x: 752, y: 1215 },
+          { x: 752, y: 1315 }
         ]
       },
       {
@@ -257,7 +258,7 @@ export const STATION_TABLE = {
         width: 46,
         score: 450,
         entry: { x: 605, y: 1045, radius: 34, minSpeed: 220, dirX: -0.58, dirY: -0.81 },
-        exit: { x: 98, y: 1255, radius: 36, dirX: 0, dirY: 1 },
+        exit: { x: 97, y: 1320, radius: 36, dirX: 0.14, dirY: 0.99 },
         points: [
           { x: 605, y: 1045 },
           { x: 535, y: 950 },
@@ -266,8 +267,9 @@ export const STATION_TABLE = {
           { x: 412, y: 602 },
           { x: 358, y: 635 },
           { x: 255, y: 760 },
-          { x: 112, y: 1075 },
-          { x: 98, y: 1255 }
+          { x: 102, y: 1075 },
+          { x: 97, y: 1200 },
+          { x: 97, y: 1320 }
         ]
       }
     ],
@@ -291,8 +293,8 @@ export const STATION_TABLE = {
       id: 'boss_reactor',
       name: 'Plazmos Reaktorius',
       type: 'reactor',
-      x: 412,
-      y: 265,
+      x: 475,
+      y: 270,
       radius: 44,
       maxHp: 6,
       scorePerHit: 400,

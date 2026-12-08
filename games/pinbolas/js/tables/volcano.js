@@ -94,6 +94,13 @@ export const VOLCANO_TABLE = {
       createFlipperGuideWall(flippers[2], 24, { restitution: 0.42, color: '#f97316' }),
       createFlipperGuideWall(flippers[3], cabinet.laneLeft, { restitution: 0.42, color: '#f97316' }),
 
+      // Asimetriškas viršutinės dešinės bazalto kreiptuvas link Kraterio boso
+      { x1: 690, y1: 235, x2: 615, y2: 330, restitution: 0.68, color: '#f97316' },
+
+      // 2 asimetriški šoniniai guminiai Tiki rikošeto bėgeliai apatinėje smėlio zonoje
+      { x1: 118, y1: 1445, x2: 196, y2: 1492, restitution: 0.94, color: '#10b981' },
+      { x1: 744, y1: 1395, x2: 656, y2: 1478, restitution: 0.94, color: '#f97316' },
+
       // Apatinių plačiųjų mentelių kreiptuvai (tiksli liestinė)
       createFlipperGuideWall(flippers[0], 24, { restitution: 0.36, color: '#fbbf24' }),
       createFlipperGuideWall(flippers[1], cabinet.laneLeft, { restitution: 0.36, color: '#fbbf24' })
@@ -104,12 +111,12 @@ export const VOLCANO_TABLE = {
     // Platus atviras baseinas BE jokių klasikinių trikampių slingshots!
     slingshots: [],
 
-    // Asimetriški 4 guminiai Tiki stulpeliai šonuose
+    // Asimetriški 4 guminiai Tiki stulpeliai apatinėje smėlio zonoje
     posts: [
-      { id: 'vp_l1', x: 142, y: 1390, radius: 16, restitution: 0.88, impulse: 390, score: 50, color: '#10b981' },
-      { id: 'vp_l2', x: 218, y: 1485, radius: 16, restitution: 0.88, impulse: 390, score: 50, color: '#fbbf24' },
-      { id: 'vp_r1', x: 722, y: 1365, radius: 16, restitution: 0.88, impulse: 390, score: 50, color: '#10b981' },
-      { id: 'vp_r2', x: 642, y: 1475, radius: 16, restitution: 0.88, impulse: 390, score: 50, color: '#fbbf24' }
+      { id: 'vp_l1', x: 205, y: 1496, radius: 15, restitution: 0.88, impulse: 390, score: 50, color: '#10b981' },
+      { id: 'vp_l2', x: 358, y: 1470, radius: 15, restitution: 0.88, impulse: 390, score: 50, color: '#fbbf24' },
+      { id: 'vp_r1', x: 744, y: 1388, radius: 15, restitution: 0.88, impulse: 390, score: 50, color: '#10b981' },
+      { id: 'vp_r2', x: 562, y: 1455, radius: 15, restitution: 0.88, impulse: 390, score: 50, color: '#fbbf24' }
     ],
 
     // 2 šoninės Lavos katapultos (pagauna 0.4 s ir iššauna skersai per plačią lagūną!)
@@ -182,11 +189,13 @@ export const VOLCANO_TABLE = {
       }
     ],
 
-    // 3 Tiki-Totemai priešais Skrynią
+    // 3 Tiki-Totemai priešais Skrynią + 2 apatiniai kairiojo kranto Tiki taikiniai
     dropTargets: [
       { id: 'vdt_1', groupId: 'tiki_totems', x1: 300, y1: 1135, x2: 344, y2: 1135, score: 175, groupBonus: 700, color: '#10b981' },
       { id: 'vdt_2', groupId: 'tiki_totems', x1: 410, y1: 1135, x2: 454, y2: 1135, score: 175, groupBonus: 700, color: '#fbbf24' },
-      { id: 'vdt_3', groupId: 'tiki_totems', x1: 520, y1: 1135, x2: 564, y2: 1135, score: 175, groupBonus: 700, color: '#f97316' }
+      { id: 'vdt_3', groupId: 'tiki_totems', x1: 520, y1: 1135, x2: 564, y2: 1135, score: 175, groupBonus: 700, color: '#f97316' },
+      { id: 'vdt_l1', groupId: 'tiki_lower_left', x1: 235, y1: 1380, x2: 268, y2: 1412, score: 180, groupBonus: 650, color: '#10b981' },
+      { id: 'vdt_l2', groupId: 'tiki_lower_left', x1: 274, y1: 1418, x2: 307, y2: 1450, score: 180, groupBonus: 650, color: '#fbbf24' }
     ],
 
     bumpers: [
@@ -212,16 +221,16 @@ export const VOLCANO_TABLE = {
     sinkholes: [
       {
         id: 'vsh_quiz',
-        x: 758,
-        y: 1265,
+        x: 135,
+        y: 1365,
         radius: 24,
         holdTime: 0.6,
-        ejectAngle: -2.35,
+        ejectAngle: -0.55,
         ejectSpeed: 760,
         score: 300,
         mode: 'quiz',
         color: '#fbbf24',
-        label: 'OLA'
+        label: 'VIKTORINA'
       },
       {
         id: 'vsh_secret',
@@ -278,7 +287,7 @@ export const VOLCANO_TABLE = {
       id: 'boss_volcano',
       name: 'Ugnikalnio Krateris',
       type: 'volcano',
-      x: 432,
+      x: 395,
       y: 265,
       radius: 48,
       maxHp: 6,
