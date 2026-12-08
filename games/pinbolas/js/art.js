@@ -4,16 +4,31 @@
 import { FLOORS, getTableFloors } from './camera.js?v=20261208b';
 
 const MAIN_RASTER_TABLES = new Set(['station', 'workshop', 'volcano']);
+export const SECRET_RASTER_ROOMS = new Set([
+  'zero_g_reactor',
+  'asteroid_shooter',
+  'gear_vault',
+  'train_tunnel',
+  'coral_cave',
+  'lava_minecarts'
+]);
 const _skinImages = new Map();
 const _skinVersions = new Map();
 const _skinMissing = new Set();
+
+export function getSkinAssetName(tableId, ext = 'png') {
+  if (MAIN_RASTER_TABLES.has(tableId)) return `playfield_${tableId}.${ext}`;
+  if (SECRET_RASTER_ROOMS.has(tableId)) return `secret_${tableId}.${ext}`;
+  return null;
+}
 
 export function getTableSkinVersion(tableId) {
   return _skinVersions.get(tableId) || 0;
 }
 
 export function preloadTableSkin(tableId) {
-  if (!MAIN_RASTER_TABLES.has(tableId) || _skinMissing.has(tableId) || typeof Image === 'undefined') {
+  const webpFile = getSkinAssetName(tableId, 'webp');
+  if (!webpFile || _skinMissing.has(tableId) || typeof Image === 'undefined') {
     return null;
   }
   const existing = _skinImages.get(tableId);
@@ -27,7 +42,7 @@ export function preloadTableSkin(tableId) {
   img.onerror = () => {
     if (!img._triedPng) {
       img._triedPng = true;
-      const pngRel = `../assets/playfield_${tableId}.png`;
+      const pngRel = `../assets/${getSkinAssetName(tableId, 'png')}`;
       try {
         img.src = new URL(pngRel, import.meta.url).href;
       } catch (e) {
@@ -39,7 +54,7 @@ export function preloadTableSkin(tableId) {
     }
   };
 
-  const webpRel = `../assets/playfield_${tableId}.webp`;
+  const webpRel = `../assets/${webpFile}`;
   try {
     img.src = new URL(webpRel, import.meta.url).href;
   } catch (e) {
@@ -975,8 +990,8 @@ export function paintPlayfieldArt(ctx, physics) {
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // 2. Rastrinė playfield_<id>.webp / .png iliustracija arba sodrus vektorinis fonas
-  const rasterImg = h >= 1500 ? preloadTableSkin(id) : null;
+  // 2. Rastrinė playfield_<id>.webp / .png arba secret_<roomId>.webp / .png iliustracija arba sodrus vektorinis fonas
+  const rasterImg = preloadTableSkin(id);
   if (rasterImg && rasterImg.complete && rasterImg.naturalWidth > 0) {
     ctx.drawImage(rasterImg, 0, 0, w, h);
   } else {

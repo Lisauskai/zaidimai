@@ -8,7 +8,7 @@ import { PROFILES } from '../../../shared/edu-bank.js?v=20261207g';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261207g';
 import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261208b';
 import { PinballCamera, getFloorForY, getTableFloors } from './camera.js?v=20261208b';
-import { PinballRenderer } from './renderer.js?v=20261208b';
+import { PinballRenderer } from './renderer.js?v=20261208c';
 import {
   TABLES,
   getTableById,
@@ -184,6 +184,12 @@ const summaryTableName = document.getElementById('summary-table-name');
 const summaryScoreValue = document.getElementById('summary-score-value');
 const summaryRecordBadge = document.getElementById('summary-record-badge');
 const summaryBestValue = document.getElementById('summary-best-value');
+const summaryMissionsValue = document.getElementById('summary-missions-value');
+const summarySecretsValue = document.getElementById('summary-secrets-value');
+const summaryUnlockedNow = document.getElementById('summary-unlocked-now');
+const summaryUnlockLabel = document.getElementById('summary-unlock-label');
+const summaryUnlockPoints = document.getElementById('summary-unlock-points');
+const summaryUnlockFill = document.getElementById('summary-unlock-fill');
 const btnPlayAgain = document.getElementById('btn-play-again');
 const btnBackTables = document.getElementById('btn-back-tables');
 
@@ -206,6 +212,7 @@ let lastTimestamp = 0;
 let gamePaused = false;
 let gameFinishing = false;
 let quizModalOpen = false;
+let secretRoomExitBanner = null;
 
 let score = 0;
 let multiplier = 1;
@@ -417,6 +424,7 @@ function renderTablesMenu() {
 function enterTablesMenu() {
   stopLoop();
   secretRoomManager.active = false;
+  secretRoomExitBanner = null;
   powerManager.clear(physics);
   quizModalOpen = false;
   playtimeTimer.setActiveGameplay(false);
@@ -429,6 +437,7 @@ function abortToProfileScreen() {
   stopLoop();
   releaseAllInputs();
   secretRoomManager.active = false;
+  secretRoomExitBanner = null;
   powerManager.clear(physics);
   quizModalOpen = false;
   playtimeTimer.setActiveGameplay(false);
@@ -501,6 +510,7 @@ function startTableGame(table) {
   gamePaused = false;
   gameFinishing = false;
   quizModalOpen = false;
+  secretRoomExitBanner = null;
   renderer.popups = [];
   renderer.particles = [];
   renderer.shockwaves = [];
@@ -541,6 +551,7 @@ function finishGameWithGate(showSummaryAfter) {
   BosasEduGate.requireGate(currentProfile, 3, 'Rezultato įrašymas', () => {
     const finalScore = Math.floor(score);
     const bucket = saveData[currentProfile] || createEmptyBucket();
+    const prevAccumulated = getAccumulatedPoints(bucket);
     const prevBest = Number(bucket.bestScores?.[activeTable.id]) || 0;
     const isNewRecord = finalScore > prevBest && finalScore > 0;
     if (finalScore > prevBest) {
@@ -561,16 +572,65 @@ function finishGameWithGate(showSummaryAfter) {
       missionManager?.completedCount || 0
     );
     saveData[currentProfile] = bucket;
-    persistSaveData(saveData);
+    saveTableCollectionProgress();
 
     playtimeTimer.setActiveGameplay(false);
     refreshProfileCards();
 
     if (showSummaryAfter && !playtimeTimer.isLocked()) {
+      const updatedBucket = saveData[currentProfile] || bucket;
+      const prog = updatedBucket.tableProgress?.[activeTable.id] || {};
+      const sessionMissions = Math.min(4, missionManager?.completedCount || 0);
+      const foundRoomsCount = Math.min(
+        2,
+        Array.isArray(prog.secretRoomsFound) && prog.secretRoomsFound.length > 0
+          ? prog.secretRoomsFound.length
+          : prog.secretFound
+          ? 1
+          : 0
+      );
+      const newAccumulated = getAccumulatedPoints(updatedBucket);
+      const newlyUnlocked = TABLES.find(
+        (t) =>
+          Number(t.unlockCost) > 0 &&
+          prevAccumulated < Number(t.unlockCost) &&
+          newAccumulated >= Number(t.unlockCost)
+      );
+      const nextLocked = TABLES.find((t) => !isTableUnlocked(t, updatedBucket));
+
       summaryTableName.textContent = activeTable.name;
       summaryScoreValue.textContent = finalScore.toLocaleString('lt-LT');
       summaryBestValue.textContent = `${Math.max(prevBest, finalScore).toLocaleString('lt-LT')} tšk.`;
       summaryRecordBadge.classList.toggle('hidden', !isNewRecord);
+      if (summaryMissionsValue) {
+        summaryMissionsValue.textContent = `${sessionMissions} / 4`;
+      }
+      if (summarySecretsValue) {
+        summarySecretsValue.textContent = `${foundRoomsCount} / 2`;
+      }
+      if (summaryUnlockedNow) {
+        if (newlyUnlocked) {
+          summaryUnlockedNow.textContent = `🎉 Atrakintas naujas stalas: ${newlyUnlocked.name}!`;
+          summaryUnlockedNow.classList.remove('hidden');
+        } else {
+          summaryUnlockedNow.classList.add('hidden');
+        }
+      }
+      if (summaryUnlockLabel && summaryUnlockPoints && summaryUnlockFill) {
+        if (nextLocked) {
+          const unlockCost = Number(nextLocked.unlockCost) || 0;
+          const remaining = Math.max(0, unlockCost - newAccumulated);
+          const pct = unlockCost > 0 ? Math.min(100, Math.round((newAccumulated / unlockCost) * 100)) : 100;
+          summaryUnlockLabel.textContent = `🔒 Iki „${nextLocked.name}“ liko ${remaining.toLocaleString('lt-LT')} tšk.`;
+          summaryUnlockPoints.textContent = `${newAccumulated.toLocaleString('lt-LT')} / ${unlockCost.toLocaleString('lt-LT')} tšk.`;
+          summaryUnlockFill.style.width = `${pct}%`;
+        } else {
+          summaryUnlockLabel.textContent = '🔓 Visi 3 pinbolo stalai atrakinti!';
+          summaryUnlockPoints.textContent = `Sukaupta: ${newAccumulated.toLocaleString('lt-LT')} tšk.`;
+          summaryUnlockFill.style.width = '100%';
+        }
+      }
+
       modalSummary.classList.remove('hidden');
     } else if (!playtimeTimer.isLocked()) {
       enterTablesMenu();
@@ -628,6 +688,7 @@ function openQuizHoleBonus(sinkholeId, ballX, ballY) {
 // ==================== SLAPTASIS KAMBARYS ====================
 function enterSecretRoom(sinkholeId, forcedRoomId = null) {
   if (!activeTable || secretRoomManager.active) return;
+  secretRoomExitBanner = null;
   const targetRoomId = forcedRoomId || activeTable.secretRoom;
   const roomDef = secretRoomManager.enter(targetRoomId, sinkholeId);
   saveTableCollectionProgress({ secretFound: true, secretRoomId: roomDef.id });
@@ -669,14 +730,25 @@ function exitSecretRoom(summary) {
       vy: 300
     });
   }
-  camera.snapToY(returnSh?.y ?? physics?.balls[0]?.y ?? 620);
+  const returnY = returnSh?.y ?? physics?.balls[0]?.y ?? 620;
+  camera.snapToY(returnY);
+
+  const roomScore = Math.floor(summary.roomScore || 0);
+  const allBonus = Math.floor(summary.clearedAllBonus || 10000);
+  secretRoomExitBanner = {
+    roomName: summary.roomName || 'Slaptas kambarys',
+    roomScore,
+    clearedAll: Boolean(summary.clearedAll),
+    clearedAllBonus: allBonus,
+    timer: 2.2,
+    maxTimer: 2.2
+  };
 
   if (summary.clearedAll) {
-    const allBonus = summary.clearedAllBonus || 10000;
-    renderer.addPopup(cx, 390, `★ VISI TAIKINIAI +${allBonus.toLocaleString('lt-LT')}!`, '#fde047', 1.25);
+    renderer.addPopup(returnSh?.x ?? cx, returnY - 48, `★ VISI TAIKINIAI +${allBonus.toLocaleString('lt-LT')}!`, '#fde047', 1.25);
   }
-  renderer.addPopup(cx, 440, `SLAPTAS KAMBARYS +${summary.roomScore.toLocaleString('lt-LT')}!`, '#4ade80', 1.15);
-  dmd.pushBanner(`✅ SLAPTAS KAMBARYS +${summary.roomScore.toLocaleString('lt-LT')}!`, '#4ade80', 2.2);
+  renderer.addPopup(returnSh?.x ?? cx, returnY - 12, `🗝️ +${roomScore.toLocaleString('lt-LT')}!`, '#4ade80', 1.15);
+  dmd.pushBanner(`🗝️ SLAPTAS KAMBARYS BAIGTAS! +${roomScore.toLocaleString('lt-LT')} TŠK.`, '#4ade80', 2.2);
   audio.playMission();
 }
 
@@ -1380,6 +1452,12 @@ function gameLoop(timestamp) {
       if (secretRoomManager.flashAlpha > 0) {
         secretRoomManager.flashAlpha = Math.max(0, secretRoomManager.flashAlpha - dt * 2.2);
       }
+      if (secretRoomExitBanner) {
+        secretRoomExitBanner.timer -= dt;
+        if (secretRoomExitBanner.timer <= 0) {
+          secretRoomExitBanner = null;
+        }
+      }
       if (nextBallDelay > 0) {
         nextBallDelay -= dt;
         if (nextBallDelay <= 0 && ballsRemaining > 0 && physics.balls.length === 0) {
@@ -1455,6 +1533,7 @@ function gameLoop(timestamp) {
       multiplier: secretRoomManager.active ? 1 : getEffectiveMultiplier(),
       wizardActive: !secretRoomManager.active && Boolean(missionManager?.wizardMode.active),
       flashAlpha: secretRoomManager.flashAlpha,
+      secretRoomExitBanner: !secretRoomManager.active ? secretRoomExitBanner : null,
       secretRoom: secretRoomManager.active
         ? {
             name: secretRoomManager.roomDef.name,

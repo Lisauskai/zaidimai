@@ -35,12 +35,17 @@ import {
 } from '../shared/edu-stats.js?v=20261207g';
 import {
   generatePowerQuizQuestion
-} from '../games/pinbolas/js/power-quiz.js?v=20261207m';
+} from '../games/pinbolas/js/power-quiz.js?v=20261207q';
+import { TABLES } from '../games/pinbolas/js/tables/registry.js?v=20261208b';
+import { SECRET_ROOMS } from '../games/pinbolas/js/secret-rooms.js?v=20261208b';
+import { PinballPhysics } from '../games/pinbolas/js/physics.js?v=20261208b';
+import { PinballRenderer } from '../games/pinbolas/js/renderer.js?v=20261208c';
+import { preloadTableSkin, getSkinAssetName } from '../games/pinbolas/js/art.js?v=20261208c';
 
 const ADMIN_AUTH_KEY = 'bosas_admin_auth_v1';
 const ADMIN_SESSION_KEY = 'bosas_admin_session_v1';
 const ADMIN_USERNAME = 'tomas';
-const DOC_CACHE_VER = '20261207g';
+const DOC_CACHE_VER = '20261208c';
 
 const BACKUP_EXACT_KEYS = new Set([
   'bosas_edu_debt_v1',
@@ -322,7 +327,7 @@ const GAMES_CATALOG = [
     title: 'Antigravitacijos Pinbolas',
     icon: '⚡',
     badge: '2D Arkada (Stern stilius) • 10× Fizika',
-    summary: 'Itin aštrus top-down 2D arkadinis pinbolas („Stern / Demon’s Tilt“ stilius su 2× DPR ryškumu, playfield_*.webp/.png iliustracijų palaikymu, skaidriomis akrilo rampomis, Jewel įdėklais ir sandaria 10× sub-step fizika) su 3 skirtingų dydžių stalais (880×1650 Widebody, 800×2200 Bokštas, 920×1780 Baseinas), 3 judančiais žaislais, Warp Ring greitintuvu, 4 misijomis + Wizard Mode ir 6 slaptais kambariais.',
+    summary: 'Itin aštrus top-down 2D arkadinis pinbolas („Stern / Demon’s Tilt“ stilius su 2× DPR ryškumu, playfield_*.webp/.png ir secret_*.webp/.png iliustracijų palaikymu, skaidriomis akrilo rampomis, Jewel įdėklais ir sandaria 10× sub-step fizika) su 3 skirtingų dydžių stalais (880×1650 Widebody, 800×2200 Bokštas, 920×1780 Baseinas), 3 judančiais žaislais, Warp Ring greitintuvu, 4 misijomis + Wizard Mode ir 6 slaptais kambariais.',
     controls: [
       '<strong>Kompiuteris ir Telefonas:</strong> Kairės mentelės <code>←/A</code>, dešinės mentelės <code>→/D</code>, paleidiklis <code>Space/↓</code>, Nudge <code>↑/Shift</code>.',
       '<strong>Kompaktiškas žaidimo ekranas:</strong> <code>100dvh</code> su maksimaliu vertikaliu stalo aukščiu kompiuteryje ir plona 40 px viršutine juosta bei 52 px DMD telefonuose.',
@@ -402,7 +407,9 @@ const state = {
   quizFormat: 'all',
   activeDoc: 'manual',
   docsCache: {},
-  checklistDone: new Set()
+  checklistDone: new Set(),
+  blueprintsFilter: 'all',
+  blueprintsOverlay: true
 };
 
 function escapeHtml(str) {
@@ -608,6 +615,7 @@ function switchTab(tabId) {
 
   if (tabId === 'stats') renderStatsTab();
   if (tabId === 'device') renderDeviceTab();
+  if (tabId === 'blueprints') ensureBlueprintsLoaded();
   if (tabId === 'docs') ensureDocsLoaded();
   if (tabId === 'restore') ensureRestoreLoaded();
 }
@@ -1367,6 +1375,928 @@ function initDeviceControls() {
       showBanner(backupStatus, `Nepavyko atkurti kopijos: ${err.message}`, true);
     }
   });
+}
+
+// ==================== SKILTIS 5: PINBOLO BRĖŽINIAI (1:1 PNG IR KOORDINATĖS) ====================
+const CANONICAL_SECRET_ROOM_IDS = [
+  'zero_g_reactor',
+  'asteroid_shooter',
+  'gear_vault',
+  'train_tunnel',
+  'coral_cave',
+  'lava_minecarts'
+];
+
+const blueprintRenderer = new PinballRenderer();
+let blueprintsInitialized = false;
+
+function getBlueprintItems() {
+  const items = [];
+  for (const tbl of TABLES) {
+    items.push({
+      kind: 'table',
+      categoryLabel: 'STALAS',
+      id: tbl.id,
+      name: tbl.name,
+      subtitle: tbl.badge || `${tbl.geometry?.width || 800}×${tbl.geometry?.height || 2200}`,
+      assetFilename: getSkinAssetName(tbl.id, 'png') || `playfield_${tbl.id}.png`,
+      downloadFilename: `blueprint_${tbl.id}.png`,
+      def: tbl
+    });
+  }
+  const roomParentMap = new Map();
+  for (const tbl of TABLES) {
+    for (const rid of tbl.secretRooms || (tbl.secretRoom ? [tbl.secretRoom] : [])) {
+      roomParentMap.set(rid, tbl.name);
+    }
+  }
+  for (const roomId of CANONICAL_SECRET_ROOM_IDS) {
+    const factory = SECRET_ROOMS[roomId];
+    if (typeof factory !== 'function') continue;
+    const def = factory();
+    items.push({
+      kind: 'secret',
+      categoryLabel: 'SLAPTAS KAMBARYS',
+      id: def.id,
+      name: def.name,
+      subtitle: `Stalas: ${roomParentMap.get(def.id) || 'Slaptas kambarys'}`,
+      assetFilename: getSkinAssetName(def.id, 'png') || `secret_${def.id}.png`,
+      downloadFilename: `blueprint_secret_${def.id}.png`,
+      def
+    });
+  }
+  return items;
+}
+
+function createBlueprintPhysics(def) {
+  const phys = new PinballPhysics(def);
+  if (phys.hasPlunger && phys.centerShield) {
+    phys.centerShield.active = true;
+  }
+  if (phys.centerPost) {
+    phys.centerPost.active = true;
+    phys.centerPost.rise = 1;
+  }
+  for (const sh of phys.sinkholes || []) {
+    if (sh.mode === 'secret_portal') {
+      sh.unlocked = true;
+    }
+  }
+  return phys;
+}
+
+function rRectOverlay(ctx, x, y, w, h, r) {
+  if (typeof ctx.roundRect === 'function') {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    return;
+  }
+  const rad = Math.min(r, w * 0.5, h * 0.5);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.arcTo(x + w, y, x + w, y + rad, rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.arcTo(x + w, y + h, x + w - rad, y + h, rad);
+  ctx.lineTo(x + rad, y + h);
+  ctx.arcTo(x, y + h, x, y + h - rad, rad);
+  ctx.lineTo(x, y + rad);
+  ctx.arcTo(x, y, x + rad, y, rad);
+  ctx.closePath();
+}
+
+function collectBlueprintLabels(phys) {
+  const labels = [];
+  const w = phys.width;
+  const h = phys.height;
+  const fmt = (x, y) => `(${Math.round(x)},${Math.round(y)})`;
+
+  if (phys.boss) {
+    labels.push({
+      ax: phys.boss.x,
+      ay: phys.boss.y,
+      text: `BOSAS ${fmt(phys.boss.x, phys.boss.y)}`,
+      color: '#fda4af',
+      priority: 100
+    });
+  }
+
+  for (const sh of phys.sinkholes || []) {
+    const tag = sh.mode === 'quiz' ? 'VIKTORINA' : sh.mode === 'secret_portal' ? 'PORTALAS' : 'LIUKAS';
+    const col = sh.mode === 'quiz' ? '#fde047' : sh.mode === 'secret_portal' ? '#4ade80' : '#c084fc';
+    labels.push({
+      ax: sh.x,
+      ay: sh.y,
+      text: `${tag} ${fmt(sh.x, sh.y)}`,
+      color: col,
+      priority: 95
+    });
+  }
+
+  for (const mt of phys.movingToys || []) {
+    const tag = mt.kind === 'train' ? 'TRAUKINYS' : mt.kind === 'ufo' ? 'NSO' : mt.kind === 'ship' ? 'LAIVAS' : 'ŽAISLAS';
+    labels.push({
+      ax: mt.x,
+      ay: mt.y,
+      text: `${tag} ${fmt(mt.x, mt.y)} [${Math.round(mt.minX)}..${Math.round(mt.maxX)}]`,
+      color: '#fde047',
+      priority: 92
+    });
+  }
+
+  (phys.tunnelTrains || []).forEach((tr, idx) => {
+    const tag = tr.kind === 'minecart' ? 'VAGONĖLIAI' : 'TRAUKINYS';
+    labels.push({
+      ax: tr.currX,
+      ay: tr.trackY,
+      text: `${tag} #${idx + 1} ${fmt(tr.currX, tr.trackY)}`,
+      color: '#fde047',
+      priority: 90
+    });
+  });
+
+  for (const bl of phys.ballLocks || []) {
+    labels.push({
+      ax: bl.x,
+      ay: bl.y,
+      text: `LOCK ${fmt(bl.x, bl.y)}`,
+      color: '#7dd3fc',
+      priority: 88
+    });
+  }
+
+  for (const wr of phys.warpRings || []) {
+    labels.push({
+      ax: wr.x,
+      ay: wr.y,
+      text: `WARP RING ${fmt(wr.x, wr.y)}`,
+      color: '#67e8f9',
+      priority: 87
+    });
+  }
+
+  (phys.kickers || []).forEach((k, idx) => {
+    labels.push({
+      ax: k.x,
+      ay: k.y,
+      text: `KATAPULTA #${idx + 1} ${fmt(k.x, k.y)}`,
+      color: '#fdba74',
+      priority: 82
+    });
+  });
+
+  for (const kb of phys.kickbacks || []) {
+    const kx = kb.x + kb.w * 0.5;
+    const ky = kb.y + kb.h * 0.5;
+    labels.push({
+      ax: kx,
+      ay: ky,
+      text: `KICKBACK ${fmt(kx, ky)}`,
+      color: '#7dd3fc',
+      priority: 80
+    });
+  }
+
+  (phys.gears || []).forEach((g, idx) => {
+    labels.push({
+      ax: g.x,
+      ay: g.y,
+      text: `KRUMPLIARATIS #${idx + 1} ${fmt(g.x, g.y)}`,
+      color: '#fbbf24',
+      priority: 76
+    });
+  });
+
+  for (const mt of phys.movingTargets || []) {
+    labels.push({
+      ax: mt.x,
+      ay: mt.y,
+      text: `SKRYNIA ${fmt(mt.x, mt.y)}`,
+      color: '#fde047',
+      priority: 75
+    });
+  }
+
+  for (const cb of phys.captiveBalls || []) {
+    const mx = (cb.x1 + cb.x2) * 0.5;
+    const my = (cb.y1 + cb.y2) * 0.5;
+    labels.push({
+      ax: mx,
+      ay: my,
+      text: `VARPAS ${fmt(mx, my)}`,
+      color: '#fde047',
+      priority: 74
+    });
+  }
+
+  (phys.ramps || []).forEach((r, idx) => {
+    labels.push({
+      ax: r.entry.x,
+      ay: r.entry.y,
+      text: `RAMPA ${idx + 1} IN ${fmt(r.entry.x, r.entry.y)}`,
+      color: '#67e8f9',
+      priority: 72
+    });
+    labels.push({
+      ax: r.exit.x,
+      ay: r.exit.y,
+      text: `RAMPA ${idx + 1} OUT ${fmt(r.exit.x, r.exit.y)}`,
+      color: '#a5f3fc',
+      priority: 70
+    });
+  });
+
+  (phys.flippers || []).forEach((f, idx) => {
+    const sideLabel = f.side === 'left' ? 'K' : 'D';
+    labels.push({
+      ax: f.x,
+      ay: f.y,
+      text: `MENTELĖ ${sideLabel}${idx + 1} ${fmt(f.x, f.y)}`,
+      color: '#bae6fd',
+      priority: 68
+    });
+  });
+
+  (phys.bumpers || []).forEach((b, idx) => {
+    labels.push({
+      ax: b.x,
+      ay: b.y,
+      text: `BAMPERIS #${idx + 1} ${fmt(b.x, b.y)}`,
+      color: '#f9a8d4',
+      priority: 62
+    });
+  });
+
+  (phys.slingshots || []).forEach((s, idx) => {
+    const cx = (s.p0.x + s.p1.x + s.p2.x) / 3;
+    const cy = (s.p0.y + s.p1.y + s.p2.y) / 3;
+    labels.push({
+      ax: cx,
+      ay: cy,
+      text: `SLINGSHOT #${idx + 1} ${fmt(cx, cy)}`,
+      color: '#7dd3fc',
+      priority: 60
+    });
+  });
+
+  if (phys.centerPost) {
+    labels.push({
+      ax: phys.centerPost.x,
+      ay: phys.centerPost.y,
+      text: `CENTER POST ${fmt(phys.centerPost.x, phys.centerPost.y)}`,
+      color: '#fde047',
+      priority: 66
+    });
+  }
+
+  if (phys.hasPlunger && phys.centerShield) {
+    const sx = (phys.centerShield.x1 + phys.centerShield.x2) * 0.5;
+    const sy = phys.centerShield.y1;
+    labels.push({
+      ax: sx,
+      ay: sy,
+      text: `SKYDAS ${fmt(sx, sy)}`,
+      color: '#6ee7b7',
+      priority: 64
+    });
+  }
+
+  if (phys.hasPlunger) {
+    const apronX = phys.playCenterX ?? w * 0.5;
+    const apronY = h - 34;
+    labels.push({
+      ax: apronX,
+      ay: apronY,
+      text: `APRON (Y:${h - 76}..${h})`,
+      color: '#e2e8f0',
+      priority: 58
+    });
+  }
+
+  if (phys.asteroids?.length) {
+    const minY = Math.min(...phys.asteroids.map((a) => a.y));
+    const maxY = Math.max(...phys.asteroids.map((a) => a.y));
+    labels.push({
+      ax: w * 0.5,
+      ay: (minY + maxY) * 0.5,
+      text: `ASTEROIDAI ×${phys.asteroids.length} (Y:${Math.round(minY)}..${Math.round(maxY)})`,
+      color: '#c4b5fd',
+      priority: 85
+    });
+  }
+
+  if (phys.crystals?.length) {
+    const avgX = phys.crystals.reduce((s, c) => s + c.x, 0) / phys.crystals.length;
+    const avgY = phys.crystals.reduce((s, c) => s + c.y, 0) / phys.crystals.length;
+    labels.push({
+      ax: avgX,
+      ay: avgY,
+      text: `KRISTALAI / PERLAI ×${phys.crystals.length} ${fmt(avgX, avgY)}`,
+      color: '#67e8f9',
+      priority: 84
+    });
+  }
+
+  if (phys.magmaBubbles?.length) {
+    const avgX = phys.magmaBubbles.reduce((s, b) => s + b.x, 0) / phys.magmaBubbles.length;
+    const avgY = phys.magmaBubbles.reduce((s, b) => s + b.y, 0) / phys.magmaBubbles.length;
+    labels.push({
+      ax: avgX,
+      ay: avgY,
+      text: `MAGMOS BURBULAI ×${phys.magmaBubbles.length}`,
+      color: '#fdba74',
+      priority: 83
+    });
+  }
+
+  if (phys.dropTargets?.length && !phys.hasPlunger) {
+    labels.push({
+      ax: w * 0.5,
+      ay: 148,
+      text: `TAIKINIAI ×${phys.dropTargets.length}`,
+      color: '#fde047',
+      priority: 83
+    });
+  }
+
+  return labels.sort((a, b) => b.priority - a.priority);
+}
+
+function drawBlueprintOverlay(ctx, item, phys) {
+  const w = phys.width;
+  const h = phys.height;
+
+  ctx.save();
+
+  // 1. Tikslus 100 px koordinačių tinklelis
+  for (let x = 0; x <= w; x += 100) {
+    const isMajor = x % 500 === 0;
+    ctx.strokeStyle = isMajor ? 'rgba(56, 189, 248, 0.48)' : 'rgba(56, 189, 248, 0.28)';
+    ctx.lineWidth = isMajor ? 1.4 : 1;
+    ctx.beginPath();
+    ctx.moveTo(x + 0.5, 0);
+    ctx.lineTo(x + 0.5, h);
+    ctx.stroke();
+  }
+  for (let y = 0; y <= h; y += 100) {
+    const isMajor = y % 500 === 0;
+    ctx.strokeStyle = isMajor ? 'rgba(56, 189, 248, 0.48)' : 'rgba(56, 189, 248, 0.28)';
+    ctx.lineWidth = isMajor ? 1.4 : 1;
+    ctx.beginPath();
+    ctx.moveTo(0, y + 0.5);
+    ctx.lineTo(w, y + 0.5);
+    ctx.stroke();
+  }
+
+  // Judančių žaislų / traukinių bėgių trajektorijos linijos
+  ctx.save();
+  ctx.setLineDash([7, 5]);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(253, 224, 71, 0.65)';
+  for (const mt of phys.movingToys || []) {
+    ctx.beginPath();
+    ctx.moveTo(mt.minX, mt.y);
+    ctx.lineTo(mt.maxX, mt.y);
+    ctx.stroke();
+  }
+  for (const tr of phys.tunnelTrains || []) {
+    ctx.beginPath();
+    ctx.moveTo(tr.minX, tr.trackY);
+    ctx.lineTo(tr.maxX, tr.trackY);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 2. Skaičiai kraštuose (X: 0, 100...; Y: 0, 100...)
+  ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  const drawAxisChip = (txt, cx, cy) => {
+    const tw = ctx.measureText(txt).width + 8;
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.86)';
+    ctx.fillRect(cx - tw * 0.5, cy - 8, tw, 16);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.fillText(txt, cx, cy);
+  };
+
+  for (let x = 0; x <= w; x += 100) {
+    const cx = Math.min(w - 20, Math.max(20, x));
+    drawAxisChip(String(x), cx, 52);
+    drawAxisChip(String(x), cx, h - 12);
+  }
+  for (let y = 100; y < h; y += 100) {
+    drawAxisChip(String(y), 24, y);
+    drawAxisChip(String(y), w - 24, y);
+  }
+
+  // 3. Antraštė viršuje su failo pavadinimu
+  const headerText = `${item.categoryLabel} • ${item.id} • ${w}×${h} px  |  /games/pinbolas/assets/${item.assetFilename}`;
+  ctx.font = '800 13px Outfit, sans-serif';
+  const hdrW = Math.min(w - 20, Math.max(360, ctx.measureText(headerText).width + 28));
+  const hdrX = (w - hdrW) * 0.5;
+  ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 1.6;
+  rRectOverlay(ctx, hdrX, 8, hdrW, 30, 8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#f8fafc';
+  ctx.textAlign = 'center';
+  ctx.fillText(headerText, w * 0.5, 23);
+
+  // 4. Neuždengiančios viena kitos objektų etiketės
+  const rawLabels = collectBlueprintLabels(phys);
+  const placedBoxes = [
+    { x: hdrX - 4, y: 4, w: hdrW + 8, h: 58 },
+    { x: 0, y: h - 22, w, h: 22 }
+  ];
+  const pad = 4;
+  const boxH = 20;
+  ctx.font = '800 11px Outfit, sans-serif';
+
+  const offsets = [
+    [0, -24],
+    [0, 24],
+    [72, -18],
+    [-72, -18],
+    [72, 18],
+    [-72, 18],
+    [0, -48],
+    [0, 48],
+    [115, 0],
+    [-115, 0],
+    [115, -36],
+    [-115, -36],
+    [115, 36],
+    [-115, 36],
+    [0, -72],
+    [0, 72]
+  ];
+
+  const overlapsAny = (rx, ry, rw, rh) => {
+    for (const b of placedBoxes) {
+      if (rx < b.x + b.w + pad && rx + rw + pad > b.x && ry < b.y + b.h + pad && ry + rh + pad > b.y) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  for (const lbl of rawLabels) {
+    const tw = Math.ceil(ctx.measureText(lbl.text).width) + 12;
+    let chosen = null;
+
+    for (const [ox, oy] of offsets) {
+      let rx = Math.round(lbl.ax + ox - tw * 0.5);
+      let ry = Math.round(lbl.ay + oy - boxH * 0.5);
+      rx = Math.max(40, Math.min(w - 40 - tw, rx));
+      ry = Math.max(66, Math.min(h - 26 - boxH, ry));
+      if (!overlapsAny(rx, ry, tw, boxH)) {
+        chosen = { x: rx, y: ry, w: tw, h: boxH };
+        break;
+      }
+    }
+
+    if (!chosen) {
+      for (let step = 1; step <= 12; step++) {
+        for (const dirY of [-1, 1]) {
+          let rx = Math.round(lbl.ax - tw * 0.5);
+          let ry = Math.round(lbl.ay + dirY * (28 + step * 22) - boxH * 0.5);
+          rx = Math.max(40, Math.min(w - 40 - tw, rx));
+          ry = Math.max(66, Math.min(h - 26 - boxH, ry));
+          if (!overlapsAny(rx, ry, tw, boxH)) {
+            chosen = { x: rx, y: ry, w: tw, h: boxH };
+            break;
+          }
+        }
+        if (chosen) break;
+      }
+    }
+
+    if (!chosen) continue;
+    placedBoxes.push(chosen);
+
+    const cx = chosen.x + chosen.w * 0.5;
+    const cy = chosen.y + chosen.h * 0.5;
+
+    ctx.strokeStyle = lbl.color;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(lbl.ax, lbl.ay);
+    ctx.lineTo(cx, cy);
+    ctx.stroke();
+
+    ctx.fillStyle = lbl.color;
+    ctx.beginPath();
+    ctx.arc(lbl.ax, lbl.ay, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#020617';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
+    ctx.strokeStyle = lbl.color;
+    ctx.lineWidth = 1.5;
+    rRectOverlay(ctx, chosen.x, chosen.y, chosen.w, chosen.h, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = lbl.color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(lbl.text, cx, cy + 0.5);
+  }
+
+  ctx.restore();
+}
+
+function renderBlueprintCanvas(item, showOverlay) {
+  const phys = createBlueprintPhysics(item.def);
+  const cvs = document.createElement('canvas');
+  cvs.width = phys.width;
+  cvs.height = phys.height;
+  const cctx = cvs.getContext('2d');
+  if (cctx) {
+    const flatCamera = {
+      applyTransform: () => {},
+      drawMiniMap: () => {}
+    };
+    blueprintRenderer.render(cctx, phys, flatCamera, phys.width, phys.height, {});
+    if (showOverlay) {
+      drawBlueprintOverlay(cctx, item, phys);
+    }
+  }
+  return { canvas: cvs, phys };
+}
+
+function extractBlueprintCoordinates(item, phys) {
+  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  return {
+    id: item.id,
+    kind: item.kind,
+    name: item.name,
+    targetAssetPath: `/games/pinbolas/assets/${item.assetFilename}`,
+    blueprintFilename: item.downloadFilename,
+    dimensions: { width: phys.width, height: phys.height },
+    hasPlunger: Boolean(phys.hasPlunger),
+    plunger: phys.hasPlunger
+      ? {
+          x: r2(phys.plunger.x),
+          y: r2(phys.plunger.y),
+          laneLeft: r2(phys.plunger.laneLeft),
+          laneRight: r2(phys.plunger.laneRight),
+          laneTop: r2(phys.plunger.laneTop)
+        }
+      : null,
+    apronBounds: phys.hasPlunger
+      ? {
+          xMin: 24,
+          xMax: r2(phys.plunger.laneRight),
+          yMin: phys.height - 76,
+          yMax: phys.height
+        }
+      : null,
+    boss: phys.boss
+      ? {
+          id: phys.boss.id,
+          name: phys.boss.name,
+          type: phys.boss.type,
+          x: r2(phys.boss.x),
+          y: r2(phys.boss.y),
+          radius: r2(phys.boss.radius)
+        }
+      : null,
+    sinkholes: (phys.sinkholes || []).map((sh) => ({
+      id: sh.id,
+      mode: sh.mode,
+      label: sh.label,
+      x: r2(sh.x),
+      y: r2(sh.y),
+      radius: r2(sh.radius)
+    })),
+    movingToys: (phys.movingToys || []).map((mt) => ({
+      id: mt.id,
+      kind: mt.kind,
+      name: mt.name,
+      x: r2(mt.x),
+      y: r2(mt.y),
+      minX: r2(mt.minX),
+      maxX: r2(mt.maxX),
+      width: r2(mt.width),
+      height: r2(mt.height),
+      unlockRoomId: mt.unlockRoomId || null
+    })),
+    tunnelTrains: (phys.tunnelTrains || []).map((tr) => ({
+      id: tr.id,
+      kind: tr.kind,
+      trackY: r2(tr.trackY),
+      minX: r2(tr.minX),
+      maxX: r2(tr.maxX),
+      currX: r2(tr.currX),
+      carCount: tr.carCount,
+      carRadius: r2(tr.carRadius)
+    })),
+    movingTargets: (phys.movingTargets || []).map((mt) => ({
+      id: mt.id,
+      label: mt.label,
+      x: r2(mt.x),
+      y: r2(mt.y),
+      rangeX: r2(mt.rangeX),
+      width: r2(mt.width),
+      height: r2(mt.height)
+    })),
+    ballLocks: (phys.ballLocks || []).map((bl) => ({
+      id: bl.id,
+      label: bl.label,
+      x: r2(bl.x),
+      y: r2(bl.y),
+      radius: r2(bl.radius),
+      maxLocks: bl.maxLocks
+    })),
+    warpRings: (phys.warpRings || []).map((wr) => ({
+      id: wr.id,
+      label: wr.label,
+      x: r2(wr.x),
+      y: r2(wr.y),
+      radius: r2(wr.radius),
+      targetX: r2(wr.targetX),
+      targetY: r2(wr.targetY)
+    })),
+    ramps: (phys.ramps || []).map((r) => ({
+      id: r.id,
+      label: r.label || r.id,
+      width: r2(r.width || 48),
+      entry: { x: r2(r.entry.x), y: r2(r.entry.y), radius: r2(r.entry.radius) },
+      exit: { x: r2(r.exit.x), y: r2(r.exit.y), radius: r2(r.exit.radius) },
+      points: (r.points || []).map((p) => ({ x: r2(p.x), y: r2(p.y) }))
+    })),
+    flippers: (phys.flippers || []).map((f) => ({
+      id: f.id,
+      side: f.side,
+      floor: f.floor,
+      x: r2(f.x),
+      y: r2(f.y),
+      length: r2(f.length),
+      baseRadius: r2(f.baseRadius),
+      tipRadius: r2(f.tipRadius)
+    })),
+    bumpers: (phys.bumpers || []).map((b) => ({
+      id: b.id,
+      x: r2(b.x),
+      y: r2(b.y),
+      radius: r2(b.radius),
+      label: b.label
+    })),
+    slingshots: (phys.slingshots || []).map((s) => ({
+      id: s.id,
+      p0: { x: r2(s.p0.x), y: r2(s.p0.y) },
+      p1: { x: r2(s.p1.x), y: r2(s.p1.y) },
+      p2: { x: r2(s.p2.x), y: r2(s.p2.y) }
+    })),
+    kickers: (phys.kickers || []).map((k) => ({
+      id: k.id,
+      label: k.label,
+      x: r2(k.x),
+      y: r2(k.y),
+      radius: r2(k.radius)
+    })),
+    kickbacks: (phys.kickbacks || []).map((kb) => ({
+      id: kb.id,
+      x: r2(kb.x),
+      y: r2(kb.y),
+      w: r2(kb.w),
+      h: r2(kb.h)
+    })),
+    gears: (phys.gears || []).map((g) => ({
+      id: g.id,
+      x: r2(g.x),
+      y: r2(g.y),
+      radius: r2(g.radius),
+      teeth: g.teeth
+    })),
+    posts: (phys.posts || []).map((p) => ({
+      id: p.id,
+      x: r2(p.x),
+      y: r2(p.y),
+      radius: r2(p.radius)
+    })),
+    captiveBalls: (phys.captiveBalls || []).map((cb) => ({
+      id: cb.id,
+      label: cb.label,
+      x1: r2(cb.x1),
+      y1: r2(cb.y1),
+      x2: r2(cb.x2),
+      y2: r2(cb.y2)
+    })),
+    dropTargets: (phys.dropTargets || []).map((dt) => ({
+      id: dt.id,
+      groupId: dt.groupId,
+      x1: r2(dt.x1),
+      y1: r2(dt.y1),
+      x2: r2(dt.x2),
+      y2: r2(dt.y2)
+    })),
+    rollovers: (phys.rollovers || []).map((ro) => ({
+      id: ro.id,
+      label: ro.label,
+      x: r2(ro.x),
+      y: r2(ro.y),
+      radius: r2(ro.radius)
+    })),
+    spinners: (phys.spinners || []).map((sp) => ({
+      id: sp.id,
+      x: r2(sp.x),
+      y: r2(sp.y),
+      width: r2(sp.width)
+    })),
+    teleporters: (phys.teleporters || []).map((tp) => ({
+      id: tp.id,
+      targetId: tp.targetId,
+      x: r2(tp.x),
+      y: r2(tp.y),
+      radius: r2(tp.radius)
+    })),
+    crystals: (phys.crystals || []).map((c) => ({
+      id: c.id,
+      x: r2(c.x),
+      y: r2(c.y),
+      radius: r2(c.radius)
+    })),
+    asteroids: (phys.asteroids || []).map((a) => ({
+      id: a.id,
+      x: r2(a.x),
+      y: r2(a.y),
+      radius: r2(a.radius),
+      hp: a.hp
+    })),
+    magmaBubbles: (phys.magmaBubbles || []).map((mb) => ({
+      id: mb.id,
+      x: r2(mb.x),
+      y: r2(mb.y),
+      radius: r2(mb.radius)
+    })),
+    centerPost: phys.centerPost
+      ? { x: r2(phys.centerPost.x), y: r2(phys.centerPost.y), radius: r2(phys.centerPost.radius) }
+      : null,
+    centerShield: phys.hasPlunger && phys.centerShield
+      ? {
+          x1: r2(phys.centerShield.x1),
+          y1: r2(phys.centerShield.y1),
+          x2: r2(phys.centerShield.x2),
+          y2: r2(phys.centerShield.y2)
+        }
+      : null
+  };
+}
+
+function downloadCanvasAsPng(canvas, filename) {
+  const trigger = (href, revoke = false) => {
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    if (revoke) setTimeout(() => URL.revokeObjectURL(href), 1000);
+  };
+  if (typeof canvas.toBlob === 'function') {
+    canvas.toBlob((blob) => {
+      if (blob) {
+        trigger(URL.createObjectURL(blob), true);
+      } else {
+        trigger(canvas.toDataURL('image/png'));
+      }
+    }, 'image/png');
+  } else {
+    trigger(canvas.toDataURL('image/png'));
+  }
+}
+
+async function copyTextSafe(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  ta.remove();
+}
+
+function renderBlueprintsGrid() {
+  const grid = document.getElementById('blueprints-grid');
+  const statusEl = document.getElementById('bp-status');
+  if (!grid) return;
+
+  const allItems = getBlueprintItems();
+  const visibleItems =
+    state.blueprintsFilter === 'all'
+      ? allItems
+      : allItems.filter((it) => it.kind === state.blueprintsFilter);
+
+  grid.innerHTML = '';
+
+  for (const item of visibleItems) {
+    const skinImg = preloadTableSkin(item.id);
+    if (skinImg && !skinImg.complete) {
+      skinImg.addEventListener(
+        'load',
+        () => {
+          if (state.activeTab === 'blueprints') renderBlueprintsGrid();
+        },
+        { once: true }
+      );
+    }
+
+    const { canvas: bpCanvas, phys } = renderBlueprintCanvas(item, state.blueprintsOverlay);
+    bpCanvas.className = 'bp-preview-canvas';
+
+    const card = document.createElement('article');
+    card.className = 'glass-card bp-card';
+
+    card.innerHTML = `
+      <div class="bp-card-head">
+        <div class="bp-card-badges">
+          <span class="badge-pill">${escapeHtml(item.categoryLabel)}</span>
+          <span class="badge-pill">${phys.width} × ${phys.height} px</span>
+        </div>
+        <h3>${escapeHtml(item.name)}</h3>
+        <p class="bp-card-sub">${escapeHtml(item.subtitle)}</p>
+        <div class="bp-asset-tag">📁 <code>/games/pinbolas/assets/${escapeHtml(item.assetFilename)}</code></div>
+      </div>
+      <div class="bp-preview-wrap"></div>
+      <div class="bp-card-actions">
+        <button type="button" class="btn btn-primary btn-full bp-btn-download">
+          ⬇️ Atsisiųsti PNG (${escapeHtml(item.downloadFilename)})
+        </button>
+        <button type="button" class="btn btn-cyan-soft btn-full bp-btn-copy">
+          📋 Kopijuoti tikslias koordinates (JSON)
+        </button>
+      </div>
+    `;
+
+    card.querySelector('.bp-preview-wrap').appendChild(bpCanvas);
+
+    const btnDownload = card.querySelector('.bp-btn-download');
+    btnDownload.addEventListener('click', () => {
+      const fresh = renderBlueprintCanvas(item, state.blueprintsOverlay);
+      downloadCanvasAsPng(fresh.canvas, item.downloadFilename);
+      showBanner(statusEl, `⬇️ Sugeneruotas ir atsisiųstas 1:1 brėžinys ${item.downloadFilename} (${fresh.phys.width}×${fresh.phys.height} px).`, false);
+    });
+
+    const btnCopy = card.querySelector('.bp-btn-copy');
+    btnCopy.addEventListener('click', async () => {
+      const coordsJson = JSON.stringify(extractBlueprintCoordinates(item, phys), null, 2);
+      try {
+        await copyTextSafe(coordsJson);
+        const prevText = btnCopy.textContent;
+        btnCopy.textContent = '✅ Koordinačių JSON nukopijuotas!';
+        showBanner(statusEl, `📋 Nukopijuotos tikslios „${item.name}“ (${phys.width}×${phys.height} px) koordinatės į iškarpinę!`, false);
+        setTimeout(() => {
+          btnCopy.textContent = prevText;
+        }, 1800);
+      } catch (err) {
+        showBanner(statusEl, `Nepavyko nukopijuoti JSON: ${err.message}`, true);
+      }
+    });
+
+    grid.appendChild(card);
+  }
+}
+
+function ensureBlueprintsLoaded() {
+  if (!blueprintsInitialized) {
+    blueprintsInitialized = true;
+    document.querySelectorAll('#bp-filter-switch .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.blueprintsFilter = btn.dataset.bpFilter || 'all';
+        document.querySelectorAll('#bp-filter-switch .seg-btn').forEach((b) => {
+          b.classList.toggle('is-active', b === btn);
+        });
+        renderBlueprintsGrid();
+      });
+    });
+
+    const toggleEl = document.getElementById('bp-toggle-overlay');
+    if (toggleEl) {
+      toggleEl.checked = state.blueprintsOverlay;
+      toggleEl.addEventListener('change', () => {
+        state.blueprintsOverlay = Boolean(toggleEl.checked);
+        renderBlueprintsGrid();
+      });
+    }
+
+    const rerenderBtn = document.getElementById('btn-bp-rerender');
+    rerenderBtn?.addEventListener('click', () => {
+      renderBlueprintsGrid();
+    });
+  }
+  renderBlueprintsGrid();
 }
 
 // ==================== SKILTIS 4 ir 5: LENGVAS MARKDOWN RENDERERIS ====================

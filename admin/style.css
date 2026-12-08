@@ -1055,6 +1055,131 @@ code {
   color: var(--text-muted);
 }
 
+/* SKILTIS: Pinbolo brėžiniai (1:1 PNG) */
+.blueprints-toolbar {
+  padding: 14px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.bp-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(7, 13, 30, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: var(--text-main);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.bp-toggle-label input {
+  width: 17px;
+  height: 17px;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+.blueprints-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 14px;
+  align-items: start;
+}
+
+.bp-card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bp-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bp-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bp-card-head h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: #ffffff;
+}
+
+.bp-card-sub {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.bp-asset-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: rgba(7, 13, 30, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  font-size: 0.8rem;
+  color: #7dd3fc;
+  word-break: break-all;
+}
+
+.bp-preview-wrap {
+  width: 100%;
+  max-height: 520px;
+  overflow: auto;
+  border-radius: 14px;
+  background: #040814;
+  border: 1px solid rgba(56, 189, 248, 0.26);
+  padding: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.bp-preview-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.bp-card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (max-width: 1120px) {
+  .blueprints-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .blueprints-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* SKILTIS: Statistika ir klaidos */
 .kpi-grid {
   display: grid;

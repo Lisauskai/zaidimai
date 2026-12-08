@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – STERN / DEMON'S TILT 2D RENDERER ====================
 import { FLOORS } from './camera.js?v=20261208b';
 import { getBallSkin } from './powers.js?v=20261207q';
-import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261208b';
+import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261208c';
 
 const MAX_PARTICLES = 160;
 
@@ -336,6 +336,8 @@ export class PinballRenderer {
 
     if (extra.secretRoom) {
       this._drawSecretRoomBanner(ctx, extra.secretRoom, viewW);
+    } else if (extra.secretRoomExitBanner) {
+      this._drawSecretRoomExitBanner(ctx, extra.secretRoomExitBanner, viewW);
     }
 
     if (physics.tilted) {
@@ -3157,6 +3159,43 @@ export class PinballRenderer {
       ctx.textBaseline = 'middle';
       ctx.fillText(info.ruleText, viewW * 0.5, 102);
     }
+    ctx.restore();
+  }
+
+  _drawSecretRoomExitBanner(ctx, info, viewW) {
+    if (!info || info.timer <= 0) return;
+    const fadeOut = Math.min(1, info.timer / 0.35);
+    const elapsed = (info.maxTimer || 2.2) - info.timer;
+    const fadeIn = Math.min(1, elapsed / 0.15);
+    const alpha = Math.max(0, Math.min(1, fadeIn * fadeOut));
+    const bannerW = Math.min(viewW - 24, 520);
+    const bannerX = (viewW - bannerW) * 0.5;
+    const bannerY = 14;
+    const bannerH = info.clearedAll ? 76 : 68;
+    const scoreStr = Math.floor(info.roomScore || 0).toLocaleString('lt-LT');
+    const bonusStr = Math.floor(info.clearedAllBonus || 0).toLocaleString('lt-LT');
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(6, 40, 32, 0.94)';
+    ctx.strokeStyle = info.clearedAll ? '#fde047' : '#4ade80';
+    ctx.lineWidth = 2.5;
+    rRect(ctx, bannerX, bannerY, bannerW, bannerH, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fde047';
+    ctx.font = '800 17px Fredoka, Outfit, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`🗝️ SLAPTAS KAMBARYS BAIGTAS! +${scoreStr} tšk.`, viewW * 0.5, bannerY + 25);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '700 12px Outfit, sans-serif';
+    const sub = info.clearedAll
+      ? `${info.roomName} • ★ VISI TAIKINIAI (+${bonusStr})`
+      : `${info.roomName} • Taškai pridėti prie rezultato`;
+    ctx.fillText(sub, viewW * 0.5, bannerY + 50);
     ctx.restore();
   }
 

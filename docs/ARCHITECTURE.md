@@ -18,9 +18,9 @@ bosas.eu/
 │   ├── ARCHITECTURE.md         # Šis architektūros ir API žinynas
 │   └── MANUAL.md               # Išsamus žaidimų, bosų, paslapčių ir klausimynų žinynas tėčiui
 ├── admin/                      # SLAPTAS TĖČIO VALDYMO PULTELIS (nėra nuorodų iš portalo)
-│   ├── index.html              # Pirmo karto slaptažodžio sukūrimas, 6 skilčių pultelis (noindex)
+│   ├── index.html              # Pirmo karto slaptažodžio sukūrimas, 7 skilčių pultelis (noindex)
 │   ├── style.css               # Tamsus „Glassmorphism“ dizainas
-│   └── admin.js                # SHA-256 auth, gyva statistika, 1–4 kl. tikrintuvas, JSON kopijos
+│   └── admin.js                # SHA-256 auth, gyva statistika, 1–4 kl. tikrintuvas, JSON kopijos ir 1:1 Pinbolo brėžinių eksportuotojas
 ├── shared/                     # BENDROJI PORTALO INFRASTRUKTŪRA (visiems 5+ žaidimams)
 │   ├── playtime-timer.js       # 20 min. bendras dienos taimeris, Grace Period, pauzės ir tėvų pratęsimas
 │   ├── profile-config.js       # Profilių klasių (1–4 kl.) konfigūracija (`bosas_profile_grades_v1`)
@@ -75,15 +75,15 @@ bosas.eu/
     └── pinbolas/               # 5. Antigravitacijos Pinbolas (Stern / Demon's Tilt stiliaus 2D pinbolas)
         ├── index.html
         ├── style.css
-        ├── assets/             # Vektoriniai SVG ir pasirenkami rastriniai playfield_<id>.webp / .png stalų fonai
+        ├── assets/             # Vektoriniai SVG ir pasirenkami rastriniai playfield_<id>.webp / .png bei secret_<roomId>.webp / .png fonai
         │   ├── table_station.svg
         │   ├── table_workshop.svg
         │   └── table_volcano.svg
         └── js/
-            ├── main.js         # Žaidimo ciklas, valdymas, 2× DPR 2D drobė, TOP 5, kolekcija (0/2–2/2), apvalkalai
+            ├── main.js         # Žaidimo ciklas, valdymas, 2× DPR 2D drobė, TOP 5, kolekcija (0/2–2/2), apvalkalai, pabaigos suvestinė
             ├── physics.js      # 10× sub-step 2D fizikos variklis su sandariais kabinos kontūrais, ribų saugikliais ir movingToys
             ├── camera.js       # Sklandžiai 3 aukštus sekanti top-down 2D kamera su mini-žemėlapiu
-            ├── art.js          # Didelio kontrasto stalo lentos menas (matinis juodas korpusas, Jewel įdėklai), playfield_*.webp/.png kroviklis ir 6 slapti kambariai
+            ├── art.js          # Didelio kontrasto stalo lentos menas, playfield_<id>.webp/.png ir secret_<roomId>.webp/.png (`zero_g_reactor`, `asteroid_shooter`, `gear_vault`, `train_tunnel`, `coral_cave`, `lava_minecarts`) kroviklis
             ├── renderer.js     # Pagrindinis aukšto kontrasto 2D Canvas rendereris (Stern stiliaus mentelės, skaidrios akrilo rampos, chromuotas kamuoliukas)
             ├── missions.js     # 4 misijų grandinė + Wizard Mode + Bosai
             ├── secret-rooms.js # 6 unikalūs slapti kambariai (po 2 kiekviename stale)
@@ -233,8 +233,8 @@ Kadangi `shared/edu-gate.js` viduje importuoja:
 **Visi žaidimai, `/admin/` ir šakninis `index.html` PRIVALO importuoti `/shared/*.js` su identišku `?v=20261207g` parametru.** Priešingu atveju žaidimas sukurs antrą `globalTaskPauseTracker` egzempliorių ir `BosasEduGate` nesustabdys taimerio. Jei keičiamas pats `shared/` failas, būtina **vienu metu** atnaujinti `?v=` tiek `shared/edu-gate.js` viduje, tiek visuose 5 žaidimuose, `/admin/` ir šakniniame `index.html`.
 
 ### Kitos `?v=` versijos projektuose
-- Visi `/shared/` moduliai ir visų 5 žaidimų bei `/admin/` pagrindiniai įėjimo taškai sinchronizuoti su `?v=20261207g` (išskyrus `games/pinbolas/index.html` → `style.css?v=20261208b`, `main.js?v=20261208b` ir `admin/index.html` → `admin.js?v=20261208b`).
-- `games/pinbolas/` atnaujinti 2D/fizikos/stalų moduliai (`physics.js`, `camera.js`, `art.js`, `renderer.js`, `main.js`, `secret-rooms.js`, `style.css`, `tables/*.js`) naudoja `?v=20261208b`, likę `pinbolas` moduliai (`missions.js`, `powers.js`, `power-quiz.js`) naudoja `?v=20261207q`, `audio.js` naudoja `?v=20261207n`, `dmd.js` naudoja `?v=20261207k`, o šakninis `style.css` naudoja `?v=20261207e`.
+- Visi `/shared/` moduliai ir visų 5 žaidimų bei `/admin/` `/shared/*` importai sinchronizuoti su `?v=20261207g`.
+- `games/pinbolas/` ir `/admin/` atnaujinti įėjimo bei renderinimo moduliai (`art.js`, `renderer.js`, `main.js`, `games/pinbolas/style.css`, `games/pinbolas/index.html`, `admin/style.css`, `admin/admin.js`, `admin/index.html`) naudoja `?v=20261208c`; fizikos/stalų/kameros/kambarių moduliai (`physics.js`, `camera.js`, `secret-rooms.js`, `tables/*.js`) naudoja `?v=20261208b`; likę `pinbolas` moduliai (`missions.js`, `powers.js`, `power-quiz.js`) naudoja `?v=20261207q`, `audio.js` – `?v=20261207n`, `dmd.js` – `?v=20261207k`, o šakninis `style.css` – `?v=20261207e`.
 - `games/gynyba/`: `balance.js`/`engine.js`/`renderer.js` naudoja `?v=20261121s`.
 - `games/logika/`: vidiniai galvosūkių moduliai naudoja `?v=20261113n`.
 - **Taisyklė keitimams:** keičiant bet kurio žaidimo vidinį JS ar CSS failą, būtina sinchroniškai pakelti to žaidimo failų `?v=` parametrą, kad GitHub Pages / Cloudflare CDN neliktų pasenusių naršyklės podėlio (*cache*) kopijų.

@@ -16,7 +16,7 @@
     href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./style.css?v=20261207g" />
+  <link rel="stylesheet" href="./style.css?v=20261208c" />
 </head>
 <body>
   <div class="bg-orb orb-1" aria-hidden="true"></div>
@@ -132,7 +132,7 @@
       </div>
     </header>
 
-    <!-- 6 SKILČIŲ NAVIGACIJA -->
+    <!-- 7 SKILČIŲ NAVIGACIJA -->
     <nav class="tabs-bar glass-card" role="tablist" aria-label="Administratoriaus skiltys">
       <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="games">
         🎮 Žaidimų žinynas
@@ -145,6 +145,9 @@
       </button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="device">
         ⏱️ Įrenginio kontrolė
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="blueprints">
+        📐 Pinbolo brėžiniai (PNG)
       </button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="docs">
         📖 Dokumentacija
@@ -321,7 +324,39 @@
         </section>
       </section>
 
-      <!-- SKILTIS 4: INSTRUKCIJA IR ARCHITEKTŪRA -->
+      <!-- SKILTIS 5: PINBOLO BRĖŽINIAI (1:1 PNG IR KOORDINATĖS) -->
+      <section id="panel-blueprints" class="tab-panel hidden" role="tabpanel">
+        <div class="section-header">
+          <div>
+            <h2>📐 Pinbolo brėžiniai (1:1 PNG ir tikslios koordinatės)</h2>
+            <p>
+              Visų 3 stalų ir 6 slaptų kambarių tikslaus dydžio (1:1) brėžiniai iš gyvo <code>PinballRenderer</code> su 100 px tinkleliu ir objektų koordinatėmis iliustracijų generavimui į <code>/games/pinbolas/assets/</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="glass-card blueprints-toolbar">
+          <div class="segmented" id="bp-filter-switch">
+            <button type="button" class="seg-btn is-active" data-bp-filter="all">Visi (9)</button>
+            <button type="button" class="seg-btn" data-bp-filter="table">🎱 Stalai (3)</button>
+            <button type="button" class="seg-btn" data-bp-filter="secret">🗝️ Slapti kambariai (6)</button>
+          </div>
+
+          <label class="bp-toggle-label">
+            <input type="checkbox" id="bp-toggle-overlay" checked />
+            <span>Rodyti koordinačių tinklelį ir etiketes</span>
+          </label>
+
+          <button id="btn-bp-rerender" type="button" class="btn btn-ghost">
+            🔄 Perpiešti visus
+          </button>
+        </div>
+
+        <div id="bp-status" class="status-banner hidden" role="status"></div>
+        <div id="blueprints-grid" class="blueprints-grid"></div>
+      </section>
+
+      <!-- SKILTIS 6: INSTRUKCIJA IR ARCHITEKTŪRA -->
       <section id="panel-docs" class="tab-panel hidden" role="tabpanel">
         <div class="section-header">
           <div>
@@ -410,6 +445,6 @@
     </div>
   </div>
 
-  <script type="module" src="./admin.js?v=20261208b"></script>
+  <script type="module" src="./admin.js?v=20261208c"></script>
 </body>
 </html>

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261208b" />
+  <link rel="stylesheet" href="./style.css?v=20261208c" />
   <link rel="stylesheet" href="../../shared/edu-gate.css?v=20261207g" />
 </head>
 <body>
@@ -270,13 +270,13 @@
   <div id="modal-summary" class="summary-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
     <div class="summary-card glass-panel">
       <div class="summary-icon" aria-hidden="true">🏆</div>
-      <h2 id="summary-title">STALO REZULTATAS IŠSAUGOTAS!</h2>
-      <p id="summary-table-name" class="summary-sub">Antigravitacijos Stotis</p>
+      <h2 id="summary-title">🏁 PARTIJA BAIGTA!</h2>
+      <p id="summary-table-name" class="summary-sub">Kosminė Stotis</p>
 
       <div class="summary-score-box">
-        <span class="summary-score-label">Tavo taškai</span>
+        <span class="summary-score-label">Galutiniai taškai</span>
         <strong id="summary-score-value">0</strong>
-        <span id="summary-record-badge" class="summary-record-badge hidden">✨ NAUJAS REKORDAS!</span>
+        <span id="summary-record-badge" class="summary-record-badge hidden">🏆 NAUJAS REKORDAS!</span>
       </div>
 
       <div class="summary-best-row">
@@ -284,12 +284,34 @@
         <strong id="summary-best-value">0</strong>
       </div>
 
+      <div class="summary-stats-grid">
+        <div class="summary-stat-pill">
+          <span>🎯 Įvykdytos misijos</span>
+          <strong id="summary-missions-value">0 / 4</strong>
+        </div>
+        <div class="summary-stat-pill">
+          <span>🗝️ Slapti kambariai</span>
+          <strong id="summary-secrets-value">0 / 2</strong>
+        </div>
+      </div>
+
+      <div id="summary-unlock-box" class="summary-unlock-box">
+        <div id="summary-unlocked-now" class="summary-unlocked-now hidden"></div>
+        <div class="summary-unlock-head">
+          <span id="summary-unlock-label">Iki kito stalo</span>
+          <strong id="summary-unlock-points">0 / 100 000 tšk.</strong>
+        </div>
+        <div class="summary-progress-bar">
+          <div id="summary-unlock-fill" class="summary-progress-fill" style="width:0%"></div>
+        </div>
+      </div>
+
       <div class="summary-actions">
         <button id="btn-play-again" class="select-profile-btn btn-linas" type="button">
-          🔄 Žaisti dar kartą (3 užd.)
+          🔄 Žaisti dar kartą
         </button>
         <button id="btn-back-tables" class="top-action-pill summary-menu-btn" type="button">
-          📋 Į stalų meniu
+          📋 Į stalų pasirinkimą
         </button>
       </div>
     </div>
@@ -297,6 +319,6 @@
 
   <script type="module" src="../../shared/profile-config.js?v=20261207g"></script>
   <script type="module" src="../../shared/edu-stats.js?v=20261207g"></script>
-  <script type="module" src="./js/main.js?v=20261208b"></script>
+  <script type="module" src="./js/main.js?v=20261208c"></script>
 </body>
 </html>
