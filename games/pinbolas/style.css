@@ -567,22 +567,12 @@ body {
   -webkit-user-select: none;
 }
 
-.pinball-3d-canvas,
 #pinball-canvas {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-}
-
-.pinball-3d-canvas {
-  z-index: 1;
-  pointer-events: none;
-}
-
-#pinball-canvas {
-  z-index: 2;
   touch-action: none;
 }
 
@@ -1347,16 +1337,11 @@ body.is-playing #top-playtime-slot .spt-badge {
   border-radius: 9px;
 }
 
-body.is-playing #btn-audio-toggle,
-body.is-playing #btn-camera-mode {
+body.is-playing #btn-audio-toggle {
   padding: 4px 9px;
   font-size: 0.78rem;
   border-radius: 9px;
   white-space: nowrap;
-}
-
-body.is-playing #btn-camera-mode.hidden {
-  display: none !important;
 }
 
 body.is-playing .pin-container {
@@ -1411,6 +1396,27 @@ body.is-playing .touch-controls-bar {
 body.is-playing .touch-btn {
   padding: 10px 6px;
   font-size: 0.86rem;
+}
+
+@media (min-width: 769px) {
+  body.is-playing .dmd-bezel {
+    max-width: min(580px, 64dvh);
+  }
+
+  body.is-playing .playfield-stage {
+    max-width: min(580px, 64dvh);
+  }
+
+  body.is-playing .canvas-wrap {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+
+  body.is-playing .touch-btn {
+    padding: 6px 8px;
+    font-size: 0.82rem;
+  }
 }
 
 @media (max-width: 480px) {

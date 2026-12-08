@@ -1,5 +1,5 @@
 // ==================== 1 STALAS: „KOSMINĖ STOTIS“ (2 AUKŠTŲ PLATUS WIDEBODY GREITKELIS • 880×1650) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207q';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261208b';
 
 const cabinet = createStandardCabinet('#38bdf8', 880, 1650);
 
@@ -7,9 +7,11 @@ const flippers = [
   // 1 AUKŠTAS (2 greitos plačiosios mentelės)
   { id: 's_f1_l', side: 'left', floor: 1, x: 274, y: 1485, length: 118, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.56, upSpeed: 26, downSpeed: 18, restitution: 0.78, color: '#38bdf8' },
   { id: 's_f1_r', side: 'right', floor: 1, x: 550, y: 1485, length: 118, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 26, downSpeed: 18, restitution: 0.78, color: '#38bdf8' },
-  // 2 AUKŠTAS (dešinioji greitoji mentelė skersiniam šūviui tiesiai į kairiąją 3D Lock kapsulę!)
+  // 2 AUKŠTAS (dešinioji greitoji mentelė skersiniam šūviui tiesiai į kairiąją Lock kapsulę!)
   { id: 's_f2_r', side: 'right', floor: 2, x: 696, y: 885, length: 114, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.45, activeAngle: Math.PI + 0.55, upSpeed: 27, downSpeed: 18, restitution: 0.78, color: '#a78bfa' }
 ];
+
+const leftInlaneGuide = createFlipperGuideWall(flippers[0], 70, { restitution: 0.36, color: '#38bdf8' });
 
 export const STATION_TABLE = {
   id: 'station',
@@ -92,11 +94,11 @@ export const STATION_TABLE = {
       // Šoninė dešinioji greitoji mentelė (kreiptuvas nuo x=800)
       createFlipperGuideWall(flippers[2], cabinet.laneLeft, { restitution: 0.38, color: '#a78bfa' }),
 
-      // Kairysis apsauginis Kickback koridorius
-      { x1: 70, y1: 1180, x2: 70, y2: 1320, restitution: 0.45, color: '#38bdf8' },
+      // Kairysis apsauginis Kickback koridorius (tiksliai sujungtas su kairiuoju inlane bėgiu)
+      { x1: 70, y1: 1180, x2: 70, y2: leftInlaneGuide.y1, restitution: 0.45, color: '#38bdf8' },
 
       // 1 AUKŠTAS: apatinių plačiųjų mentelių kreiptuvai (tiksli liestinė)
-      createFlipperGuideWall(flippers[0], 24, { restitution: 0.36, color: '#38bdf8' }),
+      leftInlaneGuide,
       createFlipperGuideWall(flippers[1], cabinet.laneLeft, { restitution: 0.36, color: '#38bdf8' })
     ],
 
@@ -168,22 +170,22 @@ export const STATION_TABLE = {
       }
     ],
 
-    // Įstriži slingshots su anti-ping-pong geometrija
+    // Įstriži slingshots su anti-ping-pong geometrija ir plačiais inlane takeliais
     slingshots: [
-      { id: 'ss_l', p0: { x: 116, y: 1245 }, p1: { x: 224, y: 1360 }, p2: { x: 112, y: 1350 }, impulse: 700, score: 85, color: '#38bdf8' },
-      { id: 'ss_r', p0: { x: 708, y: 1245 }, p1: { x: 600, y: 1360 }, p2: { x: 712, y: 1350 }, impulse: 700, score: 85, color: '#f472b6' }
+      { id: 'ss_l', p0: { x: 128, y: 1245 }, p1: { x: 228, y: 1358 }, p2: { x: 124, y: 1348 }, impulse: 700, score: 85, color: '#38bdf8' },
+      { id: 'ss_r', p0: { x: 696, y: 1245 }, p1: { x: 596, y: 1358 }, p2: { x: 700, y: 1348 }, impulse: 700, score: 85, color: '#f472b6' }
     ],
 
     kickbacks: [
       { id: 'kb_left', x: 25, y: 1190, w: 44, h: 120, impulseY: -1350, impulseX: 95, rechargeTime: 5, score: 150, color: '#38bdf8' }
     ],
 
-    // Dešinėje – 4 krintančių skydų siena
+    // Dešinėje – 4 krintančių skydų siena palei dešinįjį kraštą (virš dešiniojo rampo išėjimo)
     dropTargets: [
-      { id: 'sdt_1', groupId: 'shield_wall', x1: 684, y1: 1055, x2: 702, y2: 1095, score: 150, groupBonus: 650, color: '#38bdf8' },
-      { id: 'sdt_2', groupId: 'shield_wall', x1: 702, y1: 1102, x2: 720, y2: 1142, score: 150, groupBonus: 650, color: '#38bdf8' },
-      { id: 'sdt_3', groupId: 'shield_wall', x1: 720, y1: 1149, x2: 738, y2: 1189, score: 150, groupBonus: 650, color: '#38bdf8' },
-      { id: 'sdt_4', groupId: 'shield_wall', x1: 738, y1: 1196, x2: 756, y2: 1236, score: 150, groupBonus: 650, color: '#38bdf8' }
+      { id: 'sdt_1', groupId: 'shield_wall', x1: 774, y1: 1005, x2: 778, y2: 1041, score: 150, groupBonus: 650, color: '#38bdf8' },
+      { id: 'sdt_2', groupId: 'shield_wall', x1: 774, y1: 1048, x2: 778, y2: 1084, score: 150, groupBonus: 650, color: '#38bdf8' },
+      { id: 'sdt_3', groupId: 'shield_wall', x1: 774, y1: 1091, x2: 778, y2: 1127, score: 150, groupBonus: 650, color: '#38bdf8' },
+      { id: 'sdt_4', groupId: 'shield_wall', x1: 774, y1: 1134, x2: 778, y2: 1170, score: 150, groupBonus: 650, color: '#38bdf8' }
     ],
 
     rollovers: [
@@ -226,38 +228,46 @@ export const STATION_TABLE = {
       }
     ],
 
-    // Dvi didelės susikertančios X-formos 3D stiklinės Hyper-Rampos, grąžinančios ant mentelių!
+    // Dvi didelės susikertančios X-formos akrilinės Hyper-Rampos, aplenkiančios vidurinę mentelę ir grąžinančios švariai į inlanes!
     ramps: [
       {
         id: 'ramp_hyper_x_lr',
         name: 'X-Hyper Rampa (K → D)',
         color: '#38bdf8',
-        width: 50,
+        width: 46,
         score: 450,
-        entry: { x: 165, y: 920, radius: 34, minSpeed: 220, dirX: 0.42, dirY: -0.9 },
-        exit: { x: 705, y: 1210, radius: 36 },
+        entry: { x: 168, y: 920, radius: 34, minSpeed: 220, dirX: 0.42, dirY: -0.9 },
+        exit: { x: 752, y: 1265, radius: 36, dirX: 0, dirY: 1 },
         points: [
-          { x: 165, y: 920 },
-          { x: 280, y: 740 },
-          { x: 412, y: 580 },
-          { x: 590, y: 760 },
-          { x: 705, y: 1210 }
+          { x: 168, y: 920 },
+          { x: 270, y: 740 },
+          { x: 355, y: 632 },
+          { x: 412, y: 602 },
+          { x: 469, y: 632 },
+          { x: 525, y: 760 },
+          { x: 550, y: 965 },
+          { x: 745, y: 1135 },
+          { x: 752, y: 1265 }
         ]
       },
       {
         id: 'ramp_hyper_x_rl',
         name: 'X-Hyper Rampa (D → K)',
         color: '#34d399',
-        width: 50,
+        width: 46,
         score: 450,
-        entry: { x: 660, y: 1010, radius: 34, minSpeed: 220, dirX: -0.42, dirY: -0.9 },
-        exit: { x: 120, y: 1210, radius: 36 },
+        entry: { x: 605, y: 1045, radius: 34, minSpeed: 220, dirX: -0.58, dirY: -0.81 },
+        exit: { x: 98, y: 1255, radius: 36, dirX: 0, dirY: 1 },
         points: [
-          { x: 660, y: 1010 },
-          { x: 540, y: 760 },
-          { x: 412, y: 580 },
-          { x: 235, y: 760 },
-          { x: 120, y: 1210 }
+          { x: 605, y: 1045 },
+          { x: 535, y: 950 },
+          { x: 500, y: 785 },
+          { x: 465, y: 635 },
+          { x: 412, y: 602 },
+          { x: 358, y: 635 },
+          { x: 255, y: 760 },
+          { x: 112, y: 1075 },
+          { x: 98, y: 1255 }
         ]
       }
     ],

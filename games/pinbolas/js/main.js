@@ -6,17 +6,17 @@ import {
 } from '../../../shared/playtime-timer.js?v=20261207g';
 import { PROFILES } from '../../../shared/edu-bank.js?v=20261207g';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261207g';
-import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207q';
-import { PinballCamera, getFloorForY, getTableFloors } from './camera.js?v=20261208a';
-import { PinballRenderer } from './renderer.js?v=20261208a';
+import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261208b';
+import { PinballCamera, getFloorForY, getTableFloors } from './camera.js?v=20261208b';
+import { PinballRenderer } from './renderer.js?v=20261208b';
 import {
   TABLES,
   getTableById,
   getAccumulatedPoints,
   isTableUnlocked
-} from './tables/registry.js?v=20261207q';
+} from './tables/registry.js?v=20261208b';
 import { MissionManager } from './missions.js?v=20261207q';
-import { SecretRoomManager } from './secret-rooms.js?v=20261207q';
+import { SecretRoomManager } from './secret-rooms.js?v=20261208b';
 import { PowerManager, BALL_SKIN_LIST, BALL_SKINS } from './powers.js?v=20261207q';
 import { PowerQuizUI } from './power-quiz.js?v=20261207q';
 import { PinballAudio } from './audio.js?v=20261207n';
@@ -136,7 +136,6 @@ const topProfilePill = document.getElementById('top-profile-pill');
 const uiActiveProfile = document.getElementById('ui-active-profile');
 const btnSwitchProfile = document.getElementById('btn-switch-profile');
 const btnAudioToggle = document.getElementById('btn-audio-toggle');
-const btnCameraMode = document.getElementById('btn-camera-mode');
 const btnPlayingMenu = document.getElementById('btn-playing-menu');
 const playingTableTitle = document.getElementById('playing-table-title');
 
@@ -171,7 +170,6 @@ const powerStatusText = document.getElementById('power-status-text');
 const powerStatusTimer = document.getElementById('power-status-timer');
 
 const canvasWrap = document.getElementById('canvas-wrap');
-const canvas3d = document.getElementById('pinball-3d-canvas');
 const canvas = document.getElementById('pinball-canvas');
 const ctx = canvas.getContext('2d');
 const plungerHintPill = document.getElementById('plunger-hint-pill');
@@ -200,50 +198,8 @@ const secretRoomManager = new SecretRoomManager();
 const powerManager = new PowerManager();
 const powerQuizUI = new PowerQuizUI();
 let camera = new PinballCamera(TABLE_WIDTH, TABLE_HEIGHT);
-const renderer2d = new PinballRenderer();
-let renderer3d = null;
-let renderer3dAttempted = false;
-let renderer = renderer2d;
+const renderer = new PinballRenderer();
 const audio = new PinballAudio();
-
-function updateCameraModeButton() {
-  if (!btnCameraMode) return;
-  if (!renderer3d) {
-    btnCameraMode.classList.add('hidden');
-    return;
-  }
-  btnCameraMode.classList.remove('hidden');
-  btnCameraMode.textContent = renderer3d.getCameraMode() === 'tactical' ? '🎥 Viršus' : '🎥 3D';
-}
-
-async function init3DRenderer() {
-  if (renderer3d || renderer3dAttempted) return renderer3d;
-  renderer3dAttempted = true;
-  if (!canvas3d || typeof window === 'undefined') return null;
-
-  try {
-    const probeCanvas = document.createElement('canvas');
-    const gl = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
-    if (!gl) throw new Error('WebGL not supported');
-
-    const { PinballRenderer3D } = await import('./renderer3d.js?v=20261208a');
-    renderer3d = new PinballRenderer3D(canvas3d);
-    renderer = renderer3d;
-    canvas3d.classList.remove('hidden');
-    updateCameraModeButton();
-    if (currentScreen === 'game') {
-      resizeCanvas();
-    }
-    return renderer3d;
-  } catch (err) {
-    console.warn('[Pinbolas] 3D WebGL neprieinamas, grįžtama į 2D režimą:', err);
-    renderer3d = null;
-    renderer = renderer2d;
-    canvas3d?.classList.add('hidden');
-    updateCameraModeButton();
-    return null;
-  }
-}
 
 let rafId = null;
 let lastTimestamp = 0;
@@ -558,8 +514,6 @@ function startTableGame(table) {
   if (playingTableTitle) {
     playingTableTitle.textContent = activeTable.name;
   }
-  updateCameraModeButton();
-  init3DRenderer();
   resizeCanvas();
   requestAnimationFrame(() => resizeCanvas());
   camera.snapToBottom();
@@ -952,9 +906,6 @@ function resizeCanvas() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   camera.resize(w, h);
   dmd.resize();
-  if (renderer3d) {
-    renderer3d.resize(w, h);
-  }
 }
 
 window.addEventListener('resize', () => {
@@ -1545,13 +1496,6 @@ btnAudioToggle.addEventListener('click', () => {
   audio.muted = !audio.muted;
   btnAudioToggle.setAttribute('aria-pressed', String(audio.muted));
   updateAudioButtonLabel();
-});
-
-btnCameraMode?.addEventListener('click', () => {
-  if (!renderer3d) return;
-  const next = renderer3d.getCameraMode() === 'arcade' ? 'tactical' : 'arcade';
-  renderer3d.setCameraMode(next);
-  updateCameraModeButton();
 });
 
 btnPlayAgain.addEventListener('click', () => {

@@ -1,5 +1,5 @@
 // ==================== 3 STALAS: „UGNIKALNIO LOBIŲ SALA“ (PLATUS ASIMETRIŠKAS BASEINAS + 3D KALNAS • 920×1780) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207q';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261208b';
 
 const cabinet = createStandardCabinet('#f97316', 920, 1780);
 
@@ -212,8 +212,8 @@ export const VOLCANO_TABLE = {
     sinkholes: [
       {
         id: 'vsh_quiz',
-        x: 748,
-        y: 1345,
+        x: 758,
+        y: 1265,
         radius: 24,
         holdTime: 0.6,
         ejectAngle: -2.35,

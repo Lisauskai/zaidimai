@@ -75,8 +75,8 @@ export function createStandardCabinet(themeColor = '#38bdf8', width = TABLE_WIDT
     // Išorinės kabinos sienos
     { x1: 24, y1: archCy, x2: 24, y2: h - 60, restitution: 0.48, color: themeColor },
     { x1: laneRight, y1: archCy, x2: laneRight, y2: h - 60, restitution: 0.48, color: themeColor },
-    // Spyruoklės takelis
-    { x1: laneLeft, y1: archCy + 30, x2: laneLeft, y2: h - 80, restitution: 0.45, color: '#818cf8' },
+    // Spyruoklės takelis (sandariai sujungtas su dešiniuoju piltuvu ties h - 60)
+    { x1: laneLeft, y1: archCy + 30, x2: laneLeft, y2: h - 60, restitution: 0.45, color: '#818cf8' },
     { x1: laneLeft, y1: h - 80, x2: laneRight, y2: h - 80, restitution: 0.3, color: '#818cf8' },
     // Dugno piltuvas
     { x1: 24, y1: h - 60, x2: playCenterX - 127, y2: h + 10, restitution: 0.3, color: '#1e293b' },
@@ -97,12 +97,13 @@ export function createStandardCabinet(themeColor = '#38bdf8', width = TABLE_WIDT
 
   const plunger = {
     x: plungerX,
-    y: h - 130,
+    y: h - 175,
+    wallLeft: 24,
     laneLeft,
     laneRight,
     laneTop: archCy + 20,
-    restY: h - 130,
-    maxPull: 115,
+    restY: h - 175,
+    maxPull: 85,
     minLaunchSpeed: 1150,
     maxLaunchSpeed: 2350
   };
@@ -113,6 +114,7 @@ export function createStandardCabinet(themeColor = '#38bdf8', width = TABLE_WIDT
     plunger,
     drainY: h - 15,
     playCenterX,
+    wallLeft: 24,
     laneLeft,
     laneRight,
     archCy,
@@ -291,20 +293,24 @@ export class PinballPhysics {
     const rawPlunger = geo.plunger || this.table.plunger;
     this.hasPlunger = rawPlunger !== null && rawPlunger !== undefined;
     const pCfg = rawPlunger || {};
+    this.wallLeft = Number(geo.wallLeft ?? pCfg.wallLeft) || 24;
+    this.archRx = (this.width - 48) * 0.5;
+    this.archRy = Math.min(232, Math.round(this.height * 0.13));
+    this.archCy = this.archRy + 28;
     this.plunger = {
       x: Number(pCfg.x) || this.width - 52,
-      y: Number(pCfg.y) || this.height - 130,
+      y: Number(pCfg.y) || this.height - 175,
       laneLeft: Number(pCfg.laneLeft) || this.width - 80,
       laneRight: Number(pCfg.laneRight) || this.width - 24,
       laneTop: Number(pCfg.laneTop) || 280,
-      restY: Number(pCfg.restY) || this.height - 130,
-      maxPull: Number(pCfg.maxPull) || 115,
+      restY: Number(pCfg.restY) || this.height - 175,
+      maxPull: Number(pCfg.maxPull) || 85,
       minLaunchSpeed: Number(pCfg.minLaunchSpeed) || 1150,
       maxLaunchSpeed: Number(pCfg.maxLaunchSpeed) || 2350,
       pull: 0,
       charging: false
     };
-    this.playCenterX = this.hasPlunger ? (24 + this.plunger.laneLeft) * 0.5 : this.width * 0.5;
+    this.playCenterX = this.hasPlunger ? (this.wallLeft + this.plunger.laneLeft) * 0.5 : this.width * 0.5;
 
     this.ramps = (geo.ramps || []).map((r) => ({
       ...r,
@@ -320,7 +326,9 @@ export class PinballPhysics {
       exit: {
         x: r.exit?.x ?? 0,
         y: r.exit?.y ?? 0,
-        radius: r.exit?.radius ?? 32
+        radius: r.exit?.radius ?? 32,
+        dirX: r.exit?.dirX,
+        dirY: r.exit?.dirY
       },
       score: Number(r.score) || 350,
       flash: 0
@@ -1075,11 +1083,11 @@ export class PinballPhysics {
 
   isBallInPlungerLane(ball) {
     if (!this.hasPlunger) return false;
-    return (
+    return Boolean(
+      ball.inPlungerLane &&
       ball.layer === 0 &&
       ball.x >= this.plunger.laneLeft - 2 &&
-      ball.x <= this.plunger.laneRight + 2 &&
-      ball.y >= this.plunger.laneTop
+      ball.y >= this.plunger.laneTop - 10
     );
   }
 
@@ -1118,6 +1126,12 @@ export class PinballPhysics {
     const r = Number(opts.radius) || this.ballRadius;
     const spawnX = x !== null ? x : this.plunger.x;
     const spawnY = y !== null ? y : this.plunger.restY - r - 2;
+    const inPlungerLane = Boolean(
+      this.hasPlunger &&
+      spawnX >= this.plunger.laneLeft - 2 &&
+      spawnX <= this.plunger.laneRight + 2 &&
+      spawnY >= this.plunger.laneTop - 40
+    );
     const ball = {
       id: this.nextBallId++,
       x: spawnX,
@@ -1128,6 +1142,7 @@ export class PinballPhysics {
       vy: Number(opts.vy) || 0,
       r,
       layer: opts.layer ?? 0,
+      inPlungerLane,
       activeRampId: opts.activeRampId || null,
       rampGrace: 0,
       anchorX: spawnX,
@@ -1267,8 +1282,9 @@ export class PinballPhysics {
 
   _sanitizeBall(ball) {
     if (!isFiniteNum(ball.x) || !isFiniteNum(ball.y)) {
-      ball.x = this.width * 0.5;
+      ball.x = this.playCenterX;
       ball.y = 420;
+      ball.inPlungerLane = false;
     }
     if (!isFiniteNum(ball.vx) || !isFiniteNum(ball.vy)) {
       ball.vx = 0;
@@ -1280,14 +1296,107 @@ export class PinballPhysics {
       ball.vx *= k;
       ball.vy *= k;
     }
-    ball.x = clamp(ball.x, ball.r, this.width - ball.r);
-    if (ball.y < ball.r) {
-      ball.y = ball.r;
-      if (ball.vy < 0) ball.vy = -ball.vy * 0.55;
-    }
-    if (this.noDrain && ball.y > this.height - ball.r) {
-      ball.y = this.height - ball.r;
-      if (ball.vy > 0) ball.vy = -ball.vy * 0.6;
+
+    const r = ball.r;
+    if (this.hasPlunger) {
+      // Kai kamuoliukas išvažiuoja iš spyruoklės takelio į žaidimo lauką, atgal į takelį niekada nebeįkrenta
+      if (ball.inPlungerLane && ball.x < this.plunger.laneLeft - r - 2) {
+        ball.inPlungerLane = false;
+      }
+
+      if (ball.inPlungerLane) {
+        if (ball.y >= this.plunger.laneTop + 10) {
+          if (ball.x < this.plunger.laneLeft + r) {
+            ball.x = this.plunger.laneLeft + r;
+            if (ball.vx < 0) ball.vx = Math.abs(ball.vx) * 0.45;
+          }
+          if (ball.x > this.plunger.laneRight - r) {
+            ball.x = this.plunger.laneRight - r;
+            if (ball.vx > 0) ball.vx = -Math.abs(ball.vx) * 0.45;
+          }
+          const chuteFloor = this.height - 80 - r;
+          if (ball.y > chuteFloor) {
+            ball.y = chuteFloor;
+            if (ball.vy > 0) ball.vy = -Math.abs(ball.vy) * 0.25;
+          }
+        } else {
+          if (ball.x < this.wallLeft + r) {
+            ball.x = this.wallLeft + r;
+            if (ball.vx < 0) ball.vx = Math.abs(ball.vx) * 0.55;
+          }
+          if (ball.x > this.plunger.laneRight - r) {
+            ball.x = this.plunger.laneRight - r;
+            if (ball.vx > 0) ball.vx = -Math.abs(ball.vx) * 0.55;
+          }
+        }
+      } else {
+        // Geležinė kairės ir dešinės pertvaros apsauga aktyviam žaidimo kamuoliukui
+        if (ball.x < this.wallLeft + r) {
+          ball.x = this.wallLeft + r;
+          if (ball.vx < 0) ball.vx = Math.abs(ball.vx) * 0.55;
+        }
+        if (ball.x > this.plunger.laneLeft - r) {
+          ball.x = this.plunger.laneLeft - r;
+          if (ball.vx > 0) ball.vx = -Math.abs(ball.vx) * 0.55;
+        }
+      }
+
+      // Viršutinio lanko (arch) elipsinė apsauga
+      if (ball.y < this.archCy) {
+        const cx = this.width * 0.5;
+        const cy = this.archCy;
+        const irx = Math.max(40, this.archRx - r);
+        const iry = Math.max(40, this.archRy - r);
+        const ex = (ball.x - cx) / irx;
+        const ey = (ball.y - cy) / iry;
+        const normSq = ex * ex + ey * ey;
+        if (normSq > 1) {
+          const norm = Math.sqrt(normSq);
+          ball.x = cx + (ex / norm) * irx;
+          ball.y = cy + (ey / norm) * iry;
+          let nx = -(ex / irx);
+          let ny = -(ey / iry);
+          const nLen = Math.hypot(nx, ny) || 1;
+          nx /= nLen;
+          ny /= nLen;
+          const vn = ball.vx * nx + ball.vy * ny;
+          if (vn < 0) {
+            ball.vx -= 1.55 * vn * nx;
+            ball.vy -= 1.55 * vn * ny;
+          }
+          if (!ball.inPlungerLane && ball.x > this.plunger.laneLeft - r) {
+            ball.x = this.plunger.laneLeft - r;
+            if (ball.vx > 0) ball.vx = -Math.abs(ball.vx) * 0.55;
+          }
+        }
+      }
+
+      if (ball.y < 28 + r) {
+        ball.y = 28 + r;
+        if (ball.vy < 0) ball.vy = Math.abs(ball.vy) * 0.55;
+      }
+      if (this.noDrain && ball.y > this.height - r) {
+        ball.y = this.height - r;
+        if (ball.vy > 0) ball.vy = -Math.abs(ball.vy) * 0.6;
+      }
+    } else {
+      // Slaptųjų kambarių uždaros sienos
+      if (ball.x < this.wallLeft + r) {
+        ball.x = this.wallLeft + r;
+        if (ball.vx < 0) ball.vx = Math.abs(ball.vx) * 0.6;
+      }
+      if (ball.x > this.width - this.wallLeft - r) {
+        ball.x = this.width - this.wallLeft - r;
+        if (ball.vx > 0) ball.vx = -Math.abs(ball.vx) * 0.6;
+      }
+      if (ball.y < 24 + r) {
+        ball.y = 24 + r;
+        if (ball.vy < 0) ball.vy = Math.abs(ball.vy) * 0.6;
+      }
+      if (this.noDrain && ball.y > this.height - r) {
+        ball.y = this.height - r;
+        if (ball.vy > 0) ball.vy = -Math.abs(ball.vy) * 0.6;
+      }
     }
   }
 
@@ -2469,6 +2578,8 @@ export class PinballPhysics {
             ball.y = target.y + Math.sin(ang) * (target.radius + ball.r + 5);
             ball.vx = Math.cos(ang) * tp.exitSpeed;
             ball.vy = Math.sin(ang) * tp.exitSpeed;
+            ball.inPlungerLane = false;
+            this._sanitizeBall(ball);
             ball.trail = [];
             ball.anchorX = ball.x;
             ball.anchorY = ball.y;
@@ -2849,14 +2960,39 @@ export class PinballPhysics {
           if (distExit <= ramp.exit.radius) {
             ball.layer = 0;
             ball.activeRampId = null;
+            ball.rampGrace = 0.25;
+            ball.inPlungerLane = false;
+            const minX = this.wallLeft + ball.r + 2;
+            const maxX = this.hasPlunger ? this.plunger.laneLeft - ball.r - 2 : this.width - this.wallLeft - ball.r - 2;
+            ball.x = clamp(ramp.exit.x, minX, maxX);
+            ball.y = clamp(ramp.exit.y, 40 + ball.r, this.drainY - 60);
+            let ux = ramp.exit.dirX;
+            let uy = ramp.exit.dirY;
+            if (!isFiniteNum(ux) || !isFiniteNum(uy)) {
+              const pts = ramp.points;
+              if (pts.length >= 2) {
+                ux = pts[pts.length - 1].x - pts[pts.length - 2].x;
+                uy = pts[pts.length - 1].y - pts[pts.length - 2].y;
+              } else {
+                ux = 0;
+                uy = 1;
+              }
+            }
+            const uLen = Math.hypot(ux, uy) || 1;
+            ux /= uLen;
+            uy /= uLen;
+            const spd = clamp(Math.hypot(ball.vx, ball.vy), 260, 680);
+            ball.vx = ux * spd;
+            ball.vy = uy * spd;
+            this._sanitizeBall(ball);
             ramp.flash = 1;
             this._emit({
               type: 'ramp_exit',
               rampId: ramp.id,
               name: ramp.name,
               score: ramp.score,
-              x: ramp.exit.x,
-              y: ramp.exit.y,
+              x: ball.x,
+              y: ball.y,
               ballId: ball.id
             });
             break;
@@ -2886,6 +3022,8 @@ export class PinballPhysics {
       for (let i = 0; i < this.balls.length; i++) {
         for (let j = i + 1; j < this.balls.length; j++) {
           this._collideTwoBalls(this.balls[i], this.balls[j]);
+          this._sanitizeBall(this.balls[i]);
+          this._sanitizeBall(this.balls[j]);
         }
       }
     }
@@ -3047,6 +3185,8 @@ export class PinballPhysics {
             ball.y = k.y + Math.sin(ang) * (k.radius + ball.r + 5);
             ball.vx = Math.cos(ang) * k.ejectSpeed;
             ball.vy = Math.sin(ang) * k.ejectSpeed;
+            ball.inPlungerLane = false;
+            this._sanitizeBall(ball);
             ball.anchorX = ball.x;
             ball.anchorY = ball.y;
             ball.stuckTime = 0;
@@ -3088,6 +3228,8 @@ export class PinballPhysics {
             ball.y = wr.y + Math.sin(ang) * (wr.radius + ball.r + 4);
             ball.vx = Math.cos(ang) * wr.ejectSpeed;
             ball.vy = Math.sin(ang) * wr.ejectSpeed;
+            ball.inPlungerLane = false;
+            this._sanitizeBall(ball);
             ball.anchorX = ball.x;
             ball.anchorY = ball.y;
             ball.stuckTime = 0;
@@ -3221,6 +3363,8 @@ export class PinballPhysics {
             ball.y = sh.y + Math.sin(ang) * (sh.radius + ball.r + 4);
             ball.vx = Math.cos(ang) * sh.ejectSpeed;
             ball.vy = Math.sin(ang) * sh.ejectSpeed;
+            ball.inPlungerLane = false;
+            this._sanitizeBall(ball);
             ball.anchorX = ball.x;
             ball.anchorY = ball.y;
             ball.stuckTime = 0;
@@ -3275,6 +3419,7 @@ export class PinballPhysics {
               ball.y -= 4;
               ball.vx = towardCenter * Math.max(240, Math.abs(ball.vx) + 180);
               ball.vy = Math.min(ball.vy - 340, -320);
+              this._sanitizeBall(ball);
               ball.anchorX = ball.x;
               ball.anchorY = ball.y;
               ball.stuckTime = 0;
@@ -3304,6 +3449,7 @@ export class PinballPhysics {
               }
               ball.vx = towardCenter * Math.max(260, Math.abs(ball.vx) * 0.65 + 160);
               ball.vy = Math.min(ball.vy - 360, -340);
+              this._sanitizeBall(ball);
               ball.anchorX = ball.x;
               ball.anchorY = ball.y;
               ball.stuckTime = 0;

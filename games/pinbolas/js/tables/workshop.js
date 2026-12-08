@@ -1,5 +1,5 @@
 // ==================== 2 STALAS: „BUBIŲ IŠRADĖJO DIRBTUVĖS“ (3 AUKŠTŲ MECHANINIS BOKŠTAS • 800×2200) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207q';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261208b';
 
 const cabinet = createStandardCabinet('#f59e0b', 800, 2200);
 
@@ -13,6 +13,8 @@ const flippers = [
   { id: 'w_f3_l', side: 'left', floor: 3, x: 218, y: 665, length: 104, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#fbbf24' },
   { id: 'w_f3_r', side: 'right', floor: 3, x: 526, y: 665, length: 104, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.45, activeAngle: Math.PI + 0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#fbbf24' }
 ];
+
+const leftInlaneGuide = createFlipperGuideWall(flippers[0], 70, { restitution: 0.36, color: '#f59e0b' });
 
 export const WORKSHOP_TABLE = {
   id: 'workshop',
@@ -101,11 +103,11 @@ export const WORKSHOP_TABLE = {
       // 2 AUKŠTAS: tik kairysis kreiptuvas į vidurinę mentelę (dešinė atvira į 1 aukštą)
       createFlipperGuideWall(flippers[2], 24, { restitution: 0.38, color: '#fb923c' }),
 
-      // 1 AUKŠTAS: kairysis apsauginis Kickback koridorius
-      { x1: 70, y1: 1720, x2: 70, y2: 1865, restitution: 0.45, color: '#f59e0b' },
+      // 1 AUKŠTAS: kairysis apsauginis Kickback koridorius (tiksliai sujungtas su kairiuoju inlane bėgiu)
+      { x1: 70, y1: 1720, x2: 70, y2: leftInlaneGuide.y1, restitution: 0.45, color: '#f59e0b' },
 
       // 1 AUKŠTAS: kreiptuvai į apatines varines menteles (tiksli liestinė)
-      createFlipperGuideWall(flippers[0], 24, { restitution: 0.36, color: '#f59e0b' }),
+      leftInlaneGuide,
       createFlipperGuideWall(flippers[1], 720, { restitution: 0.36, color: '#f59e0b' })
     ],
 

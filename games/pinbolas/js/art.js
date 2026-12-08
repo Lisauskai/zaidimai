@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – STALO LENTOS MENAS (OFFSCREEN CACHE) ====================
 // Nulinės DOM priklausomybės: tinka tiek OffscreenCanvas, tiek <canvas>, tiek Node.js auditui.
 
-import { FLOORS, getTableFloors } from './camera.js?v=20261208a';
+import { FLOORS, getTableFloors } from './camera.js?v=20261208b';
 
 const MAIN_RASTER_TABLES = new Set(['station', 'workshop', 'volcano']);
 const _skinImages = new Map();
@@ -421,19 +421,8 @@ function paintStationArtwork(ctx, w, h, physics = null) {
     ctx.setLineDash([]);
     ctx.restore();
 
-    // 6. Brangakmenio stiliaus šviesos įdėklai su juodais kontūrais
-    drawJewelInsert(ctx, 'arrow', cx - 185, Math.round(h * 0.56), { tone: 'blue', radius: 21, angle: -0.22 });
-    drawJewelInsert(ctx, 'arrow', cx + 185, Math.round(h * 0.56), { tone: 'emerald', radius: 21, angle: 0.22 });
-    drawJewelInsert(ctx, 'pill', cx - 190, Math.round(h * 0.46), { tone: 'blue', width: 112, height: 28, label: 'HYPER LOCK' });
-    drawJewelInsert(ctx, 'pill', cx + 190, Math.round(h * 0.62), { tone: 'emerald', width: 112, height: 28, label: 'WARP RAMP' });
-    drawJewelInsert(ctx, 'star', cx, Math.round(h * 0.72), { tone: 'ruby', radius: 42, label: 'JACKPOT' });
-    drawJewelInsert(ctx, 'circle', cx, Math.round(h * 0.83), { tone: 'amber', radius: 26, label: '×2' });
-
+    // 6. Švarus lentos užrašas viršuje (be susidubliavimų su mechanizmais)
     drawCallout(ctx, 'MULTIPLIER', cx, 78, { color: '#7dd3fc', font: '800 12px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'PLASMA CORE', cx, Math.round(h * 0.14), { color: '#fda4af', font: '800 12px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, '0G PORTAL', 124, Math.round(h * 0.29), { color: '#6ee7b7', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'BALL LOCK', 98, Math.round(h * 0.5), { color: '#7dd3fc', font: '800 11px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'GRAVITY VORTEX', cx, Math.round(h * 0.59), { color: '#7dd3fc', font: '800 12px Fredoka, Outfit, sans-serif' });
   } else {
     drawJewelInsert(ctx, 'star', w * 0.5, h * 0.5, { tone: 'blue', radius: 74 });
     drawCallout(ctx, 'ZERO-G REACTOR', w * 0.5, h * 0.5, { color: '#7dd3fc', font: '800 18px Fredoka, Outfit, sans-serif' });
@@ -626,21 +615,7 @@ function paintWorkshopArtwork(ctx, w, h, physics = null) {
   }
 
   if (h >= 1500) {
-    // 6. Brangakmenio stiliaus šviesos įdėklai
-    drawJewelInsert(ctx, 'arrow', 165, 1525, { tone: 'amber', radius: 22, angle: -0.2 });
-    drawJewelInsert(ctx, 'arrow', 595, 1215, { tone: 'emerald', radius: 20, angle: 0.25 });
-    drawJewelInsert(ctx, 'pill', cx, 1480, { tone: 'blue', width: 136, height: 30, label: 'TESLA CHARGE' });
-    drawJewelInsert(ctx, 'star', cx, 1705, { tone: 'ruby', radius: 40, label: 'JACKPOT' });
-    drawJewelInsert(ctx, 'pill', cx, 1815, { tone: 'amber', width: 130, height: 28, label: 'DIRBTUVĖS' });
-
     drawCallout(ctx, 'B-U-B-I-A-I', cx, 76, { color: '#fde68a', font: '800 12px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'GOLEM FORGE', cx, 255, { color: '#fdba74', font: '800 12px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'SEIFO LIUKAS', 602, 545, { color: '#6ee7b7', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'TESLA PENTAGON', cx, 955, { color: '#7dd3fc', font: '800 12px Fredoka, Outfit, sans-serif' });
-    drawCallout(ctx, 'CAPTIVE BELL', 605, 1265, { color: '#fde047', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'QUIZ GEAR', 132, 1110, { color: '#7dd3fc', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'SPIRAL PIPE', 162, 1575, { color: '#fdba74', font: '800 11px Outfit, sans-serif' });
-    drawCallout(ctx, 'CENTER POST', cx, 2052, { color: '#fbbf24', font: '800 10px Outfit, sans-serif' });
   } else {
     drawJewelInsert(ctx, 'star', w * 0.5, h * 0.5, { tone: 'amber', radius: 64 });
     drawCallout(ctx, 'GEAR VAULT • ×2 BALLS', w * 0.5, 58, { color: '#fde68a', font: '800 16px Fredoka, Outfit, sans-serif' });
@@ -795,20 +770,8 @@ function paintVolcanoArtwork(ctx, w, h, physics = null) {
   ctx.stroke();
   ctx.restore();
 
-  // 5. Brangakmenio stiliaus šviesos įdėklai (Jewel Inserts)
-  drawJewelInsert(ctx, 'pill', cx, rockBottom + 32, { tone: 'ruby', width: 124, height: 28, label: 'LAVA RUSH' });
-  drawJewelInsert(ctx, 'arrow', cx - 225, Math.round(h * 0.75), { tone: 'emerald', radius: 22, angle: -0.22 });
-  drawJewelInsert(ctx, 'arrow', cx + 225, Math.round(h * 0.72), { tone: 'amber', radius: 22, angle: 0.22 });
-  drawJewelInsert(ctx, 'pill', cx, Math.round(h * 0.78), { tone: 'emerald', width: 120, height: 28, label: 'TIKI LOBIS' });
-  drawJewelInsert(ctx, 'star', cx, Math.round(h * 0.85), { tone: 'amber', radius: 42, label: 'JACKPOT' });
-
-  // 6. Aiškūs lentos užrašai
+  // 5. Aiškus viršutinis užrašas virš takelių (be susidubliavimų su mechanizmais)
   drawCallout(ctx, 'L-A-V-A', cx, 74, { color: '#fbbf24', font: '800 12px Fredoka, Outfit, sans-serif' });
-  drawCallout(ctx, 'VOLCANO CRATER', cx, 224, { color: '#fca5a5', font: '800 12px Fredoka, Outfit, sans-serif' });
-  drawCallout(ctx, 'TREASURE TRACK', cx, trackY + 46, { color: '#fde68a', font: '800 12px Fredoka, Outfit, sans-serif' });
-  drawCallout(ctx, 'VINE RAMP', 152, Math.round(h * 0.83), { color: '#6ee7b7', font: '800 11px Outfit, sans-serif' });
-  drawCallout(ctx, 'MAGMA RAMP', laneLeft - 148, Math.round(h * 0.79), { color: '#fdba74', font: '800 11px Outfit, sans-serif' });
-  drawCallout(ctx, 'JUNGLE QUIZ', laneLeft - 115, Math.round(h * 0.89), { color: '#fde68a', font: '800 11px Outfit, sans-serif' });
 }
 
 // ==================== APATINĖ STALO PANELĖ (PINBALL APRON) ====================
@@ -998,12 +961,11 @@ function paintLavaMinecartsArtwork(ctx, w, h) {
 }
 
 // ==================== PAGRINDINĖ KEPIMO FUNKCIJA ====================
-export function paintPlayfieldArt(ctx, physics, opts = {}) {
+export function paintPlayfieldArt(ctx, physics) {
   const w = physics.width;
   const h = physics.height;
   const id = physics.table?.id || 'station';
   const theme = physics.table?.theme || {};
-  const for3D = Boolean(opts?.for3D);
 
   // 1. Pagrindinis kabinos fonas (sodrus, be išdegimo)
   const baseGrad = ctx.createLinearGradient(0, 0, 0, h);
@@ -1013,8 +975,8 @@ export function paintPlayfieldArt(ctx, physics, opts = {}) {
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // 2. Rastrinė PNG/WebP tekstūra (tik 2D atsarginiam režimui; 3D režime krauna materials3d.js)
-  const rasterImg = !for3D && h >= 1500 ? preloadTableSkin(id) : null;
+  // 2. Rastrinė playfield_<id>.webp / .png iliustracija arba sodrus vektorinis fonas
+  const rasterImg = h >= 1500 ? preloadTableSkin(id) : null;
   if (rasterImg && rasterImg.complete && rasterImg.naturalWidth > 0) {
     ctx.drawImage(rasterImg, 0, 0, w, h);
   } else {
@@ -1032,25 +994,42 @@ export function paintPlayfieldArt(ctx, physics, opts = {}) {
       paintVolcanoArtwork(ctx, w, h, physics);
     }
 
-    // 6. Apatinė dekoratyvinė pinbolo panelė (Apron), kai piešiama 2D versija
-    if (!for3D && h >= 1500) {
+    if (h >= 1500) {
       paintLowerApron(ctx, physics);
     }
   }
 
-  // 3. Šoninės kabinos juostos (tik 2D režimui; 3D režime jas pakeičia matinis juodas korpusas)
-  if (!for3D) {
-    for (const sx of [0, w - 24]) {
-      const railG = ctx.createLinearGradient(sx, 0, sx + 24, 0);
-      railG.addColorStop(0, '#070a12');
-      railG.addColorStop(0.5, '#111827');
-      railG.addColorStop(1, '#05070c');
-      ctx.fillStyle = railG;
-      ctx.fillRect(sx, 0, 24, h);
+  // 3. Juodas matinis korpuso rėmas aplink visą stalą su poliruoto plieno briauna
+  if (physics.hasPlunger) {
+    const archRx = (w - 48) * 0.5;
+    const archRy = Math.min(232, Math.round(h * 0.13));
+    const archCy = archRy + 28;
+    ctx.save();
+    ctx.fillStyle = '#07090f';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(w, 0);
+    ctx.lineTo(w, archCy);
+    ctx.ellipse(w * 0.5, archCy, archRx, archRy, 0, 0, Math.PI, true);
+    ctx.lineTo(0, archCy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
 
-      ctx.fillStyle = '#03050a';
-      ctx.fillRect(sx + 6, 220, 12, h - 280);
-    }
+  for (const [sx, innerX] of [[0, 24], [w - 24, w - 24]]) {
+    const railG = ctx.createLinearGradient(sx, 0, sx + 24, 0);
+    railG.addColorStop(0, '#05070b');
+    railG.addColorStop(0.5, '#101520');
+    railG.addColorStop(1, '#05070b');
+    ctx.fillStyle = railG;
+    ctx.fillRect(sx, 0, 24, h);
+
+    // Poliruoto plieno vidinis apvadas + juodas kontūras
+    ctx.fillStyle = '#05070b';
+    ctx.fillRect(innerX - 2, 0, 4, h);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(innerX === 24 ? 22.5 : innerX - 1.5, 0, 2.2, h);
   }
 
   // 4. Aukštų perėjimo juostos (pagrindiniuose staluose pagal table.floorZones)

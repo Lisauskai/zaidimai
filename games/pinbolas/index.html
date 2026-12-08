@@ -12,18 +12,10 @@
     })();
   </script>
   <title>Antigravitacijos Pinbolas – Bosas.eu</title>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-      }
-    }
-  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261207q" />
+  <link rel="stylesheet" href="./style.css?v=20261208b" />
   <link rel="stylesheet" href="../../shared/edu-gate.css?v=20261207g" />
 </head>
 <body>
@@ -46,9 +38,6 @@
 
     <div class="top-bar-right">
       <div id="top-playtime-slot" class="top-playtime-slot"></div>
-      <button id="btn-camera-mode" class="top-action-pill playing-only hidden" type="button" title="Perjungti 3D kameros kampą">
-        🎥 3D
-      </button>
       <button id="btn-audio-toggle" class="top-action-pill" type="button" aria-pressed="false">
         🔊 Garsas
       </button>
@@ -203,7 +192,6 @@
 
       <div class="playfield-stage">
         <div id="canvas-wrap" class="canvas-wrap">
-          <canvas id="pinball-3d-canvas" class="pinball-3d-canvas hidden" aria-hidden="true"></canvas>
           <canvas id="pinball-canvas"></canvas>
           <div id="plunger-hint-pill" class="plunger-hint-pill hidden">
             🚀 Laikyk <strong>SPACE / ↓</strong> arba tempk spyruoklę!
@@ -309,6 +297,6 @@
 
   <script type="module" src="../../shared/profile-config.js?v=20261207g"></script>
   <script type="module" src="../../shared/edu-stats.js?v=20261207g"></script>
-  <script type="module" src="./js/main.js?v=20261208a"></script>
+  <script type="module" src="./js/main.js?v=20261208b"></script>
 </body>
 </html>

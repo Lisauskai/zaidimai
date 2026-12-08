@@ -72,21 +72,19 @@ bosas.eu/
     │       ├── sprites.js
     │       ├── edu_tasks.js
     │       └── audio.js
-    └── pinbolas/               # 5. Antigravitacijos Pinbolas (3 aukštų 2.5D pinbolas)
+    └── pinbolas/               # 5. Antigravitacijos Pinbolas (Stern / Demon's Tilt stiliaus 2D pinbolas)
         ├── index.html
         ├── style.css
-        ├── assets/             # Pilnaspalviai iliustruoti 800×2200 SVG stalų „skinai“
+        ├── assets/             # Vektoriniai SVG ir pasirenkami rastriniai playfield_<id>.webp / .png stalų fonai
         │   ├── table_station.svg
         │   ├── table_workshop.svg
         │   └── table_volcano.svg
         └── js/
-            ├── main.js         # Žaidimo ciklas, valdymas, TOP 5, kolekcija (0/2–2/2), apvalkalai
-            ├── physics.js      # 10× sub-step 2D fizikos variklis + movingToys, asteroidai, tunelio traukiniai, magmos burbulai
-            ├── camera.js       # Sklandžiai 3 aukštus sekanti kamera ir 3D kameros Z ribų skaičiuoklė (computeCamera3DBounds)
-            ├── art.js          # Didelio kontrasto stalo lentos menas (tamsus riešutmedis, Jewel įdėklai), PNG/WebP užkroviklis ir 6 slapti kambariai
-            ├── materials3d.js  # Three.js „Stern“ stiliaus pusiau matinės lentos (roughness 0.72), PNG/WebP tekstūrų kroviklis, Apron/Backboard/Bumper tekstūros ir selektyvus chromas
-            ├── renderer3d.js   # Pagrindinis Three.js WebGL 3D variklis (ACESFilmic 0.92, selektyvus Bloom threshold 1.35, matinis juodas korpusas, 4 vielų chromo bėgiai, apribota kamera)
-            ├── renderer.js     # Atsarginis 2.5D Canvas rendereris (jei WebGL neprieinamas)
+            ├── main.js         # Žaidimo ciklas, valdymas, 2× DPR 2D drobė, TOP 5, kolekcija (0/2–2/2), apvalkalai
+            ├── physics.js      # 10× sub-step 2D fizikos variklis su sandariais kabinos kontūrais, ribų saugikliais ir movingToys
+            ├── camera.js       # Sklandžiai 3 aukštus sekanti top-down 2D kamera su mini-žemėlapiu
+            ├── art.js          # Didelio kontrasto stalo lentos menas (matinis juodas korpusas, Jewel įdėklai), playfield_*.webp/.png kroviklis ir 6 slapti kambariai
+            ├── renderer.js     # Pagrindinis aukšto kontrasto 2D Canvas rendereris (Stern stiliaus mentelės, skaidrios akrilo rampos, chromuotas kamuoliukas)
             ├── missions.js     # 4 misijų grandinė + Wizard Mode + Bosai
             ├── secret-rooms.js # 6 unikalūs slapti kambariai (po 2 kiekviename stale)
             ├── powers.js       # 5 kamuoliuko galios + 4 kamuoliuko apvalkalai
@@ -235,8 +233,8 @@ Kadangi `shared/edu-gate.js` viduje importuoja:
 **Visi žaidimai, `/admin/` ir šakninis `index.html` PRIVALO importuoti `/shared/*.js` su identišku `?v=20261207g` parametru.** Priešingu atveju žaidimas sukurs antrą `globalTaskPauseTracker` egzempliorių ir `BosasEduGate` nesustabdys taimerio. Jei keičiamas pats `shared/` failas, būtina **vienu metu** atnaujinti `?v=` tiek `shared/edu-gate.js` viduje, tiek visuose 5 žaidimuose, `/admin/` ir šakniniame `index.html`.
 
 ### Kitos `?v=` versijos projektuose
-- Visi `/shared/` moduliai ir visų 5 žaidimų bei `/admin/` pagrindiniai įėjimo taškai sinchronizuoti su `?v=20261207g` (išskyrus `games/pinbolas/index.html` → `style.css?v=20261207q`, `main.js?v=20261208a` ir `admin/index.html` → `admin.js?v=20261207q`).
-- `games/pinbolas/` atnaujinti 3D/grafikos moduliai (`camera.js`, `art.js`, `materials3d.js`, `renderer3d.js`, `renderer.js`, `main.js`) naudoja `?v=20261208a`, likę `pinbolas` moduliai (`physics.js`, `missions.js`, `powers.js`, `power-quiz.js`, `secret-rooms.js`, `style.css`, `tables/*.js`) ir `admin/admin.js` naudoja `?v=20261207q`, `audio.js` naudoja `?v=20261207n`, `dmd.js` naudoja `?v=20261207k`, o šakninis `style.css` naudoja `?v=20261207e`.
+- Visi `/shared/` moduliai ir visų 5 žaidimų bei `/admin/` pagrindiniai įėjimo taškai sinchronizuoti su `?v=20261207g` (išskyrus `games/pinbolas/index.html` → `style.css?v=20261208b`, `main.js?v=20261208b` ir `admin/index.html` → `admin.js?v=20261208b`).
+- `games/pinbolas/` atnaujinti 2D/fizikos/stalų moduliai (`physics.js`, `camera.js`, `art.js`, `renderer.js`, `main.js`, `secret-rooms.js`, `style.css`, `tables/*.js`) naudoja `?v=20261208b`, likę `pinbolas` moduliai (`missions.js`, `powers.js`, `power-quiz.js`) naudoja `?v=20261207q`, `audio.js` naudoja `?v=20261207n`, `dmd.js` naudoja `?v=20261207k`, o šakninis `style.css` naudoja `?v=20261207e`.
 - `games/gynyba/`: `balance.js`/`engine.js`/`renderer.js` naudoja `?v=20261121s`.
 - `games/logika/`: vidiniai galvosūkių moduliai naudoja `?v=20261113n`.
 - **Taisyklė keitimams:** keičiant bet kurio žaidimo vidinį JS ar CSS failą, būtina sinchroniškai pakelti to žaidimo failų `?v=` parametrą, kad GitHub Pages / Cloudflare CDN neliktų pasenusių naršyklės podėlio (*cache*) kopijų.
