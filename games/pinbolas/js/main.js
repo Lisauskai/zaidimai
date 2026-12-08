@@ -272,7 +272,11 @@ function showScreen(name) {
   screenProfiles.classList.toggle('hidden', name !== 'profiles');
   screenTables.classList.toggle('hidden', name !== 'tables');
   screenGame.classList.toggle('hidden', name !== 'game');
-  document.body.classList.toggle('is-playing', name === 'game');
+  if (name === 'game') {
+    document.body.classList.add('is-playing');
+  } else {
+    document.body.classList.remove('is-playing');
+  }
 
   const hasProfile = Boolean(currentProfile);
   topProfilePill.classList.toggle('hidden', !hasProfile);
@@ -424,6 +428,7 @@ function renderTablesMenu() {
 
 function enterTablesMenu() {
   stopLoop();
+  document.body.classList.remove('is-playing');
   secretRoomManager.active = false;
   secretRoomExitBanner = null;
   powerManager.clear(physics);
@@ -436,6 +441,7 @@ function enterTablesMenu() {
 
 function abortToProfileScreen() {
   stopLoop();
+  document.body.classList.remove('is-playing');
   releaseAllInputs();
   secretRoomManager.active = false;
   secretRoomExitBanner = null;
@@ -454,6 +460,7 @@ function abortToProfileScreen() {
 
 // ==================== PROFILIS IR ŽINIŲ VARTAI ====================
 function selectProfile(profileId) {
+  document.body.classList.remove('is-playing');
   currentProfile = profileId;
   const label = PROFILES[profileId]?.label || profileId;
   uiActiveProfile.textContent = `👤 ${label}`;
@@ -539,6 +546,7 @@ function finishGameWithGate(showSummaryAfter) {
   if (gameFinishing) return;
   gameFinishing = true;
   gamePaused = true;
+  document.body.classList.remove('is-playing');
   secretRoomManager.active = false;
   powerManager.clear(physics);
   quizModalOpen = false;
@@ -633,6 +641,7 @@ function finishGameWithGate(showSummaryAfter) {
         }
       }
 
+      document.body.classList.remove('is-playing');
       modalSummary.classList.remove('hidden');
     } else if (!playtimeTimer.isLocked()) {
       enterTablesMenu();
@@ -873,8 +882,20 @@ function triggerNudge() {
   }
 }
 
+function isActiveGameplayInputAllowed() {
+  return (
+    document.body.classList.contains('is-playing') &&
+    currentScreen === 'game' &&
+    !gamePaused &&
+    !quizModalOpen &&
+    !BosasEduGate.isGateOpen() &&
+    !playtimeTimer.isLocked() &&
+    modalSummary.classList.contains('hidden')
+  );
+}
+
 window.addEventListener('keydown', (e) => {
-  if (currentScreen !== 'game' || gamePaused || quizModalOpen || BosasEduGate.isGateOpen()) return;
+  if (!isActiveGameplayInputAllowed()) return;
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) {
     e.preventDefault();
   }
@@ -902,7 +923,7 @@ window.addEventListener('keyup', (e) => {
 window.addEventListener('blur', releaseAllInputs);
 
 canvas.addEventListener('pointerdown', (e) => {
-  if (currentScreen !== 'game' || gamePaused || quizModalOpen || !physics) return;
+  if (!isActiveGameplayInputAllowed() || !physics) return;
   e.preventDefault();
   canvas.setPointerCapture?.(e.pointerId);
 
@@ -945,13 +966,16 @@ canvas.addEventListener('pointercancel', handleCanvasPointerUp);
 
 function bindTouchButton(btn, role) {
   btn.addEventListener('pointerdown', (e) => {
+    if (!isActiveGameplayInputAllowed()) return;
     e.preventDefault();
     btn.setPointerCapture?.(e.pointerId);
     activeButtonTouches.add(role);
     syncInputToPhysics();
   });
   const end = (e) => {
-    e.preventDefault();
+    if (activeButtonTouches.has(role)) {
+      e.preventDefault();
+    }
     activeButtonTouches.delete(role);
     syncInputToPhysics();
   };
@@ -963,6 +987,7 @@ bindTouchButton(touchLeftBtn, 'left');
 bindTouchButton(touchRightBtn, 'right');
 bindTouchButton(touchPlungerBtn, 'plunger');
 touchNudgeBtn.addEventListener('pointerdown', (e) => {
+  if (!isActiveGameplayInputAllowed()) return;
   e.preventDefault();
   triggerNudge();
 });
@@ -1596,5 +1621,6 @@ btnPlayAgain.addEventListener('click', () => {
 });
 btnBackTables.addEventListener('click', enterTablesMenu);
 
+document.body.classList.remove('is-playing');
 refreshProfileCards();
 showScreen('profiles');

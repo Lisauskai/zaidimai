@@ -18,14 +18,25 @@
   padding: 0;
 }
 
-html,
+html {
+  height: auto;
+  min-height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+}
+
 body {
-  min-height: 100%;
+  height: auto;
+  min-height: 100dvh;
   background: radial-gradient(circle at 20% 15%, #111b44 0%, #050919 65%);
   color: var(--text-main);
   font-family: 'Outfit', system-ui, -apple-system, sans-serif;
-  overflow-x: hidden;
-  overscroll-behavior: none;
+  overflow-x: clip;
+  overflow-y: visible;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -154,6 +165,7 @@ body {
   max-width: 1080px;
   margin: 0 auto;
   padding: 18px 14px 28px;
+  touch-action: pan-y;
 }
 
 /* ==================== PROFILIAI ==================== */
@@ -660,11 +672,15 @@ body {
   inset: 0;
   z-index: 80;
   display: flex;
-  align-items: center;
+  align-items: safe center;
   justify-content: center;
   padding: 18px;
   background: rgba(2, 6, 23, 0.85);
   backdrop-filter: blur(10px);
+  overflow-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 .summary-card {
@@ -672,6 +688,9 @@ body {
   max-width: 480px;
   max-height: 92vh;
   overflow-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: 24px 22px;
   text-align: center;
   display: flex;
@@ -942,6 +961,9 @@ body {
   max-width: 540px;
   max-height: 92vh;
   overflow-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: 20px 20px 22px;
 }
 
@@ -1368,6 +1390,12 @@ body {
 }
 
 /* Kompaktiškas pilno ekrano žaidimo režimas (telefonui ir kompiuteriui) */
+html:has(body.is-playing) {
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 body.is-playing {
   height: 100dvh;
   overflow: hidden;
