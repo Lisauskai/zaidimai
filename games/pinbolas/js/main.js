@@ -8,14 +8,14 @@ import { PROFILES } from '../../../shared/edu-bank.js?v=20261207g';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261207g';
 import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261208b';
 import { PinballCamera, getFloorForY, getTableFloors } from './camera.js?v=20261208b';
-import { PinballRenderer } from './renderer.js?v=20261208d';
+import { PinballRenderer } from './renderer.js?v=20261208e';
 import {
   TABLES,
   getTableById,
   getAccumulatedPoints,
   isTableUnlocked
-} from './tables/registry.js?v=20261208d';
-import { MissionManager } from './missions.js?v=20261207q';
+} from './tables/registry.js?v=20261208e';
+import { MissionManager } from './missions.js?v=20261208e';
 import { SecretRoomManager } from './secret-rooms.js?v=20261208b';
 import { PowerManager, BALL_SKIN_LIST, BALL_SKINS } from './powers.js?v=20261207q';
 import { PowerQuizUI } from './power-quiz.js?v=20261207q';
@@ -223,6 +223,7 @@ let bumperCombo = 0;
 let bumperComboTimer = 0;
 let rampCombo = 0;
 let rampComboTimer = 0;
+let spinnerMultAccum = 0;
 const spinnerLastHalfTurns = new Map();
 
 const keyState = {
@@ -506,6 +507,7 @@ function startTableGame(table) {
   bumperComboTimer = 0;
   rampCombo = 0;
   rampComboTimer = 0;
+  spinnerMultAccum = 0;
   spinnerLastHalfTurns.clear();
   gamePaused = false;
   gameFinishing = false;
@@ -1164,8 +1166,10 @@ function handlePhysicsEvents(events) {
         audio.playDropTarget();
         break;
       case 'drop_target_group':
+        multiplier = Math.min(5, multiplier + 1);
         addScore(ev.score, ev.x || 400, ev.y || 900, '#fde047');
-        dmd.pushBanner('🎯 TAIKINIŲ BANKAS NUVALYTAS!', '#fbbf24', 2.0);
+        renderer.addPopup(ev.x || 400, (ev.y || 900) - 24, `DAUGIKLIS ×${multiplier}!`, '#4ade80');
+        dmd.pushBanner(`🎯 BANKAS NUVALYTAS! ×${multiplier}`, '#fbbf24', 2.0);
         audio.playQuizFanfare(false);
         break;
       case 'rollover':
@@ -1181,6 +1185,15 @@ function handlePhysicsEvents(events) {
         break;
       case 'spinner_rev':
         addScore(ev.score, ev.x, ev.y, '#c084fc');
+        spinnerMultAccum += 1;
+        if (spinnerMultAccum >= 8) {
+          spinnerMultAccum = 0;
+          if (multiplier < 5) {
+            multiplier += 1;
+            renderer.addPopup(ev.x, ev.y - 22, `🌀 ORBITA ×${multiplier}!`, '#22d3ee');
+            dmd.pushBanner(`🌀 SPINNER BOOST! ×${multiplier}`, '#22d3ee', 1.8);
+          }
+        }
         break;
       case 'sinkhole_capture':
         addScore(ev.score, ev.x, ev.y, '#c084fc');
@@ -1270,6 +1283,7 @@ function handlePhysicsEvents(events) {
           multiplier = 1;
           bumperCombo = 0;
           rampCombo = 0;
+          spinnerMultAccum = 0;
           powerManager.clear(physics);
           physics.tilted = false;
           physics.tiltWarnings = 0;

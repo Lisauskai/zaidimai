@@ -8,7 +8,7 @@ const flippers = [
   { id: 'w_f1_l', side: 'left', floor: 1, x: 236, y: 1715, length: 116, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.56, upSpeed: 25, downSpeed: 18, restitution: 0.76, color: '#f59e0b' },
   { id: 'w_f1_r', side: 'right', floor: 1, x: 508, y: 1715, length: 116, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 25, downSpeed: 18, restitution: 0.76, color: '#f59e0b' },
   // 2 AUKŠTAS (1 kairioji vidurinė mentelė šūviams į dešinįjį Įkalinto kamuoliuko varpo takelį!)
-  { id: 'w_f2_l', side: 'left', floor: 2, x: 132, y: 1245, length: 112, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 26, downSpeed: 18, restitution: 0.76, color: '#fb923c' },
+  { id: 'w_f2_l', side: 'left', floor: 2, x: 148, y: 1245, length: 112, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 26, downSpeed: 18, restitution: 0.76, color: '#fb923c' },
   // 3 AUKŠTAS (2 viršutinės mentelės priešais Geležinį Golemą)
   { id: 'w_f3_l', side: 'left', floor: 3, x: 218, y: 665, length: 104, baseRadius: 13, tipRadius: 7, restAngle: 0.45, activeAngle: -0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#fbbf24' },
   { id: 'w_f3_r', side: 'right', floor: 3, x: 526, y: 665, length: 104, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.45, activeAngle: Math.PI + 0.52, upSpeed: 25, downSpeed: 18, restitution: 0.74, color: '#fbbf24' }
@@ -100,8 +100,11 @@ export const WORKSHOP_TABLE = {
       createFlipperGuideWall(flippers[3], 24, { restitution: 0.4, color: '#f59e0b' }),
       createFlipperGuideWall(flippers[4], 720, { restitution: 0.4, color: '#f59e0b' }),
 
-      // 2 AUKŠTAS: tik kairysis kreiptuvas į vidurinę mentelę (dešinė atvira į 1 aukštą)
-      createFlipperGuideWall(flippers[2], 24, { restitution: 0.38, color: '#fb923c' }),
+      // 2 AUKŠTAS: kairysis kreiptuvas į vidurinę mentelę K3 (palieka šoninio numetimo kanalą į Kickback)
+      createFlipperGuideWall(flippers[2], 80, { restitution: 0.38, color: '#fb923c' }),
+
+      // 1 AUKŠTAS: dešinės pusės kreipiamasis bėgis prie greitojo suktuko link VARPAS / apatinių mentelių
+      { x1: 545, y1: 1295, x2: 530, y2: 1415, restitution: 0.52, color: '#f59e0b' },
 
       // 1 AUKŠTAS: kairysis apsauginis Kickback koridorius (tiksliai sujungtas su kairiuoju inlane bėgiu)
       { x1: 70, y1: 1400, x2: 70, y2: leftInlaneGuide.y1, restitution: 0.45, color: '#f59e0b' },
@@ -168,10 +171,7 @@ export const WORKSHOP_TABLE = {
       { id: 'wb2_p1', x: 519, y: 957, radius: 24, impulse: 745, score: 140, color: '#fbbf24', label: '140' },
       { id: 'wb2_p2', x: 463, y: 1130, radius: 24, impulse: 745, score: 140, color: '#f97316', label: '140' },
       { id: 'wb2_p3', x: 281, y: 1130, radius: 24, impulse: 745, score: 140, color: '#f97316', label: '140' },
-      { id: 'wb2_p4', x: 225, y: 957, radius: 24, impulse: 745, score: 140, color: '#fbbf24', label: '140' },
-      // 1 AUKŠTAS (2 žalvariniai bamperiai)
-      { id: 'wb1_l', x: 295, y: 1345, radius: 24, impulse: 700, score: 120, color: '#fbbf24', label: '120' },
-      { id: 'wb1_r', x: 449, y: 1345, radius: 24, impulse: 700, score: 120, color: '#fbbf24', label: '120' }
+      { id: 'wb2_p4', x: 225, y: 957, radius: 24, impulse: 745, score: 140, color: '#fbbf24', label: '140' }
     ],
 
     // Dešinėje 2 aukšte – Įkalintas kamuoliukas su varpu (daugiklio takelis!)
@@ -203,10 +203,10 @@ export const WORKSHOP_TABLE = {
       { id: 'wdt_1', groupId: 'gear_bank_1', x1: 635, y1: 1275, x2: 653, y2: 1317, score: 160, groupBonus: 600, color: '#fbbf24' },
       { id: 'wdt_2', groupId: 'gear_bank_1', x1: 653, y1: 1323, x2: 671, y2: 1365, score: 160, groupBonus: 600, color: '#fbbf24' },
       { id: 'wdt_3', groupId: 'gear_bank_1', x1: 671, y1: 1371, x2: 689, y2: 1413, score: 160, groupBonus: 600, color: '#fbbf24' },
-      // 1 aukštas kairėje: 3 variniai taikiniai
-      { id: 'wdt_4', groupId: 'gear_bank_2', x1: 58, y1: 1265, x2: 74, y2: 1299, score: 170, groupBonus: 600, color: '#38bdf8' },
-      { id: 'wdt_5', groupId: 'gear_bank_2', x1: 58, y1: 1304, x2: 74, y2: 1338, score: 170, groupBonus: 600, color: '#38bdf8' },
-      { id: 'wdt_6', groupId: 'gear_bank_2', x1: 58, y1: 1343, x2: 74, y2: 1377, score: 170, groupBonus: 600, color: '#38bdf8' }
+      // 1 aukštas kairėje šalia RAMPA 1 IN: 3 varinių taikinių bankas
+      { id: 'wdt_4', groupId: 'gear_bank_2', x1: 188, y1: 1345, x2: 214, y2: 1372, score: 170, groupBonus: 600, color: '#38bdf8' },
+      { id: 'wdt_5', groupId: 'gear_bank_2', x1: 218, y1: 1377, x2: 244, y2: 1404, score: 170, groupBonus: 600, color: '#38bdf8' },
+      { id: 'wdt_6', groupId: 'gear_bank_2', x1: 248, y1: 1409, x2: 274, y2: 1436, score: 170, groupBonus: 600, color: '#38bdf8' }
     ],
 
     rollovers: [
@@ -219,7 +219,8 @@ export const WORKSHOP_TABLE = {
     ],
 
     spinners: [
-      { id: 'wsp_brass', x: 372, y: 1235, width: 66, angle: 0, scorePerRev: 55, color: '#fbbf24' }
+      { id: 'wsp_brass', x: 372, y: 1235, width: 66, angle: 0, scorePerRev: 55, color: '#fbbf24' },
+      { id: 'wsp_gear_right', x: 595, y: 1355, width: 62, angle: -0.22, scorePerRev: 65, color: '#fbbf24' }
     ],
 
     sinkholes: [
@@ -253,24 +254,24 @@ export const WORKSHOP_TABLE = {
       }
     ],
 
-    // Unikalus kairysis Spiralinis vamzdžio bėgis į 3 aukštą
+    // Unikalus kairysis Spiralinis vamzdžio bėgis į 3 aukštą (glaudžiai palei kairiąją sienelę, atviras K3 mentelei!)
     ramps: [
       {
         id: 'ramp_spiral_pipe',
         name: 'Spiralinis Vamzdžio Bėgis',
         color: '#f59e0b',
-        width: 50,
+        width: 42,
         score: 440,
-        entry: { x: 175, y: 1340, radius: 34, minSpeed: 230, dirX: -0.25, dirY: -0.97 },
-        exit: { x: 290, y: 515, radius: 34 },
+        entry: { x: 112, y: 1365, radius: 34, minSpeed: 230, dirX: -0.35, dirY: -0.94 },
+        exit: { x: 270, y: 515, radius: 34 },
         points: [
-          { x: 175, y: 1345 },
-          { x: 112, y: 1210 },
-          { x: 78, y: 1040 },
-          { x: 96, y: 860 },
-          { x: 150, y: 710 },
-          { x: 210, y: 590 },
-          { x: 290, y: 515 }
+          { x: 112, y: 1370 },
+          { x: 58, y: 1245 },
+          { x: 54, y: 1050 },
+          { x: 62, y: 860 },
+          { x: 110, y: 690 },
+          { x: 185, y: 585 },
+          { x: 270, y: 515 }
         ]
       }
     ],

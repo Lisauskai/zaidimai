@@ -7,6 +7,7 @@ export class MissionManager {
     this.currentIndex = 0;
     this.progress = 0;
     this.completedCount = 0;
+    this._chargeSubHits = 0;
 
     this.wizardMode = {
       active: false,
@@ -42,6 +43,7 @@ export class MissionManager {
     this.completedCount += 1;
     this.currentIndex += 1;
     this.progress = 0;
+    this._chargeSubHits = 0;
     this.syncPhysicsFlags(physics);
     return {
       missionCompleted: true,
@@ -57,6 +59,7 @@ export class MissionManager {
     this.wizardMode.active = true;
     this.wizardMode.timeLeft = this.wizardMode.duration;
     this.progress = 0;
+    this._chargeSubHits = 0;
     this.syncPhysicsFlags(physics);
 
     if (physics) {
@@ -101,6 +104,17 @@ export class MissionManager {
         }
         return { progressChanged: true };
       }
+      if (ev.type === 'spinner_rev' || ev.type === 'bumper') {
+        this._chargeSubHits += 1;
+        if (this._chargeSubHits >= 3) {
+          this._chargeSubHits = 0;
+          this.progress += 1;
+          if (this.progress >= m.goal) {
+            return this._advanceMission(physics, m);
+          }
+          return { progressChanged: true };
+        }
+      }
     } else if (m.type === 'ramps') {
       if (ev.type === 'ramp_exit') {
         this.progress += 1;
@@ -137,6 +151,7 @@ export class MissionManager {
       this.wizardMode.cyclesCompleted += 1;
       this.currentIndex = 0;
       this.progress = 0;
+      this._chargeSubHits = 0;
       if (physics) {
         physics.resetBoss();
         this.syncPhysicsFlags(physics);
@@ -185,10 +200,26 @@ export class MissionManager {
           label: mt.label || 'LOBIS'
         }));
       }
-      return physics.rollovers
-        .filter((r) => !r.lit)
-        .slice(0, 3)
-        .map((r) => ({ x: r.x, y: r.y, color: '#34d399', label: r.label }));
+      if (physics.rollovers?.some((r) => !r.lit)) {
+        return physics.rollovers
+          .filter((r) => !r.lit)
+          .slice(0, 3)
+          .map((r) => ({ x: r.x, y: r.y, color: '#34d399', label: r.label }));
+      }
+      if (physics.spinners?.length > 0) {
+        return physics.spinners.map((sp) => ({
+          x: sp.x,
+          y: sp.y,
+          color: sp.color || '#22d3ee',
+          label: 'SUKTUKAS'
+        }));
+      }
+      return (physics.bumpers || []).slice(0, 3).map((b) => ({
+        x: b.x,
+        y: b.y,
+        color: b.color || '#fbbf24',
+        label: b.label || 'JET'
+      }));
     }
 
     if (m.type === 'ramps') {

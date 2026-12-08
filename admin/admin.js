@@ -36,16 +36,16 @@ import {
 import {
   generatePowerQuizQuestion
 } from '../games/pinbolas/js/power-quiz.js?v=20261207q';
-import { TABLES } from '../games/pinbolas/js/tables/registry.js?v=20261208d';
+import { TABLES } from '../games/pinbolas/js/tables/registry.js?v=20261208e';
 import { SECRET_ROOMS } from '../games/pinbolas/js/secret-rooms.js?v=20261208b';
 import { PinballPhysics } from '../games/pinbolas/js/physics.js?v=20261208b';
-import { PinballRenderer } from '../games/pinbolas/js/renderer.js?v=20261208d';
-import { preloadTableSkin, getSkinAssetName } from '../games/pinbolas/js/art.js?v=20261208d';
+import { PinballRenderer } from '../games/pinbolas/js/renderer.js?v=20261208e';
+import { preloadTableSkin, getSkinAssetName } from '../games/pinbolas/js/art.js?v=20261208e';
 
 const ADMIN_AUTH_KEY = 'bosas_admin_auth_v1';
 const ADMIN_SESSION_KEY = 'bosas_admin_session_v1';
 const ADMIN_USERNAME = 'tomas';
-const DOC_CACHE_VER = '20261208d';
+const DOC_CACHE_VER = '20261208e';
 
 const BACKUP_EXACT_KEYS = new Set([
   'bosas_edu_debt_v1',
@@ -346,9 +346,9 @@ const GAMES_CATALOG = [
     tableTitle: '3 Skirtingų Išmatavimų Staliukai (0 / 100k / 250k tšk.) ir 6 Slapti Kambariai',
     tableHeaders: ['Stalas ir Dydis', 'Unikalūs elementai ir judantis žaislas', 'Stalo Bosas', '2 Slapti kambariai (Misijų / Žaislo 3×)'],
     tableRows: [
-      ['1. Kosminė Stotis (0 tšk.)<br><strong>880×1650 • 2 aukštai</strong>', '2 susikertančios X-Hyper rampos, dešinė šoninė mentelė → 3× Ball Lock, 🌀 Warp Ring greitintuvas, 🛸 NSO lėkštė (3× → Asteroidai)', 'Plazmos Reaktorius (6 smūgiai)', '1) ⚡ Zero-G Reaktorius (+10k)<br>2) ☄️ Asteroidų Šaudykla (+20k už bangą)'],
-      ['2. Bubių Dirbtuvės (100 000 tšk.)<br><strong>800×1880 • 3 aukštų bokštas</strong>', 'Kairysis Kickback, Center Post (15 s), Įkalintas kamuoliukas, Žalvario Krumpliaratis + 5 Teslos penkiakampis, 🚂 Garvežys (3× → Tunelis)', 'Geležinis Golemas (pro besisukantį skydą)', '1) ⚙️ Krumpliaračių Seifas (2 kamuoliukai, +10k)<br>2) 🚂 Garvežio Tunelis (vagonai +2,5k×, Auksinis +10k)'],
-      ['3. Ugnikalnio Sala (250 000 tšk.)<br><strong>920×1780 • Baseinas + Kalnas</strong>', 'Be slingshots: 4 Tiki stulpeliai, 2 Lavos katapultos, 🏴‍☠️ Piratų laivas (3× → Kasykla), Judanti Skrynia, pakelta Kraterio terasa', 'Ugnikalnio Krateris (6 smūgiai → Išsiveržimo 3× Multiball)', '1) 🐚 Koralų Urvas (×5 perlai, +10k)<br>2) ⛏️ Lavos Kasyklos Vagonėliai (tiltas + magmos burbulai)']
+      ['1. Kosminė Stotis (0 tšk.)<br><strong>880×1650 • 2 aukštai</strong>', 'Išorinė 180° Orbita su 2 suktukais, 3 „Jet“ bamperių lizdas dešinėje viršuje, kairysis Boss Doko skydų bankas, V-formos X-Hyper rampos, dešinė D3 mentelė → 3× Lock + 3 bankai, 🌀 Warp Ring, 🛸 NSO lėkštė (3× → Asteroidai)', 'Plazmos Reaktorius kairėje (245,265) (6 smūgiai)', '1) ⚡ Zero-G Reaktorius (+10k)<br>2) ☄️ Asteroidų Šaudykla (3× NSO, +20k už bangą)'],
+      ['2. Bubių Dirbtuvės (100 000 tšk.)<br><strong>800×1880 • 3 aukštų bokštas</strong>', 'B-U-B-I-A-I juostos, 2 viršutinės mentelės, kairysis Kickback + Center Post (15 s), Įkalintas kamuoliukas, Žalvario Krumpliaratis + 5 Teslos penkiakampis, greitasis suktukas ir 2 taikinių bankai, 🚂 Garvežys (3× → Tunelis)', 'Geležinis Golemas (372,325) (pro besisukantį skydą)', '1) ⚙️ Krumpliaračių Seifas (2 kamuoliukai, +10k)<br>2) 🚂 Garvežio Tunelis (3× Garvežys, vagonai +2,5k×, Auksinis +10k)'],
+      ['3. Ugnikalnio Sala (250 000 tšk.)<br><strong>920×1780 • Asimetrinis Krateris</strong>', 'Kairysis 3 Tiki bamperių lizdas + spiralės suktukas + vienintelė viršutinė kairioji snaiperio mentelė, įrėminta Lagūna su 4 Tiki kaukėmis, 2 Tiki uolų atmuštuvai + 2 Lavos katapultos, 🏴‍☠️ Piratų laivas (3× → Kasykla), Judanti Skrynia', 'Ugnikalnio Krateris dešinėje (615,270) (6 smūgiai → Išsiveržimo 3× Multiball)', '1) 🐚 Koralų Urvas (×5 perlai, +10k)<br>2) ⛏️ Lavos Kasyklos Vagonėliai (3× Piratų laivas, tiltas + magmos burbulai)']
     ]
   }
 ];

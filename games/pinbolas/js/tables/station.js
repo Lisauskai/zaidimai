@@ -42,7 +42,7 @@ export const STATION_TABLE = {
       step: 1,
       type: 'charge',
       title: 'Įkrauk energiją',
-      desc: 'Numušk 3 dešinės sienos skydus arba pervažiuok A-N-T-I juostas!',
+      desc: 'Numušk Reaktoriaus ar Lock skydus arba įsuk orbitos suktukus / Jet bamperius!',
       goal: 3,
       bonus: 600
     },
@@ -85,13 +85,18 @@ export const STATION_TABLE = {
     walls: [
       ...cabinet.walls,
 
-      // 2 AUKŠTAS: A-N-T-I juostų skirtukai viršuje
-      { x1: 246, y1: 95, x2: 246, y2: 160, restitution: 0.55, color: '#34d399' },
-      { x1: 356, y1: 95, x2: 356, y2: 160, restitution: 0.55, color: '#34d399' },
-      { x1: 466, y1: 95, x2: 466, y2: 160, restitution: 0.55, color: '#34d399' },
-      { x1: 576, y1: 95, x2: 576, y2: 160, restitution: 0.55, color: '#34d399' },
+      // 2 AUKŠTAS: Asimetrinis viršus — kairės orbitos vidinis kreiptuvas, Reaktoriaus niša, Jet lizdo sienelės ir šoninės kišenės
+      { x1: 146, y1: 165, x2: 142, y2: 345, restitution: 0.55, color: '#38bdf8' },
+      { x1: 335, y1: 165, x2: 392, y2: 238, restitution: 0.58, color: '#f43f5e' },
+      { x1: 472, y1: 195, x2: 488, y2: 325, restitution: 0.6, color: '#34d399' },
+      { x1: 718, y1: 190, x2: 730, y2: 345, restitution: 0.6, color: '#34d399' },
+      { x1: 24, y1: 390, x2: 74, y2: 415, restitution: 0.55, color: '#22c55e' },
+      { x1: 800, y1: 390, x2: 755, y2: 415, restitution: 0.55, color: '#fbbf24' },
 
-      // Šoninė dešinioji greitoji mentelė (kreiptuvas nuo x=800)
+      // LOCK kapsulės kreipiamasis įvažiavimo takelis kairėje
+      { x1: 24, y1: 685, x2: 145, y2: 715, restitution: 0.55, color: '#38bdf8' },
+
+      // Šoninė dešinioji greitoji mentelė D3 (kreiptuvas nuo x=800)
       createFlipperGuideWall(flippers[2], cabinet.laneLeft, { restitution: 0.38, color: '#a78bfa' }),
 
       // Kairysis apsauginis Kickback koridorius (tiksliai sujungtas su kairiuoju inlane bėgiu)
@@ -104,12 +109,11 @@ export const STATION_TABLE = {
 
     flippers,
 
+    // Tankus 3 bamperių „Jet“ klasteris viršutiniame dešiniajame kampe
     bumpers: [
-      { id: 'sb3_l', x: 225, y: 340, radius: 25, impulse: 730, score: 150, color: '#34d399', label: '150' },
-      { id: 'sb3_r', x: 599, y: 340, radius: 25, impulse: 730, score: 150, color: '#34d399', label: '150' },
-      { id: 'sb1_l', x: 245, y: 985, radius: 26, impulse: 750, score: 130, color: '#f472b6', label: '130' },
-      { id: 'sb1_r', x: 575, y: 985, radius: 26, impulse: 750, score: 130, color: '#38bdf8', label: '130' },
-      { id: 'sb1_c', x: 340, y: 1120, radius: 25, impulse: 720, score: 140, color: '#a78bfa', label: '140' }
+      { id: 'sb_jet_1', x: 558, y: 232, radius: 26, impulse: 780, score: 160, color: '#34d399', label: 'JET' },
+      { id: 'sb_jet_2', x: 658, y: 265, radius: 26, impulse: 780, score: 160, color: '#38bdf8', label: 'JET' },
+      { id: 'sb_jet_3', x: 578, y: 345, radius: 26, impulse: 780, score: 160, color: '#f472b6', label: 'JET' }
     ],
 
     // Kairėje šalia šoninės mentelės šūvio linijos – 3 kamuoliukų „Lock“ kapsulė
@@ -117,7 +121,7 @@ export const STATION_TABLE = {
       {
         id: 's_lock_pod',
         x: 98,
-        y: 765,
+        y: 755,
         radius: 26,
         maxLocks: 3,
         ejectAngle: 0.55,
@@ -129,16 +133,16 @@ export const STATION_TABLE = {
       }
     ],
 
-    // Centrinis Magnetinis Greitintuvas (Warp Ring) – įsuka ir iššauna į Plazmos Reaktorių!
+    // Centrinis Magnetinis Greitintuvas (Warp Ring) – įsuka ir iššauna į kairįjį Plazmos Reaktorių!
     warpRings: [
       {
         id: 's_warp_ring',
         x: 412,
-        y: 745,
+        y: 735,
         radius: 36,
         spinTime: 0.42,
-        targetX: 475,
-        targetY: 270,
+        targetX: 245,
+        targetY: 265,
         ejectSpeed: 1580,
         score: 450,
         color: '#22d3ee',
@@ -146,20 +150,20 @@ export const STATION_TABLE = {
       }
     ],
 
-    // Skraidanti NSO lėkštė plačioje orbitoje (3 smūgiai → „Asteroidų Šaudykla“!)
+    // Skraidanti NSO lėkštė atvirame kosminiame koridoriuje ties y=490 (3 smūgiai → „Asteroidų Šaudykla“!)
     movingToys: [
       {
         id: 'toy_ufo',
         kind: 'ufo',
         name: 'Skraidanti NSO Lėkštė',
         x: 412,
-        y: 525,
-        minX: 185,
-        maxX: 640,
+        y: 490,
+        minX: 195,
+        maxX: 630,
         width: 88,
         height: 36,
         speed: 152,
-        waveAmp: 22,
+        waveAmp: 16,
         waveFreq: 2.6,
         score: 3000,
         impulse: 760,
@@ -180,33 +184,35 @@ export const STATION_TABLE = {
       { id: 'kb_left', x: 25, y: 1190, w: 44, h: 120, impulseY: -1350, impulseX: 95, rechargeTime: 5, score: 150, color: '#38bdf8' }
     ],
 
-    // Dešinėje – 4 krintančių skydų siena palei dešinįjį kraštą (virš dešiniojo rampo išėjimo)
+    // 3 krintančių taikinių bankai: (1) 4 įstriži Reaktoriaus skydai, (2) 3 Lock banko taikiniai kairėje, (3) 3 šoniniai skydai dešinėje
     dropTargets: [
-      { id: 'sdt_1', groupId: 'shield_wall', x1: 774, y1: 1005, x2: 778, y2: 1041, score: 150, groupBonus: 650, color: '#38bdf8' },
-      { id: 'sdt_2', groupId: 'shield_wall', x1: 774, y1: 1048, x2: 778, y2: 1084, score: 150, groupBonus: 650, color: '#38bdf8' },
-      { id: 'sdt_3', groupId: 'shield_wall', x1: 774, y1: 1091, x2: 778, y2: 1127, score: 150, groupBonus: 650, color: '#38bdf8' },
-      { id: 'sdt_4', groupId: 'shield_wall', x1: 774, y1: 1134, x2: 778, y2: 1170, score: 150, groupBonus: 650, color: '#38bdf8' }
+      { id: 'sdt_r1', groupId: 'reactor_shields', x1: 185, y1: 355, x2: 221, y2: 367, score: 180, groupBonus: 800, color: '#f43f5e' },
+      { id: 'sdt_r2', groupId: 'reactor_shields', x1: 227, y1: 369, x2: 263, y2: 381, score: 180, groupBonus: 800, color: '#f43f5e' },
+      { id: 'sdt_r3', groupId: 'reactor_shields', x1: 269, y1: 383, x2: 305, y2: 395, score: 180, groupBonus: 800, color: '#f43f5e' },
+      { id: 'sdt_r4', groupId: 'reactor_shields', x1: 311, y1: 397, x2: 347, y2: 409, score: 180, groupBonus: 800, color: '#f43f5e' },
+      { id: 'sdt_l1', groupId: 'lock_bank', x1: 110, y1: 835, x2: 128, y2: 873, score: 160, groupBonus: 650, color: '#a78bfa' },
+      { id: 'sdt_l2', groupId: 'lock_bank', x1: 132, y1: 882, x2: 150, y2: 920, score: 160, groupBonus: 650, color: '#a78bfa' },
+      { id: 'sdt_l3', groupId: 'lock_bank', x1: 154, y1: 929, x2: 172, y2: 967, score: 160, groupBonus: 650, color: '#a78bfa' },
+      { id: 'sdt_1', groupId: 'shield_wall', x1: 772, y1: 1005, x2: 776, y2: 1044, score: 150, groupBonus: 650, color: '#38bdf8' },
+      { id: 'sdt_2', groupId: 'shield_wall', x1: 772, y1: 1052, x2: 776, y2: 1091, score: 150, groupBonus: 650, color: '#38bdf8' },
+      { id: 'sdt_3', groupId: 'shield_wall', x1: 772, y1: 1099, x2: 776, y2: 1138, score: 150, groupBonus: 650, color: '#38bdf8' }
     ],
 
-    rollovers: [
-      { id: 'sro_a', groupId: 'anti', x: 301, y: 128, radius: 17, score: 75, groupBonus: 550, label: 'A', color: '#34d399' },
-      { id: 'sro_n', groupId: 'anti', x: 411, y: 128, radius: 17, score: 75, groupBonus: 550, label: 'N', color: '#38bdf8' },
-      { id: 'sro_t', groupId: 'anti', x: 521, y: 128, radius: 17, score: 75, groupBonus: 550, label: 'T', color: '#a78bfa' },
-      { id: 'sro_i', groupId: 'anti', x: 631, y: 145, radius: 17, score: 75, groupBonus: 550, label: 'I', color: '#f472b6' }
-    ],
+    rollovers: [],
 
     spinners: [
-      { id: 'ssp_turb', x: 412, y: 620, width: 68, angle: 0, scorePerRev: 55, color: '#22d3ee' }
+      { id: 'ssp_orb_l', x: 96, y: 270, width: 62, angle: 0.16, scorePerRev: 60, color: '#22d3ee' },
+      { id: 'ssp_orb_r', x: 765, y: 265, width: 58, angle: -0.16, scorePerRev: 60, color: '#a78bfa' }
     ],
 
     sinkholes: [
       {
         id: 'ssh_quiz',
-        x: 708,
-        y: 435,
+        x: 734,
+        y: 455,
         radius: 24,
         holdTime: 0.6,
-        ejectAngle: 2.35,
+        ejectAngle: 2.45,
         ejectSpeed: 760,
         score: 260,
         mode: 'quiz',
@@ -215,11 +221,11 @@ export const STATION_TABLE = {
       },
       {
         id: 'ssh_secret',
-        x: 118,
-        y: 435,
-        radius: 25,
+        x: 96,
+        y: 455,
+        radius: 24,
         holdTime: 0.5,
-        ejectAngle: 0.72,
+        ejectAngle: 0.65,
         ejectSpeed: 760,
         score: 400,
         mode: 'secret_portal',
@@ -228,7 +234,7 @@ export const STATION_TABLE = {
       }
     ],
 
-    // Dvi didelės susikertančios X-formos akrilinės Hyper-Rampos, aplenkiančios vidurinę mentelę ir grąžinančios švariai į inlanes!
+    // V formos šūvių vėduoklė: dvi susikertančios X-Hyper rampos į inlanes ant mentelių
     ramps: [
       {
         id: 'ramp_hyper_x_lr',
@@ -236,16 +242,16 @@ export const STATION_TABLE = {
         color: '#38bdf8',
         width: 46,
         score: 450,
-        entry: { x: 168, y: 920, radius: 34, minSpeed: 220, dirX: 0.42, dirY: -0.9 },
+        entry: { x: 235, y: 920, radius: 34, minSpeed: 220, dirX: 0.35, dirY: -0.94 },
         exit: { x: 752, y: 1315, radius: 36, dirX: -0.14, dirY: 0.99 },
         points: [
-          { x: 168, y: 920 },
-          { x: 270, y: 740 },
-          { x: 355, y: 632 },
+          { x: 235, y: 920 },
+          { x: 295, y: 745 },
+          { x: 358, y: 632 },
           { x: 412, y: 602 },
           { x: 469, y: 632 },
           { x: 525, y: 760 },
-          { x: 550, y: 965 },
+          { x: 555, y: 960 },
           { x: 748, y: 1120 },
           { x: 752, y: 1215 },
           { x: 752, y: 1315 }
@@ -257,12 +263,12 @@ export const STATION_TABLE = {
         color: '#34d399',
         width: 46,
         score: 450,
-        entry: { x: 605, y: 1045, radius: 34, minSpeed: 220, dirX: -0.58, dirY: -0.81 },
+        entry: { x: 585, y: 990, radius: 34, minSpeed: 220, dirX: -0.45, dirY: -0.89 },
         exit: { x: 97, y: 1320, radius: 36, dirX: 0.14, dirY: 0.99 },
         points: [
-          { x: 605, y: 1045 },
-          { x: 535, y: 950 },
-          { x: 500, y: 785 },
+          { x: 585, y: 990 },
+          { x: 530, y: 895 },
+          { x: 495, y: 765 },
           { x: 465, y: 635 },
           { x: 412, y: 602 },
           { x: 358, y: 635 },
@@ -293,8 +299,8 @@ export const STATION_TABLE = {
       id: 'boss_reactor',
       name: 'Plazmos Reaktorius',
       type: 'reactor',
-      x: 475,
-      y: 270,
+      x: 245,
+      y: 265,
       radius: 44,
       maxHp: 6,
       scorePerHit: 400,
