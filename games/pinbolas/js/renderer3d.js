@@ -9,7 +9,7 @@ import {
   createSharedMaterials,
   createPlayfieldMaterial,
   createCabinetMaterial
-} from './materials3d.js?v=20261207p';
+} from './materials3d.js?v=20261207q';
 
 const S = 0.01; // 100 px = 1 Three.js vienetas
 const MAX_SPARKS = 160;
@@ -512,6 +512,7 @@ export class PinballRenderer3D {
       sinkholes: new Map(),
       ballLocks: new Map(),
       kickers: new Map(),
+      warpRings: new Map(),
       gears: new Map(),
       captiveBalls: new Map(),
       movingTargets: new Map(),
@@ -570,14 +571,16 @@ export class PinballRenderer3D {
     botCab.position.set(0, 0.12, h * 0.5 * S + wallT * 0.5 - 0.12);
     grp.add(botCab);
 
-    // Apatinis 3D Apron skydas (pagrindiniams stalams)
-    if (h >= 1500) {
+    // Apatinis 3D Apron skydas (pagrindiniams stalams su dinaminėmis koordinatėmis)
+    if (physics.hasPlunger) {
+      const laneLeft = physics.plunger?.laneLeft ?? w - 80;
+      const playCx = physics.playCenterX ?? (24 + laneLeft) * 0.5;
       const apronLeft = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.28, 0.65), this.mats.gunmetal);
-      apronLeft.position.set(toX(148), 0.14, toZ(2164));
+      apronLeft.position.set(toX(playCx - 224), 0.14, toZ(h - 36));
       apronLeft.rotation.y = 0.16;
       grp.add(apronLeft);
       const apronRight = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.28, 0.65), this.mats.gunmetal);
-      apronRight.position.set(toX(630), 0.14, toZ(2164));
+      apronRight.position.set(toX(playCx + 258), 0.14, toZ(h - 36));
       apronRight.rotation.y = -0.16;
       grp.add(apronRight);
     }
@@ -600,9 +603,12 @@ export class PinballRenderer3D {
     // 48+ šviečiančios 3D LED kapsulės palei bėgius ir lanką
     const bulbGeo = new THREE.SphereGeometry(0.045, 10, 10);
     const bezelGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.03, 12);
-    const sideCount = h >= 1500 ? 20 : 12;
-    const yStart = h >= 1500 ? 260 : 120;
-    const yEnd = h >= 1500 ? 2080 : h - 100;
+    const archRx = (w - 48) * 0.5;
+    const archRy = Math.min(232, Math.round(h * 0.13));
+    const archCy = archRy + 28;
+    const sideCount = physics.hasPlunger ? 20 : 12;
+    const yStart = physics.hasPlunger ? archCy : 120;
+    const yEnd = physics.hasPlunger ? h - 120 : h - 100;
     let ledIdx = 0;
     const addLed = (px, py) => {
       const bz = new THREE.Mesh(bezelGeo, this.mats.gunmetal);
@@ -624,10 +630,10 @@ export class PinballRenderer3D {
       addLed(14, py);
       addLed(w - 14, py);
     }
-    if (h >= 1500) {
+    if (physics.hasPlunger) {
       for (let i = 0; i < 10; i++) {
         const ang = Math.PI + ((i + 0.5) / 10) * Math.PI;
-        addLed(400 + Math.cos(ang) * 384, 260 + Math.sin(ang) * 240);
+        addLed(w * 0.5 + Math.cos(ang) * (archRx - 4), archCy + Math.sin(ang) * (archRy - 4));
       }
     }
 
@@ -641,11 +647,14 @@ export class PinballRenderer3D {
         transparent: true,
         opacity: 0.42
       });
-      const wY = id === 'coral_cave' ? h * 0.5 : 1075;
-      const wH = id === 'coral_cave' ? (h - 80) * S : 7.5;
-      const waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.2, wH), waterMat);
+      const laneLeft = physics.plunger?.laneLeft ?? w - 80;
+      const wW = id === 'coral_cave' ? 7.2 : (laneLeft - 24) * S;
+      const wCx = id === 'coral_cave' ? w * 0.5 : physics.playCenterX ?? 432;
+      const wY = id === 'coral_cave' ? h * 0.5 : h * 0.56;
+      const wH = id === 'coral_cave' ? (h - 80) * S : h * 0.42 * S;
+      const waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(wW, wH), waterMat);
       waterMesh.rotation.x = -Math.PI * 0.5;
-      waterMesh.position.set(toX(372), 0.006, toZ(wY));
+      waterMesh.position.set(toX(wCx), 0.006, toZ(wY));
       grp.add(waterMesh);
       view.waterMat = waterMat;
     } else if (id === 'lava_minecarts') {
@@ -1023,6 +1032,28 @@ export class PinballRenderer3D {
       view.kickers.set(k.id, { ringMat, c });
     }
 
+    for (const wr of physics.warpRings || []) {
+      const wrGrp = new THREE.Group();
+      wrGrp.position.set(toX(wr.x), 0.03, toZ(wr.y));
+      grp.add(wrGrp);
+      const c = parseHexColor(wr.color, 0x22d3ee);
+      const outerMat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.3, roughness: 0.15 });
+      const outer = new THREE.Mesh(new THREE.TorusGeometry(wr.radius * S, 0.045, 12, 28), outerMat);
+      outer.rotation.x = Math.PI * 0.5;
+      wrGrp.add(outer);
+
+      const innerMat = new THREE.MeshStandardMaterial({ color: 0xa78bfa, emissive: 0xa78bfa, emissiveIntensity: 1.2, roughness: 0.2 });
+      const inner = new THREE.Mesh(new THREE.TorusGeometry(wr.radius * 0.68 * S, 0.03, 10, 22), innerMat);
+      inner.rotation.x = Math.PI * 0.5;
+      wrGrp.add(inner);
+
+      const coreMat = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.35 });
+      const core = new THREE.Mesh(new THREE.CircleGeometry(wr.radius * 0.62 * S, 24), coreMat);
+      core.rotation.x = -Math.PI * 0.5;
+      wrGrp.add(core);
+      view.warpRings.set(wr.id, { wrGrp, outer, inner, outerMat, coreMat });
+    }
+
     for (const g of physics.gears) {
       const gearShape = makeGearShape((g.radius + g.toothHeight) * S, (g.radius - 2) * S, g.teeth || 12);
       const gGeo = new THREE.ExtrudeGeometry(gearShape, { depth: 0.14, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.01 });
@@ -1078,7 +1109,7 @@ export class PinballRenderer3D {
       view.centerPost = { mesh: cpMesh, mat: cpMat };
     }
 
-    if (h >= 1500) {
+    if (physics.hasPlunger) {
       const csMat = new THREE.MeshStandardMaterial({
         color: 0x34d399,
         emissive: 0x10b981,
@@ -1270,14 +1301,25 @@ export class PinballRenderer3D {
         bGrp.add(shieldArc);
         view.boss = { bGrp, shieldArc, type: 'golem' };
       } else {
-        // Ugnikalnio Krateris
-        const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.56, 0.44, 20), this.mats.darkWood);
-        cone.position.y = 0.06;
+        // 3D Ugnikalnio Kalnas su švytinčia kraterio lava
+        const baseCone = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.92, 0.34, 24), this.mats.darkWood);
+        baseCone.position.y = 0.01;
+        baseCone.castShadow = true;
+        bGrp.add(baseCone);
+        const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.52, 0.42, 22), this.mats.darkWood);
+        cone.position.y = 0.24;
         cone.castShadow = true;
         bGrp.add(cone);
-        const magmaMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf97316, emissiveIntensity: 1.8 });
+        const rimTorus = new THREE.Mesh(
+          new THREE.TorusGeometry(0.24, 0.035, 10, 22),
+          new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 1.3 })
+        );
+        rimTorus.rotation.x = Math.PI * 0.5;
+        rimTorus.position.y = 0.45;
+        bGrp.add(rimTorus);
+        const magmaMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf97316, emissiveIntensity: 1.9 });
         const magma = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), magmaMat);
-        magma.position.y = 0.26;
+        magma.position.y = 0.44;
         bGrp.add(magma);
         view.boss = { bGrp, magma, magmaMat, type: 'volcano' };
       }
@@ -1403,7 +1445,7 @@ export class PinballRenderer3D {
     if (this.builtTableKey !== buildKey) {
       this.builtTableKey = buildKey;
       this._buildSceneForPhysics(physics);
-      this._camFocusZ = physics.height >= 1500 ? 6.2 : 0;
+      this._camFocusZ = physics.hasPlunger ? Math.max(0, physics.height * S * 0.5 - 3.5) : 0;
       this._camFocusX = 0;
     }
 
@@ -1468,6 +1510,24 @@ export class PinballRenderer3D {
           entry.vortex.scale.set(ps, ps, ps);
           entry.vortex.rotation.z = this.time * 2.5;
         }
+      }
+    }
+
+    for (const k of physics.kickers) {
+      const entry = v.kickers.get(k.id);
+      if (entry) {
+        entry.ringMat.emissiveIntensity = 1.0 + (k.flash || 0) * 1.8;
+      }
+    }
+
+    for (const wr of physics.warpRings || []) {
+      const entry = v.warpRings.get(wr.id);
+      if (entry) {
+        entry.outer.rotation.z = this.time * 2.2;
+        entry.inner.rotation.z = -this.time * 3.8;
+        const activeBoost = wr.capturedBallId !== null ? 1.8 : wr.flash || 0;
+        entry.outerMat.emissiveIntensity = 1.2 + activeBoost;
+        entry.coreMat.opacity = wr.capturedBallId !== null ? 0.72 : 0.28 + 0.1 * Math.sin(this.time * 6);
       }
     }
 
@@ -1764,7 +1824,8 @@ export class PinballRenderer3D {
     const aspect = Math.max(0.42, viewW / Math.max(1, viewH));
     const fovRad = (40 * Math.PI) / 180;
     const tanHalfFov = Math.tan(fovRad * 0.5);
-    const minWidthDist = 4.45 / (aspect * tanHalfFov);
+    const halfTableW = physics.width * S * 0.5 + 0.42;
+    const minWidthDist = halfTableW / (aspect * tanHalfFov);
 
     let dist;
     let desiredFocusX = 0;
@@ -1774,14 +1835,15 @@ export class PinballRenderer3D {
       const fitHeightDist = (physics.height * S * 0.56) / tanHalfFov;
       dist = clamp(Math.max(minWidthDist, fitHeightDist), 10.5, 22);
     } else {
+      const maxPanZ = Math.max(0, physics.height * S * 0.5 - 3.0);
       const targetBall = camera2d.pickTargetBall(physics.balls);
       if (targetBall && Number.isFinite(targetBall.y)) {
         desiredFocusX = toX(targetBall.x) * 0.28;
-        desiredFocusZ = clamp(toZ(targetBall.y) + clamp(targetBall.vy * 0.0012, -1.2, 1.2), -7.4, 7.6);
+        desiredFocusZ = clamp(toZ(targetBall.y) + clamp(targetBall.vy * 0.0012, -1.2, 1.2), -maxPanZ, maxPanZ);
       } else {
-        desiredFocusZ = 6.2;
+        desiredFocusZ = maxPanZ * 0.82;
       }
-      dist = clamp(minWidthDist, 10.2, 18.8);
+      dist = clamp(minWidthDist, 10.2, 20.5);
     }
 
     this._camFocusX += (desiredFocusX - this._camFocusX) * 0.14;

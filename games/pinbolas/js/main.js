@@ -6,19 +6,19 @@ import {
 } from '../../../shared/playtime-timer.js?v=20261207g';
 import { PROFILES } from '../../../shared/edu-bank.js?v=20261207g';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261207g';
-import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207n';
-import { PinballCamera, getFloorForY } from './camera.js?v=20261207n';
-import { PinballRenderer } from './renderer.js?v=20261207n';
+import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207q';
+import { PinballCamera, getFloorForY, getTableFloors } from './camera.js?v=20261207q';
+import { PinballRenderer } from './renderer.js?v=20261207q';
 import {
   TABLES,
   getTableById,
   getAccumulatedPoints,
   isTableUnlocked
-} from './tables/registry.js?v=20261207n';
-import { MissionManager } from './missions.js?v=20261207j';
-import { SecretRoomManager } from './secret-rooms.js?v=20261207n';
-import { PowerManager, BALL_SKIN_LIST, BALL_SKINS } from './powers.js?v=20261207m';
-import { PowerQuizUI } from './power-quiz.js?v=20261207m';
+} from './tables/registry.js?v=20261207q';
+import { MissionManager } from './missions.js?v=20261207q';
+import { SecretRoomManager } from './secret-rooms.js?v=20261207q';
+import { PowerManager, BALL_SKIN_LIST, BALL_SKINS } from './powers.js?v=20261207q';
+import { PowerQuizUI } from './power-quiz.js?v=20261207q';
 import { PinballAudio } from './audio.js?v=20261207n';
 import { PinballDMD } from './dmd.js?v=20261207k';
 
@@ -226,7 +226,7 @@ async function init3DRenderer() {
     const gl = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
     if (!gl) throw new Error('WebGL not supported');
 
-    const { PinballRenderer3D } = await import('./renderer3d.js?v=20261207p');
+    const { PinballRenderer3D } = await import('./renderer3d.js?v=20261207q');
     renderer3d = new PinballRenderer3D(canvas3d);
     renderer = renderer3d;
     canvas3d.classList.remove('hidden');
@@ -423,7 +423,7 @@ function renderTablesMenu() {
       <h3>${tbl.name}</h3>
       <p>${tbl.subtitle || ''}</p>
       <div class="table-features">
-        <span>3 aukštai</span>
+        <span>${getTableFloors(tbl).length} aukštai (${tbl.geometry?.width || 800}×${tbl.geometry?.height || 2200})</span>
         <span>${(tbl.geometry?.ramps || []).length} rampos</span>
         <span>Bosas: ${bossName}</span>
       </div>
@@ -526,7 +526,11 @@ function startTableGame(table) {
   secretRoomManager.active = false;
   powerManager.clear(physics);
 
-  camera = new PinballCamera(activeTable.geometry?.width || TABLE_WIDTH, activeTable.geometry?.height || TABLE_HEIGHT);
+  camera = new PinballCamera(
+    activeTable.geometry?.width || TABLE_WIDTH,
+    activeTable.geometry?.height || TABLE_HEIGHT,
+    activeTable.floorZones || null
+  );
 
   score = 0;
   multiplier = 1;
@@ -650,8 +654,9 @@ function openQuizHoleBonus(sinkholeId, ballX, ballY) {
     if (result?.powerId && physics) {
       const pDef = powerManager.activate(result.powerId, physics);
       if (pDef) {
-        renderer.addPopup(372, 420, `${pDef.icon} ${pDef.name.toUpperCase()}!`, pDef.color);
-        renderer.spawnBurst(372, 420, pDef.color, 22);
+        const cx = physics.playCenterX ?? 372;
+        renderer.addPopup(cx, 420, `${pDef.icon} ${pDef.name.toUpperCase()}!`, pDef.color);
+        renderer.spawnBurst(cx, 420, pDef.color, 22);
         renderer.triggerLightShow(pDef.id === 'rainbow_multiball' ? 'strobe' : 'flash', pDef.color, 2.2, 420);
         dmd.pushBanner(`${pDef.icon} ${pDef.name.toUpperCase()} ACTIVE!`, pDef.color, 2.8);
         audio.playQuizFanfare(pDef.id === 'rainbow_multiball');
@@ -685,7 +690,8 @@ function exitSecretRoom(summary) {
   score += summary.roomScore;
   camera.setTableBounds(
     activeTable.geometry?.width || TABLE_WIDTH,
-    activeTable.geometry?.height || TABLE_HEIGHT
+    activeTable.geometry?.height || TABLE_HEIGHT,
+    activeTable.floorZones || null
   );
   releaseAllInputs();
 
@@ -702,8 +708,9 @@ function exitSecretRoom(summary) {
   if (physics && summary.returnSinkholeId) {
     physics.releaseSinkhole(summary.returnSinkholeId);
   }
+  const cx = physics?.playCenterX ?? 372;
   if (physics && physics.balls.length === 0) {
-    physics.spawnBall(returnSh?.x ?? 372, (returnSh?.y ?? 580) + 42, {
+    physics.spawnBall(returnSh?.x ?? cx, (returnSh?.y ?? 580) + 42, {
       vx: 140,
       vy: 300
     });
@@ -712,9 +719,9 @@ function exitSecretRoom(summary) {
 
   if (summary.clearedAll) {
     const allBonus = summary.clearedAllBonus || 10000;
-    renderer.addPopup(380, 390, `★ VISI TAIKINIAI +${allBonus.toLocaleString('lt-LT')}!`, '#fde047', 1.25);
+    renderer.addPopup(cx, 390, `★ VISI TAIKINIAI +${allBonus.toLocaleString('lt-LT')}!`, '#fde047', 1.25);
   }
-  renderer.addPopup(380, 440, `SLAPTAS KAMBARYS +${summary.roomScore.toLocaleString('lt-LT')}!`, '#4ade80', 1.15);
+  renderer.addPopup(cx, 440, `SLAPTAS KAMBARYS +${summary.roomScore.toLocaleString('lt-LT')}!`, '#4ade80', 1.15);
   dmd.pushBanner(`✅ SLAPTAS KAMBARYS +${summary.roomScore.toLocaleString('lt-LT')}!`, '#4ade80', 2.2);
   audio.playMission();
 }
@@ -975,7 +982,7 @@ function handlePhysicsEvents(events) {
       case 'plunger_launch':
         hasLaunchedFirstBall = true;
         audio.playPlungerRelease(ev.power);
-        renderer.spawnBurst(748, 2000, '#38bdf8', 10);
+        renderer.spawnBurst(physics?.plunger?.x ?? 748, (physics?.height ?? 2200) - 200, '#38bdf8', 10);
         break;
       case 'bumper':
         addScore(ev.score, ev.x, ev.y, '#f472b6');
@@ -1103,6 +1110,21 @@ function handlePhysicsEvents(events) {
         renderer.triggerLightShow('flash', '#f97316', 0.5, ev.y);
         audio.playKickerBlast();
         break;
+      case 'warp_ring_capture':
+        addScore(ev.score, ev.x, ev.y, '#22d3ee');
+        renderer.spawnBurst(ev.x, ev.y, '#22d3ee', 10);
+        audio.playTeleport();
+        break;
+      case 'warp_ring_fire':
+        addScore(ev.score, ev.x, ev.y, '#22d3ee');
+        camera.addShake(6, 0.16);
+        renderer.addPopup(ev.x, ev.y - 24, '🌀 WARP BOOST!', '#67e8f9', 1.2);
+        renderer.spawnShockwave(ev.x, ev.y, '#22d3ee', 135);
+        renderer.spawnBurst(ev.x, ev.y, '#67e8f9', 18);
+        renderer.triggerScreenStrobe('#22d3ee', 0.45);
+        dmd.pushBanner('🌀 WARP RING → REACTOR SHOT!', '#22d3ee', 1.8);
+        audio.playKickerBlast();
+        break;
       case 'loop_breaker':
         renderer.spawnBurst(ev.x, ev.y, '#38bdf8', 5);
         break;
@@ -1209,11 +1231,12 @@ function handlePhysicsEvents(events) {
         break;
       case 'ball_drained':
         if (powerManager.isBallSaveActive()) {
-          physics.spawnBall(372, 340, {
+          const cx = physics.playCenterX ?? 372;
+          physics.spawnBall(cx, 340, {
             vx: (Math.random() - 0.5) * 260,
             vy: -120
           });
-          renderer.addPopup(372, 1980, '🌈 BALL SAVE!', '#e879f9');
+          renderer.addPopup(cx, physics.height - 220, '🌈 BALL SAVE!', '#e879f9');
           dmd.pushBanner('🌈 BALL SAVE!', '#e879f9', 1.8);
           audio.playRampWhoosh();
           break;
@@ -1266,10 +1289,11 @@ function handlePhysicsEvents(events) {
     if (missionManager && physics) {
       const mOutcome = missionManager.handleEvent(ev, physics);
       if (mOutcome?.missionCompleted) {
+        const cx = physics.playCenterX ?? 372;
         saveMissionProgress();
         physics.setQuizCooldown(null, 0);
-        addScore(mOutcome.bonus, 372, 420, '#4ade80');
-        renderer.addPopup(372, 370, `MISIJA ĮVYKDYTA!`, '#4ade80');
+        addScore(mOutcome.bonus, cx, 420, '#4ade80');
+        renderer.addPopup(cx, 370, `MISIJA ĮVYKDYTA!`, '#4ade80');
         if (mOutcome.nextMission?.type === 'secret_portal') {
           dmd.pushBanner('🗝️ SLAPTAS PORTALAS ATVIRAS! Šauk į žalią sūkurį!', '#22c55e', 3.0);
         } else if (mOutcome.nextMission?.type === 'boss') {
@@ -1280,7 +1304,8 @@ function handlePhysicsEvents(events) {
         audio.playQuizFanfare(false);
       }
       if (mOutcome?.wizardStarted) {
-        renderer.addPopup(372, 320, '🔥 WIZARD MODE! 3 KAMUOLIUKAI!', '#fde047');
+        const cx = physics.playCenterX ?? 372;
+        renderer.addPopup(cx, 320, '🔥 WIZARD MODE! 3 KAMUOLIUKAI!', '#fde047');
         renderer.triggerLightShow('strobe', '#fde047', 3.0, 420);
         dmd.pushBanner('👑 WIZARD MODE! 3× BALLS!', '#fde047', 3.0);
         audio.playQuizFanfare(true);
@@ -1302,7 +1327,7 @@ function updateHUD() {
   } else {
     const focusBall = camera.pickTargetBall(physics?.balls);
     if (focusBall) {
-      const fl = getFloorForY(focusBall.y);
+      const fl = getFloorForY(focusBall.y, camera.floors);
       hudFloor.textContent = focusBall.layer === 1 ? `${fl.name} (Rampa)` : fl.name;
     } else {
       hudFloor.textContent = '1 aukštas';
@@ -1431,7 +1456,7 @@ function gameLoop(timestamp) {
         powerManager.update(dt, physics, highlights);
         const wizTick = missionManager?.update(dt, physics);
         if (wizTick?.wizardEnded) {
-          renderer.addPopup(372, 360, 'NAUJAS MISIJŲ CIKLAS!', '#38bdf8');
+          renderer.addPopup(physics.playCenterX ?? 372, 360, 'NAUJAS MISIJŲ CIKLAS!', '#38bdf8');
         }
         camera.update(physics.balls, dt);
         renderer.updateEffects(dt);
@@ -1445,7 +1470,7 @@ function gameLoop(timestamp) {
     const floorCode = secretRoomManager.active
       ? 'SR'
       : focusBall
-      ? `${getFloorForY(focusBall.y).id}F`
+      ? `${getFloorForY(focusBall.y, camera.floors).id}F`
       : '1F';
     dmd.update(dt, {
       score,

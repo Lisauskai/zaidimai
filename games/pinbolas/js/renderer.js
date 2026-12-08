@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – 2.5D PBR RENDERER & ŠVIESOS ŠOU ====================
-import { FLOORS } from './camera.js?v=20261207n';
-import { getBallSkin } from './powers.js?v=20261207m';
-import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261207n';
+import { FLOORS } from './camera.js?v=20261207q';
+import { getBallSkin } from './powers.js?v=20261207q';
+import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261207q';
 
 const MAX_PARTICLES = 160;
 
@@ -256,6 +256,7 @@ export class PinballRenderer {
     this._drawTeleporters(ctx, physics.teleporters);
     this._drawBallLocks(ctx, physics.ballLocks);
     this._drawKickers(ctx, physics.kickers);
+    this._drawWarpRings(ctx, physics.warpRings);
     this._drawSinkholes(ctx, physics.sinkholes);
     this._drawCrystals(ctx, physics.crystals, tableId);
     if (physics.hasPlunger) this._drawPlunger(ctx, physics.plunger);
@@ -276,7 +277,7 @@ export class PinballRenderer {
     this._drawBumpers(ctx, physics.bumpers, tableId);
     if (physics.boss) this._drawBoss(ctx, physics.boss);
     if (physics.centerPost) this._drawCenterPost(ctx, physics.centerPost);
-    if (physics.centerShield?.active && physics.height >= 1500) {
+    if (physics.centerShield?.active && physics.hasPlunger) {
       this._drawCenterShield(ctx, physics.centerShield);
     }
     this._drawFlippers(ctx, physics.flippers, physics.tilted, tableId);
@@ -338,6 +339,32 @@ export class PinballRenderer {
     ctx.restore();
   }
 
+  _drawWarpRings(ctx, warpRings = []) {
+    for (const wr of warpRings) {
+      ctx.save();
+      ctx.translate(wr.x, wr.y);
+      ctx.strokeStyle = wr.capturedBallId !== null ? '#fde047' : wr.color || '#22d3ee';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, wr.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#a78bfa';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, wr.radius * 0.68, this.time * 4, this.time * 4 + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = '800 10px Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`🌀 ${wr.label}`, 0, wr.radius + 14);
+      ctx.restore();
+    }
+  }
+
   // ==================== ŠONINĖS KABINOS IR LANKO LED JUOSTOS ====================
   _drawCabinetLEDs(ctx, physics, extra) {
     const w = physics.width;
@@ -347,9 +374,12 @@ export class PinballRenderer {
     const secondary = theme.secondary || '#34d399';
     const accent = theme.accent || '#f472b6';
 
-    const sideCount = h >= 1500 ? 22 : 14;
-    const yStart = h >= 1500 ? 260 : 120;
-    const yEnd = h >= 1500 ? 2080 : h - 100;
+    const sideCount = physics.hasPlunger ? 20 : 14;
+    const archRx = (w - 48) * 0.5;
+    const archRy = Math.min(232, Math.round(h * 0.13));
+    const archCy = archRy + 28;
+    const yStart = physics.hasPlunger ? archCy : 120;
+    const yEnd = physics.hasPlunger ? h - 120 : h - 100;
     const leds = [];
 
     for (let i = 0; i < sideCount; i++) {
@@ -358,12 +388,12 @@ export class PinballRenderer {
       leds.push({ x: w - 12, y, idx: i });
     }
 
-    if (h >= 1500) {
+    if (physics.hasPlunger) {
       for (let i = 0; i < 12; i++) {
         const ang = Math.PI + ((i + 0.5) / 12) * Math.PI;
         leds.push({
-          x: 400 + Math.cos(ang) * 388,
-          y: 260 + Math.sin(ang) * 244,
+          x: w * 0.5 + Math.cos(ang) * archRx,
+          y: archCy + Math.sin(ang) * archRy,
           idx: i + sideCount
         });
       }
@@ -433,7 +463,9 @@ export class PinballRenderer {
   }
 
   _drawCornerFlashers(ctx, physics, extra = {}) {
-    if (physics.height < 1500) return;
+    if (!physics.hasPlunger) return;
+    const laneLeft = physics.plunger?.laneLeft ?? physics.width - 80;
+    const h = physics.height;
     const activeShow = this.lightShow.timer > 0;
     const isStrobe = Boolean(extra.wizardActive) || extra.powerState?.activeId === 'rainbow_multiball';
     const intensity = isStrobe
@@ -444,9 +476,9 @@ export class PinballRenderer {
     const col = isStrobe ? '#fde047' : this.lightShow.color || physics.table?.theme?.accent || '#38bdf8';
     const domes = [
       [54, 72],
-      [692, 72],
-      [54, 1988],
-      [692, 1988]
+      [laneLeft - 28, 72],
+      [54, h - 212],
+      [laneLeft - 28, h - 212]
     ];
 
     for (const [fx, fy] of domes) {
@@ -505,22 +537,24 @@ export class PinballRenderer {
     }
 
     // 2. Apatinės daugiklio rombo lemputės (2×, 3×, 4×, 5×) ir JACKPOT medalionas
-    if (physics.height >= 1500) {
+    if (physics.hasPlunger) {
+      const cx = physics.playCenterX ?? 372;
+      const h = physics.height;
       const multLevels = [
-        [2, 1890, '#38bdf8'],
-        [3, 1852, '#34d399'],
-        [4, 1814, '#fbbf24'],
-        [5, 1776, '#f43f5e']
+        [2, h - 310, '#38bdf8'],
+        [3, h - 348, '#34d399'],
+        [4, h - 386, '#fbbf24'],
+        [5, h - 424, '#f43f5e']
       ];
       for (const [lvl, ly, col] of multLevels) {
         const lit = mult >= lvl || wizardActive;
         const pulse = lit ? 0.8 + 0.2 * Math.sin(this.time * 7 + lvl) : 0.2;
-        this._drawDiamondInsert(ctx, 372, ly, `${lvl}×`, col, lit, pulse);
+        this._drawDiamondInsert(ctx, cx, ly, `${lvl}×`, col, lit, pulse);
       }
 
       const jackpotLit = wizardActive || mult >= 4;
       const jpPulse = jackpotLit ? 0.65 + 0.35 * Math.sin(this.time * 9) : 0.18;
-      this._drawCircleInsert(ctx, 372, 1720, 19, '★', '#fde047', jackpotLit, jpPulse);
+      this._drawCircleInsert(ctx, cx, h - 480, 19, '★', '#fde047', jackpotLit, jpPulse);
 
       for (const kb of physics.kickbacks) {
         const ready = kb.cooldown <= 0;

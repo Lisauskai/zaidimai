@@ -140,7 +140,7 @@ export class PowerManager {
       const activeCount = physics.balls.filter((b) => !b.capturedBy).length;
       const needed = Math.max(0, 3 - activeCount);
       if (needed > 0) {
-        physics.spawnMultiball(needed, { x: 372, y: 460, layer: 0 });
+        physics.spawnMultiball(needed, { x: physics.playCenterX ?? 372, y: 460, layer: 0 });
       }
     }
 

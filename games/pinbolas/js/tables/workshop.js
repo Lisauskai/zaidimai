@@ -1,7 +1,7 @@
-// ==================== 2 STALAS: „BUBIŲ IŠRADĖJO DIRBTUVĖS“ (MECHANINIS BAMPERIŲ IR KRUMPLIARAČIŲ STALAS) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207n';
+// ==================== 2 STALAS: „BUBIŲ IŠRADĖJO DIRBTUVĖS“ (3 AUKŠTŲ MECHANINIS BOKŠTAS • 800×2200) ====================
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207q';
 
-const cabinet = createStandardCabinet('#f59e0b');
+const cabinet = createStandardCabinet('#f59e0b', 800, 2200);
 
 const flippers = [
   // 1 AUKŠTAS (2 apatinės varinės mentelės su iššokančiu Center Post tarp jų)
@@ -17,8 +17,13 @@ const flippers = [
 export const WORKSHOP_TABLE = {
   id: 'workshop',
   name: 'Bubių Išradėjo Dirbtuvės',
-  subtitle: 'Važinėjantis Garvežys ant tilto, Iššokantis stulpelis, Įkalintas kamuoliukas ir Žalvario Krumpliaratis',
-  badge: '2 STALAS • 3 AUKŠTAI',
+  subtitle: 'Aukštas 3 aukštų bokštas: Garvežys ant tilto, Center Post, Kickback, Įkalintas kamuoliukas ir Krumpliaračiai',
+  badge: '2 STALAS • 3 AUKŠTŲ BOKŠTAS',
+  floorZones: [
+    { id: 3, name: '3 aukštas (Laboratorija)', shortLabel: '3A', yMin: 0, yMax: 750, color: '#34d399' },
+    { id: 2, name: '2 aukštas (Dirbtuvės)', shortLabel: '2A', yMin: 750, yMax: 1450, color: '#a78bfa' },
+    { id: 1, name: '1 aukštas (Pagrindas)', shortLabel: '1A', yMin: 1450, yMax: 2200, color: '#f59e0b' }
+  ],
   theme: {
     primary: '#f59e0b',
     secondary: '#fbbf24',
@@ -96,12 +101,19 @@ export const WORKSHOP_TABLE = {
       // 2 AUKŠTAS: tik kairysis kreiptuvas į vidurinę mentelę (dešinė atvira į 1 aukštą)
       createFlipperGuideWall(flippers[2], 24, { restitution: 0.38, color: '#fb923c' }),
 
+      // 1 AUKŠTAS: kairysis apsauginis Kickback koridorius
+      { x1: 70, y1: 1720, x2: 70, y2: 1865, restitution: 0.45, color: '#f59e0b' },
+
       // 1 AUKŠTAS: kreiptuvai į apatines varines menteles (tiksli liestinė)
       createFlipperGuideWall(flippers[0], 24, { restitution: 0.36, color: '#f59e0b' }),
       createFlipperGuideWall(flippers[1], 720, { restitution: 0.36, color: '#f59e0b' })
     ],
 
     flippers,
+
+    kickbacks: [
+      { id: 'wkb_left', x: 25, y: 1735, w: 44, h: 125, impulseY: -1350, impulseX: 95, rechargeTime: 5, score: 150, color: '#f59e0b' }
+    ],
 
     // Iššokantis apsauginis stulpelis tarp apatinių mentelių (15 sek. įkrovus 3 taikinius!)
     centerPost: {

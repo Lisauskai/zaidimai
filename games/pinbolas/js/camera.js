@@ -1,5 +1,5 @@
 // ==================== 3 AUKŠTŲ SKLANDŽIAI SEKANTI KAMERA IR MINI-ŽEMĖLAPIS ====================
-import { TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207n';
+import { TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207q';
 
 export const FLOORS = [
   { id: 3, name: '3 aukštas', shortLabel: '3A', yMin: 0, yMax: 750, color: '#34d399' },
@@ -11,16 +11,33 @@ function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
 }
 
-export function getFloorForY(y) {
-  if (y < 750) return FLOORS[0];
-  if (y < 1450) return FLOORS[1];
-  return FLOORS[2];
+export function getTableFloors(tableOrFloors, height = TABLE_HEIGHT) {
+  if (Array.isArray(tableOrFloors) && tableOrFloors.length > 0) return tableOrFloors;
+  if (Array.isArray(tableOrFloors?.floorZones) && tableOrFloors.floorZones.length > 0) {
+    return tableOrFloors.floorZones;
+  }
+  const h = Number(tableOrFloors?.geometry?.height ?? height) || TABLE_HEIGHT;
+  if (h >= 2000) return FLOORS;
+  const mid = Math.round(h * 0.46);
+  return [
+    { id: 2, name: '2 aukštas', shortLabel: '2A', yMin: 0, yMax: mid, color: '#34d399' },
+    { id: 1, name: '1 aukštas', shortLabel: '1A', yMin: mid, yMax: h, color: '#38bdf8' }
+  ];
+}
+
+export function getFloorForY(y, floors = FLOORS) {
+  const list = Array.isArray(floors) && floors.length > 0 ? floors : FLOORS;
+  for (const fl of list) {
+    if (y >= fl.yMin && y < fl.yMax) return fl;
+  }
+  return list[list.length - 1];
 }
 
 export class PinballCamera {
-  constructor(tableWidth = TABLE_WIDTH, tableHeight = TABLE_HEIGHT) {
+  constructor(tableWidth = TABLE_WIDTH, tableHeight = TABLE_HEIGHT, floorZones = null) {
     this.tableWidth = tableWidth;
     this.tableHeight = tableHeight;
+    this.floors = getTableFloors(floorZones, tableHeight);
     this.viewW = 600;
     this.viewH = 820;
     this.scale = this.viewW / this.tableWidth;
@@ -34,9 +51,10 @@ export class PinballCamera {
     this.shakeIntensity = 0;
   }
 
-  setTableBounds(tableWidth, tableHeight) {
+  setTableBounds(tableWidth, tableHeight, floorZones = null) {
     this.tableWidth = Math.max(200, Number(tableWidth) || TABLE_WIDTH);
     this.tableHeight = Math.max(200, Number(tableHeight) || TABLE_HEIGHT);
+    this.floors = getTableFloors(floorZones, this.tableHeight);
     this.resize(this.viewW, this.viewH);
   }
 
@@ -151,13 +169,13 @@ export class PinballCamera {
     ctx.fill();
     ctx.stroke();
 
-    for (const fl of FLOORS) {
+    for (const fl of this.floors || FLOORS) {
       const fy1 = y0 + (fl.yMin / this.tableHeight) * mapH;
       const fy2 = y0 + (fl.yMax / this.tableHeight) * mapH;
       ctx.fillStyle = `${fl.color}1a`;
       ctx.fillRect(x0 + 2, fy1 + 1, mapW - 4, fy2 - fy1 - 2);
 
-      if (fl.id !== 3) {
+      if (fl.yMin > 0) {
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
         ctx.lineWidth = 1;
         ctx.beginPath();

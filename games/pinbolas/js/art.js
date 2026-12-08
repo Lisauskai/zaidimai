@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – STALO LENTOS MENAS (OFFSCREEN CACHE) ====================
 // Nulinės DOM priklausomybės: tinka tiek OffscreenCanvas, tiek <canvas>, tiek Node.js auditui.
 
-import { FLOORS } from './camera.js?v=20261207n';
+import { FLOORS, getTableFloors } from './camera.js?v=20261207q';
 
 const TABLE_SKIN_FILES = {
   station: '../assets/table_station.svg?v=20261207m',
@@ -687,37 +687,43 @@ function paintLowerApron(ctx, physics) {
   const theme = physics.table?.theme || {};
   const primary = theme.primary || '#38bdf8';
   const accent = theme.secondary || '#fbbf24';
+  const w = physics.width || 800;
+  const h = physics.height || 2200;
+  const laneLeft = physics.plunger?.laneLeft ?? w - 80;
+  const laneRight = physics.plunger?.laneRight ?? w - 24;
+  const playCenterX = physics.playCenterX ?? (24 + laneLeft) * 0.5;
   const tableName = (physics.table?.name || 'ANTIGRAVITACIJA').toUpperCase();
+  const floorLabel = `${getTableFloors(physics.table, h).length} AUKŠTŲ PINBOLAS`;
 
   ctx.save();
 
-  // Kairysis dekoratyvinis Apron sparnas (tik žemiau drain linijos (24,2140)->(245,2210))
-  const leftGrad = ctx.createLinearGradient(24, 2120, 240, 2200);
+  // Kairysis dekoratyvinis Apron sparnas
+  const leftGrad = ctx.createLinearGradient(24, h - 80, playCenterX - 130, h);
   leftGrad.addColorStop(0, '#334155');
   leftGrad.addColorStop(0.5, '#1e293b');
   leftGrad.addColorStop(1, '#0f172a');
   ctx.fillStyle = leftGrad;
   ctx.beginPath();
-  ctx.moveTo(24, 2124);
-  ctx.lineTo(240, 2200);
-  ctx.lineTo(24, 2200);
+  ctx.moveTo(24, h - 76);
+  ctx.lineTo(playCenterX - 132, h);
+  ctx.lineTo(24, h);
   ctx.closePath();
   ctx.fill();
   ctx.strokeStyle = primary;
   ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  // Dešinysis dekoratyvinis Apron sparnas (tik žemiau drain linijos (720,2140)->(500,2210))
-  const rightGrad = ctx.createLinearGradient(720, 2120, 500, 2200);
+  // Dešinysis dekoratyvinis Apron sparnas
+  const rightGrad = ctx.createLinearGradient(laneLeft, h - 80, playCenterX + 128, h);
   rightGrad.addColorStop(0, '#334155');
   rightGrad.addColorStop(0.5, '#1e293b');
   rightGrad.addColorStop(1, '#0f172a');
   ctx.fillStyle = rightGrad;
   ctx.beginPath();
-  ctx.moveTo(720, 2124);
-  ctx.lineTo(776, 2124);
-  ctx.lineTo(776, 2200);
-  ctx.lineTo(500, 2200);
+  ctx.moveTo(laneLeft, h - 76);
+  ctx.lineTo(laneRight, h - 76);
+  ctx.lineTo(laneRight, h);
+  ctx.lineTo(playCenterX + 128, h);
   ctx.closePath();
   ctx.fill();
   ctx.strokeStyle = accent;
@@ -726,7 +732,7 @@ function paintLowerApron(ctx, physics) {
 
   // Kairė instrukcijų kortelė
   ctx.fillStyle = 'rgba(2, 6, 23, 0.9)';
-  rRect(ctx, 32, 2158, 128, 34, 6);
+  rRect(ctx, 32, h - 42, 128, 34, 6);
   ctx.fill();
   ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
   ctx.lineWidth = 1.2;
@@ -734,13 +740,14 @@ function paintLowerApron(ctx, physics) {
   ctx.fillStyle = '#e2e8f0';
   ctx.font = '800 9px Outfit, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('BOSAS.EU • 3 BALLS', 96, 2171);
+  ctx.fillText('BOSAS.EU • 3 BALLS', 96, h - 29);
   ctx.fillStyle = primary;
-  ctx.fillText('3 AUKŠTŲ PINBOLAS', 96, 2183);
+  ctx.fillText(floorLabel, 96, h - 17);
 
   // Dešinė stalo pavadinimo lentelė
+  const rxBox = laneRight - 208;
   ctx.fillStyle = 'rgba(2, 6, 23, 0.9)';
-  rRect(ctx, 566, 2158, 198, 34, 6);
+  rRect(ctx, rxBox, h - 42, 198, 34, 6);
   ctx.fill();
   ctx.strokeStyle = `${accent}99`;
   ctx.lineWidth = 1.2;
@@ -748,13 +755,13 @@ function paintLowerApron(ctx, physics) {
   ctx.fillStyle = '#fde68a';
   ctx.font = '800 10px Fredoka, Outfit, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(tableName.slice(0, 25), 665, 2172);
+  ctx.fillText(tableName.slice(0, 25), rxBox + 99, h - 28);
   ctx.fillStyle = '#94a3b8';
   ctx.font = '700 8px Outfit, sans-serif';
-  ctx.fillText('QUIZ POWER EDITION', 665, 2184);
+  ctx.fillText('QUIZ POWER EDITION', rxBox + 99, h - 16);
 
-  drawScrew(ctx, 42, 2145, 3);
-  drawScrew(ctx, 756, 2142, 3);
+  drawScrew(ctx, 42, h - 55, 3);
+  drawScrew(ctx, laneRight - 20, h - 58, 3);
   ctx.restore();
 }
 
@@ -876,8 +883,8 @@ export function paintPlayfieldArt(ctx, physics) {
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // 2. Stalo unikalus iliustruotas SVG skinas (su ryškiu Canvas atsarginiu piešiniu, kol kraunasi)
-  const svgImg = h >= 1500 ? preloadTableSkin(id) : null;
+  // 2. Stalo unikalus iliustruotas SVG skinas (tik 800x2200 Dirbtuvių stalui; kiti turi dinaminį Canvas meną)
+  const svgImg = h >= 2000 ? preloadTableSkin(id) : null;
   if (svgImg && svgImg.complete && svgImg.naturalWidth > 0) {
     ctx.drawImage(svgImg, 0, 0, w, h);
   } else {
@@ -915,12 +922,14 @@ export function paintPlayfieldArt(ctx, physics) {
     ctx.fillRect(sx + 6, 220, 12, h - 280);
   }
 
-  // 4. Aukštų perėjimo juostos (tik 3 aukštų staluose)
-  if (h >= 1500) {
-    for (const fl of FLOORS) {
-      if (fl.id !== 3) {
+  // 4. Aukštų perėjimo juostos (pagrindiniuose staluose pagal table.floorZones)
+  if (physics.hasPlunger) {
+    const floorList = getTableFloors(physics.table, h);
+    const laneLeft = physics.plunger?.laneLeft ?? w - 80;
+    for (const fl of floorList) {
+      if (fl.yMin > 0) {
         ctx.save();
-        const sepGrad = ctx.createLinearGradient(28, fl.yMin, 714, fl.yMin);
+        const sepGrad = ctx.createLinearGradient(28, fl.yMin, laneLeft - 6, fl.yMin);
         sepGrad.addColorStop(0, 'rgba(255,255,255,0)');
         sepGrad.addColorStop(0.5, `${fl.color}66`);
         sepGrad.addColorStop(1, 'rgba(255,255,255,0)');
@@ -929,22 +938,22 @@ export function paintPlayfieldArt(ctx, physics) {
         ctx.setLineDash([14, 8]);
         ctx.beginPath();
         ctx.moveTo(28, fl.yMin);
-        ctx.lineTo(714, fl.yMin);
+        ctx.lineTo(laneLeft - 6, fl.yMin);
         ctx.stroke();
         ctx.restore();
       }
       ctx.save();
       ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
-      rRect(ctx, 32, fl.yMin + 10, 92, 22, 6);
+      rRect(ctx, 32, fl.yMin + 10, 134, 22, 6);
       ctx.fill();
       ctx.strokeStyle = `${fl.color}66`;
       ctx.lineWidth = 1.2;
       ctx.stroke();
       ctx.fillStyle = fl.color;
-      ctx.font = '800 12px Outfit, sans-serif';
+      ctx.font = '800 11px Outfit, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(fl.name.toUpperCase(), 78, fl.yMin + 21);
+      ctx.fillText(fl.name.toUpperCase(), 99, fl.yMin + 21);
       ctx.restore();
     }
   }
@@ -952,6 +961,7 @@ export function paintPlayfieldArt(ctx, physics) {
   // 5. Įgilintas plieninis spyruoklės takelis
   if (physics.hasPlunger) {
     const p = physics.plunger;
+    const laneBot = h - 80;
     const laneGrad = ctx.createLinearGradient(p.laneLeft, 0, p.laneRight, 0);
     laneGrad.addColorStop(0, '#050814');
     laneGrad.addColorStop(0.3, '#1e293b');
@@ -959,12 +969,12 @@ export function paintPlayfieldArt(ctx, physics) {
     laneGrad.addColorStop(0.7, '#1e293b');
     laneGrad.addColorStop(1, '#050814');
     ctx.fillStyle = laneGrad;
-    ctx.fillRect(p.laneLeft, p.laneTop, p.laneRight - p.laneLeft, 2120 - p.laneTop);
+    ctx.fillRect(p.laneLeft, p.laneTop, p.laneRight - p.laneLeft, laneBot - p.laneTop);
 
     // Atstumo padalos ir kilimo rodyklės
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
     ctx.lineWidth = 1.5;
-    for (let y = 380; y < 2040; y += 90) {
+    for (let y = p.laneTop + 90; y < laneBot - 60; y += 90) {
       ctx.beginPath();
       ctx.moveTo(p.laneLeft + 10, y);
       ctx.lineTo(p.laneRight - 10, y);
@@ -973,7 +983,7 @@ export function paintPlayfieldArt(ctx, physics) {
     ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
     ctx.font = '800 14px Outfit, sans-serif';
     ctx.textAlign = 'center';
-    for (let y = 520; y < 1900; y += 260) {
+    for (let y = p.laneTop + 220; y < laneBot - 140; y += 260) {
       ctx.fillText('▲', p.x, y);
     }
   }

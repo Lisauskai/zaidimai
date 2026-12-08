@@ -64,8 +64,12 @@ export class MissionManager {
       const needed = Math.max(0, 3 - activeCount);
       if (needed > 0) {
         const origin = physics.boss
-          ? { x: physics.boss.x, y: physics.boss.y + 68, layer: 0 }
-          : { x: 372, y: 460, layer: 0 };
+          ? {
+              x: physics.boss.x,
+              y: physics.boss.y + (physics.boss.type === 'volcano' ? 52 : 68),
+              layer: 0
+            }
+          : { x: physics.playCenterX ?? 372, y: 460, layer: 0 };
         physics.spawnMultiball(needed, origin);
       }
     }

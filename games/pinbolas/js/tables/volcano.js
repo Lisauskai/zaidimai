@@ -1,22 +1,26 @@
-// ==================== 3 STALAS: „UGNIKALNIO LOBIŲ SALA“ (JUDANČIO TAIKINIO, KATAPULTŲ IR KRATERIO STALAS) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207n';
+// ==================== 3 STALAS: „UGNIKALNIO LOBIŲ SALA“ (PLATUS ASIMETRIŠKAS BASEINAS + 3D KALNAS • 920×1780) ====================
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207q';
 
-const cabinet = createStandardCabinet('#f97316');
+const cabinet = createStandardCabinet('#f97316', 920, 1780);
 
 const flippers = [
-  // 1 AUKŠTAS (2 apatinės mentelės; BE jokių klasikinių slingshots ir BE 2-o aukšto mentelių!)
-  { id: 'v_f1_l', side: 'left', floor: 1, x: 236, y: 2035, length: 116, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.56, upSpeed: 26, downSpeed: 18, restitution: 0.78, color: '#fbbf24' },
-  { id: 'v_f1_r', side: 'right', floor: 1, x: 508, y: 2035, length: 116, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 26, downSpeed: 18, restitution: 0.78, color: '#fbbf24' },
-  // 3 AUKŠTAS: Viršutinė Ugnikalnio mini-aikštelė su 2 greitomis mentelėmis tiesiai priešais kraterį!
-  { id: 'v_f3_l', side: 'left', floor: 3, x: 242, y: 585, length: 98, baseRadius: 13, tipRadius: 7, restAngle: 0.42, activeAngle: -0.56, upSpeed: 28, downSpeed: 19, restitution: 0.78, color: '#f97316' },
-  { id: 'v_f3_r', side: 'right', floor: 3, x: 502, y: 585, length: 98, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 28, downSpeed: 19, restitution: 0.78, color: '#f97316' }
+  // 1 AUKŠTAS (plačiosios mentelės BE jokių klasikinių trikampių slingshots!)
+  { id: 'v_f1_l', side: 'left', floor: 1, x: 294, y: 1615, length: 118, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.56, upSpeed: 26, downSpeed: 18, restitution: 0.78, color: '#fbbf24' },
+  { id: 'v_f1_r', side: 'right', floor: 1, x: 570, y: 1615, length: 118, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 26, downSpeed: 18, restitution: 0.78, color: '#fbbf24' },
+  // KRATERIO KALNO TERASA: 2 greitos viršutinės mentelės priešais Ugnikalnio Kraterį!
+  { id: 'v_f3_l', side: 'left', floor: 2, x: 306, y: 530, length: 94, baseRadius: 13, tipRadius: 7, restAngle: 0.42, activeAngle: -0.56, upSpeed: 28, downSpeed: 19, restitution: 0.78, color: '#f97316' },
+  { id: 'v_f3_r', side: 'right', floor: 2, x: 558, y: 530, length: 94, baseRadius: 13, tipRadius: 7, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 28, downSpeed: 19, restitution: 0.78, color: '#f97316' }
 ];
 
 export const VOLCANO_TABLE = {
   id: 'volcano',
   name: 'Ugnikalnio Lobių Sala',
-  subtitle: 'Piratų laivas lagūnoje, šoninės Lavos katapultos, Judanti Lobių Skrynia ir Kraterio išsiveržimas',
-  badge: '3 STALAS • 3 AUKŠTAI',
+  subtitle: 'Platus atviras baseinas be slingshots: 4 Tiki stulpeliai, 2 Lavos katapultos, Piratų laivas ir Kraterio terasa',
+  badge: '3 STALAS • PLATUS BASEINAS + 3D KALNAS',
+  floorZones: [
+    { id: 2, name: 'Kraterio Kalnas', shortLabel: '2A', yMin: 0, yMax: 660, color: '#f97316' },
+    { id: 1, name: 'Lagūnos Baseinas', shortLabel: '1A', yMin: 660, yMax: 1780, color: '#10b981' }
+  ],
   theme: {
     primary: '#f97316',
     secondary: '#fbbf24',
@@ -45,8 +49,8 @@ export const VOLCANO_TABLE = {
       id: 'v2_ramps',
       step: 2,
       type: 'ramps',
-      title: 'Kopimas į ugnikalnį',
-      desc: '3 kartus užkilk Džiunglių ar Magmos rampa į Ugnikalnio mini-aikštelę!',
+      title: 'Kopimas į kraterį',
+      desc: '3 kartus užkilk Džiunglių ar Magmos rampa ant Kraterio terasos!',
       goal: 3,
       bonus: 1400
     },
@@ -55,7 +59,7 @@ export const VOLCANO_TABLE = {
       step: 3,
       type: 'secret_portal',
       title: 'Povandeninis Urvas',
-      desc: 'Nerk į žalią Koralų Urvo portalą 3 aukšte!',
+      desc: 'Nerk į žalią Koralų Urvo portalą prie ugnikalnio!',
       goal: 1,
       bonus: 1600
     },
@@ -64,15 +68,15 @@ export const VOLCANO_TABLE = {
       step: 4,
       type: 'boss',
       title: 'Ugnikalnio Kraterio Bosas',
-      desc: 'Suskaldik Besiveržiantį Kraterį (6 smūgiai) → 3 kamuoliukų IŠSIVERŽIMO MULTIBALL!',
+      desc: 'Suskaldik Kraterį (6 smūgiai) → 3 kamuoliukų IŠSIVERŽIMO MULTIBALL!',
       goal: 6,
       bonus: 3500
     }
   ],
 
   geometry: {
-    width: 800,
-    height: 2200,
+    width: 920,
+    height: 1780,
     drainY: cabinet.drainY,
     plunger: cabinet.plunger,
     oneWayGates: cabinet.oneWayGates,
@@ -80,72 +84,72 @@ export const VOLCANO_TABLE = {
     walls: [
       ...cabinet.walls,
 
-      // 3 AUKŠTAS: L-A-V-A juostų skirtukai
-      { x1: 235, y1: 100, x2: 235, y2: 165, restitution: 0.55, color: '#fbbf24' },
-      { x1: 326, y1: 88, x2: 326, y2: 155, restitution: 0.55, color: '#fbbf24' },
-      { x1: 418, y1: 88, x2: 418, y2: 155, restitution: 0.55, color: '#fbbf24' },
-      { x1: 509, y1: 100, x2: 509, y2: 165, restitution: 0.55, color: '#fbbf24' },
+      // Viršutinės L-A-V-A juostų pertvaros
+      { x1: 278, y1: 95, x2: 278, y2: 158, restitution: 0.55, color: '#fbbf24' },
+      { x1: 380, y1: 88, x2: 380, y2: 152, restitution: 0.55, color: '#fbbf24' },
+      { x1: 484, y1: 88, x2: 484, y2: 152, restitution: 0.55, color: '#fbbf24' },
+      { x1: 586, y1: 95, x2: 586, y2: 158, restitution: 0.55, color: '#fbbf24' },
 
-      // 3 AUKŠTAS: Ugnikalnio mini-aikštelės kreiptuvai į greitas viršutines menteles
+      // Viršutinės Kraterio terasos kreiptuvai į greitas menteles
       createFlipperGuideWall(flippers[2], 24, { restitution: 0.42, color: '#f97316' }),
-      createFlipperGuideWall(flippers[3], 720, { restitution: 0.42, color: '#f97316' }),
+      createFlipperGuideWall(flippers[3], cabinet.laneLeft, { restitution: 0.42, color: '#f97316' }),
 
-      // 1 AUKŠTAS: pagrindinių apatinių mentelių kreiptuvai (tiksli liestinė)
+      // Apatinių plačiųjų mentelių kreiptuvai (tiksli liestinė)
       createFlipperGuideWall(flippers[0], 24, { restitution: 0.36, color: '#fbbf24' }),
-      createFlipperGuideWall(flippers[1], 720, { restitution: 0.36, color: '#fbbf24' })
+      createFlipperGuideWall(flippers[1], cabinet.laneLeft, { restitution: 0.36, color: '#fbbf24' })
     ],
 
     flippers,
 
-    // Plati atvira džiunglių erdvė BE klasikinių trikampių slingshots!
+    // Platus atviras baseinas BE jokių klasikinių trikampių slingshots!
     slingshots: [],
 
-    // Vietoj slingshots – 4 guminiai džiunglių stulpeliai šonuose
+    // Asimetriški 4 guminiai Tiki stulpeliai šonuose
     posts: [
-      { id: 'vp_l1', x: 132, y: 1815, radius: 15, restitution: 0.88, impulse: 380, score: 45, color: '#10b981' },
-      { id: 'vp_l2', x: 186, y: 1898, radius: 15, restitution: 0.88, impulse: 380, score: 45, color: '#fbbf24' },
-      { id: 'vp_r1', x: 612, y: 1815, radius: 15, restitution: 0.88, impulse: 380, score: 45, color: '#10b981' },
-      { id: 'vp_r2', x: 558, y: 1898, radius: 15, restitution: 0.88, impulse: 380, score: 45, color: '#fbbf24' }
+      { id: 'vp_l1', x: 142, y: 1390, radius: 16, restitution: 0.88, impulse: 390, score: 50, color: '#10b981' },
+      { id: 'vp_l2', x: 218, y: 1485, radius: 16, restitution: 0.88, impulse: 390, score: 50, color: '#fbbf24' },
+      { id: 'vp_r1', x: 722, y: 1365, radius: 16, restitution: 0.88, impulse: 390, score: 50, color: '#10b981' },
+      { id: 'vp_r2', x: 642, y: 1475, radius: 16, restitution: 0.88, impulse: 390, score: 50, color: '#fbbf24' }
     ],
 
-    // 2 šoninės Lavos katapultos (pagauna 0.4 s ir iššauna skersai per visą stalą!)
+    // 2 šoninės Lavos katapultos (pagauna 0.4 s ir iššauna skersai per plačią lagūną!)
     kickers: [
       {
         id: 'vk_left',
-        x: 76,
-        y: 1670,
-        radius: 24,
+        x: 80,
+        y: 1240,
+        radius: 25,
         holdTime: 0.4,
         ejectAngle: -0.52,
-        ejectSpeed: 1220,
+        ejectSpeed: 1280,
         score: 260,
         color: '#f97316',
         label: 'LAVA'
       },
       {
         id: 'vk_right',
-        x: 668,
-        y: 1545,
-        radius: 24,
+        x: 784,
+        y: 1140,
+        radius: 25,
         holdTime: 0.4,
         ejectAngle: -Math.PI + 0.52,
-        ejectSpeed: 1220,
+        ejectSpeed: 1280,
         score: 260,
         color: '#f97316',
         label: 'LAVA'
       }
     ],
 
-    // 2 aukšte – nuolat važinėjanti Aukso Lobių Skrynia!
+    // Atviroje lagūnoje – skersai važinėjanti Aukso Lobių Skrynia
     movingTargets: [
       {
         id: 'v_chest',
-        x: 372,
-        y: 1095,
-        width: 88,
+        x: 432,
+        y: 1005,
+        width: 92,
         height: 34,
-        rangeX: 165,
-        arcY: 26,
+        rangeX: 215,
+        arcY: 28,
         speed: 1.45,
         score: 500,
         impulse: 740,
@@ -154,20 +158,20 @@ export const VOLCANO_TABLE = {
       }
     ],
 
-    // Piratų laivas lagūnoje virš Lobių Skrynios (3 smūgiai → „Lavos Kasyklos Vagonėliai“!)
+    // Piratų laivas lagūnoje virš Skrynios (3 smūgiai → „Lavos Kasyklos Vagonėliai“!)
     movingToys: [
       {
         id: 'toy_pirate_ship',
         kind: 'pirate_ship',
         name: 'Piratų Laivas',
-        x: 372,
-        y: 990,
-        minX: 165,
-        maxX: 580,
-        width: 96,
+        x: 432,
+        y: 855,
+        minX: 185,
+        maxX: 680,
+        width: 100,
         height: 38,
-        speed: 124,
-        waveAmp: 9,
+        speed: 128,
+        waveAmp: 10,
         waveFreq: 2.8,
         score: 3000,
         impulse: 780,
@@ -178,42 +182,39 @@ export const VOLCANO_TABLE = {
       }
     ],
 
-    // 3 krintantys tiki-totemai saugojantys kelią prie Lobių Skrynios
+    // 3 Tiki-Totemai priešais Skrynią
     dropTargets: [
-      { id: 'vdt_1', groupId: 'tiki_totems', x1: 258, y1: 1235, x2: 302, y2: 1235, score: 175, groupBonus: 700, color: '#10b981' },
-      { id: 'vdt_2', groupId: 'tiki_totems', x1: 350, y1: 1235, x2: 394, y2: 1235, score: 175, groupBonus: 700, color: '#fbbf24' },
-      { id: 'vdt_3', groupId: 'tiki_totems', x1: 442, y1: 1235, x2: 486, y2: 1235, score: 175, groupBonus: 700, color: '#f97316' }
+      { id: 'vdt_1', groupId: 'tiki_totems', x1: 300, y1: 1135, x2: 344, y2: 1135, score: 175, groupBonus: 700, color: '#10b981' },
+      { id: 'vdt_2', groupId: 'tiki_totems', x1: 410, y1: 1135, x2: 454, y2: 1135, score: 175, groupBonus: 700, color: '#fbbf24' },
+      { id: 'vdt_3', groupId: 'tiki_totems', x1: 520, y1: 1135, x2: 564, y2: 1135, score: 175, groupBonus: 700, color: '#f97316' }
     ],
 
     bumpers: [
-      // 2 AUKŠTAS: viršutiniai džiunglių būgnai už Lobių Skrynios
-      { id: 'vb2_l', x: 240, y: 880, radius: 25, impulse: 760, score: 150, color: '#10b981', label: '150' },
-      { id: 'vb2_c', x: 372, y: 795, radius: 25, impulse: 760, score: 160, color: '#fbbf24', label: '160' },
-      { id: 'vb2_r', x: 504, y: 880, radius: 25, impulse: 760, score: 150, color: '#f97316', label: '150' },
-      // 1 AUKŠTAS: 2 atviri džiunglių būgnai
-      { id: 'vb1_l', x: 290, y: 1475, radius: 24, impulse: 720, score: 130, color: '#fbbf24', label: '130' },
-      { id: 'vb1_r', x: 454, y: 1475, radius: 24, impulse: 720, score: 130, color: '#10b981', label: '130' }
+      { id: 'vb2_l', x: 255, y: 720, radius: 26, impulse: 760, score: 150, color: '#10b981', label: '150' },
+      { id: 'vb2_c', x: 432, y: 655, radius: 26, impulse: 760, score: 160, color: '#fbbf24', label: '160' },
+      { id: 'vb2_r', x: 609, y: 720, radius: 26, impulse: 760, score: 150, color: '#f97316', label: '150' },
+      { id: 'vb1_l', x: 315, y: 1290, radius: 24, impulse: 720, score: 130, color: '#fbbf24', label: '130' },
+      { id: 'vb1_r', x: 549, y: 1290, radius: 24, impulse: 720, score: 130, color: '#10b981', label: '130' }
     ],
 
     rollovers: [
-      { id: 'vro_l', groupId: 'lava', x: 188, y: 135, radius: 17, score: 75, groupBonus: 700, label: 'L', color: '#fbbf24' },
-      { id: 'vro_a1', groupId: 'lava', x: 280, y: 122, radius: 17, score: 75, groupBonus: 700, label: 'A', color: '#f97316' },
-      { id: 'vro_v', groupId: 'lava', x: 372, y: 118, radius: 17, score: 75, groupBonus: 700, label: 'V', color: '#ef4444' },
-      { id: 'vro_a2', groupId: 'lava', x: 464, y: 122, radius: 17, score: 75, groupBonus: 700, label: 'A', color: '#f97316' },
-      { id: 'vro_s', groupId: 'lava', x: 556, y: 135, radius: 17, score: 75, groupBonus: 700, label: '★', color: '#10b981' }
+      { id: 'vro_l', groupId: 'lava', x: 228, y: 128, radius: 17, score: 75, groupBonus: 700, label: 'L', color: '#fbbf24' },
+      { id: 'vro_a1', groupId: 'lava', x: 329, y: 120, radius: 17, score: 75, groupBonus: 700, label: 'A', color: '#f97316' },
+      { id: 'vro_v', groupId: 'lava', x: 432, y: 116, radius: 17, score: 75, groupBonus: 700, label: 'V', color: '#ef4444' },
+      { id: 'vro_a2', groupId: 'lava', x: 535, y: 120, radius: 17, score: 75, groupBonus: 700, label: 'A', color: '#f97316' },
+      { id: 'vro_s', groupId: 'lava', x: 636, y: 128, radius: 17, score: 75, groupBonus: 700, label: '★', color: '#10b981' }
     ],
 
     spinners: [
-      { id: 'vsp_c', x: 372, y: 1355, width: 64, angle: 0, scorePerRev: 60, color: '#fbbf24' }
+      { id: 'vsp_c', x: 432, y: 1215, width: 68, angle: 0, scorePerRev: 60, color: '#fbbf24' }
     ],
 
     sinkholes: [
-      // Viktorinos anga: apatinėje dešinėje džiunglių oloje!
       {
         id: 'vsh_quiz',
-        x: 642,
-        y: 1715,
-        radius: 23,
+        x: 748,
+        y: 1345,
+        radius: 24,
         holdTime: 0.6,
         ejectAngle: -2.35,
         ejectSpeed: 760,
@@ -222,11 +223,10 @@ export const VOLCANO_TABLE = {
         color: '#fbbf24',
         label: 'OLA'
       },
-      // Povandeninis Koralų Urvas (3 aukšte kairėje)
       {
         id: 'vsh_secret',
-        x: 122,
-        y: 395,
+        x: 132,
+        y: 375,
         radius: 25,
         holdTime: 0.5,
         ejectAngle: 0.72,
@@ -238,7 +238,7 @@ export const VOLCANO_TABLE = {
       }
     ],
 
-    // 2 šoninės rampos į Ugnikalnio mini-aikštelę 3 aukšte
+    // 2 šoninės rampos į pakeltą Ugnikalnio Kraterio terasą
     ramps: [
       {
         id: 'ramp_jungle_vine',
@@ -246,14 +246,14 @@ export const VOLCANO_TABLE = {
         color: '#10b981',
         width: 48,
         score: 420,
-        entry: { x: 145, y: 1440, radius: 34, minSpeed: 230, dirX: 0, dirY: -1 },
-        exit: { x: 265, y: 505, radius: 34 },
+        entry: { x: 160, y: 1185, radius: 34, minSpeed: 225, dirX: 0, dirY: -1 },
+        exit: { x: 315, y: 455, radius: 34 },
         points: [
-          { x: 145, y: 1450 },
-          { x: 112, y: 1220 },
-          { x: 108, y: 960 },
-          { x: 145, y: 720 },
-          { x: 265, y: 505 }
+          { x: 160, y: 1190 },
+          { x: 124, y: 980 },
+          { x: 128, y: 740 },
+          { x: 195, y: 560 },
+          { x: 315, y: 455 }
         ]
       },
       {
@@ -262,14 +262,14 @@ export const VOLCANO_TABLE = {
         color: '#f97316',
         width: 48,
         score: 420,
-        entry: { x: 595, y: 1340, radius: 34, minSpeed: 230, dirX: 0, dirY: -1 },
-        exit: { x: 480, y: 505, radius: 34 },
+        entry: { x: 705, y: 1105, radius: 34, minSpeed: 225, dirX: 0, dirY: -1 },
+        exit: { x: 550, y: 455, radius: 34 },
         points: [
-          { x: 595, y: 1350 },
-          { x: 632, y: 1120 },
-          { x: 634, y: 890 },
-          { x: 595, y: 700 },
-          { x: 480, y: 505 }
+          { x: 705, y: 1110 },
+          { x: 742, y: 900 },
+          { x: 735, y: 690 },
+          { x: 660, y: 540 },
+          { x: 550, y: 455 }
         ]
       }
     ],
@@ -278,9 +278,9 @@ export const VOLCANO_TABLE = {
       id: 'boss_volcano',
       name: 'Ugnikalnio Krateris',
       type: 'volcano',
-      x: 372,
-      y: 305,
-      radius: 46,
+      x: 432,
+      y: 265,
+      radius: 48,
       maxHp: 6,
       scorePerHit: 500,
       defeatBonus: 3500,

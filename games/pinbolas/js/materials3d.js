@@ -211,6 +211,7 @@ export function createSharedMaterials() {
 
 function paintStationMaps(aCtx, bCtx, rCtx, w, h) {
   const rng = makePrng(101);
+  const cx = (w - 56) * 0.5;
   // Kosminio metalo plokštės ir ūkana
   const bg = aCtx.createLinearGradient(0, 0, 0, h);
   bg.addColorStop(0, '#0f172a');
@@ -238,12 +239,12 @@ function paintStationMaps(aCtx, bCtx, rCtx, w, h) {
   }
 
   // Galaktikos ūkana centre + žvaigždės
-  const neb = aCtx.createRadialGradient(372, 1035, 30, 372, 1035, 320);
+  const neb = aCtx.createRadialGradient(cx, h * 0.45, 30, cx, h * 0.45, 320);
   neb.addColorStop(0, 'rgba(56, 189, 248, 0.36)');
   neb.addColorStop(0.5, 'rgba(139, 92, 246, 0.24)');
   neb.addColorStop(1, 'rgba(15, 23, 42, 0)');
   aCtx.fillStyle = neb;
-  aCtx.fillRect(24, 650, w - 104, 750);
+  aCtx.fillRect(24, h * 0.24, w - 104, h * 0.46);
 
   for (let i = 0; i < 160; i++) {
     aCtx.fillStyle = i % 5 === 0 ? '#7dd3fc' : i % 8 === 0 ? '#f472b6' : '#ffffff';
@@ -255,9 +256,9 @@ function paintStationMaps(aCtx, bCtx, rCtx, w, h) {
   aCtx.globalAlpha = 1;
 
   // Švarūs šviečiantys stiklinių įdėklų užrašai laisvose vietose (jokio dubliavimo!)
-  drawBacklitInsert(aCtx, 'HYPER LOCK', 180, 1085, 114, 28, '#38bdf8', '#020617', '#7dd3fc');
-  drawBacklitInsert(aCtx, 'SUPERNOVA', 372, 1485, 128, 30, '#f472b6', '#ffffff', '#fbcfe8');
-  drawBacklitInsert(aCtx, 'WARP RAMP', 562, 1345, 112, 28, '#34d399', '#020617', '#a7f3d0');
+  drawBacklitInsert(aCtx, 'HYPER LOCK', cx - 205, h * 0.52, 114, 28, '#38bdf8', '#020617', '#7dd3fc');
+  drawBacklitInsert(aCtx, 'SUPERNOVA', cx, h * 0.73, 128, 30, '#f472b6', '#ffffff', '#fbcfe8');
+  drawBacklitInsert(aCtx, 'WARP RAMP', cx + 195, h * 0.58, 112, 28, '#34d399', '#020617', '#a7f3d0');
 }
 
 function paintWorkshopMaps(aCtx, bCtx, rCtx, w, h) {
@@ -323,55 +324,59 @@ function paintWorkshopMaps(aCtx, bCtx, rCtx, w, h) {
 }
 
 function paintVolcanoMaps(aCtx, bCtx, rCtx, w, h) {
-  // Viršus: tamsios uolos ir lavos gyslos (0..690)
-  const topG = aCtx.createLinearGradient(0, 0, 0, 690);
+  const cx = (w - 56) * 0.5;
+  const rockBottom = Math.round(h * 0.37);
+  const lagBottom = Math.round(h * 0.76);
+
+  // Viršus: tamsios uolos ir lavos gyslos
+  const topG = aCtx.createLinearGradient(0, 0, 0, rockBottom);
   topG.addColorStop(0, '#1f1210');
   topG.addColorStop(1, '#3b1d14');
   aCtx.fillStyle = topG;
-  aCtx.fillRect(0, 0, w, 690);
+  aCtx.fillRect(0, 0, w, rockBottom);
 
-  // Vidurys: ryški turkio lagūna (690..1460)
-  const lagG = aCtx.createLinearGradient(0, 690, 0, 1460);
+  // Vidurys: ryški turkio lagūna
+  const lagG = aCtx.createLinearGradient(0, rockBottom, 0, lagBottom);
   lagG.addColorStop(0, '#0284c7');
   lagG.addColorStop(0.5, '#06b6d4');
   lagG.addColorStop(1, '#2dd4bf');
   aCtx.fillStyle = lagG;
-  aCtx.fillRect(0, 690, w, 770);
+  aCtx.fillRect(0, rockBottom, w, lagBottom - rockBottom);
 
-  // Apačia: šiltas auksinis smėlio paplūdimys (1460..h)
-  const sandG = aCtx.createLinearGradient(0, 1460, 0, h);
+  // Apačia: šiltas auksinis smėlio paplūdimys
+  const sandG = aCtx.createLinearGradient(0, lagBottom, 0, h);
   sandG.addColorStop(0, '#fde68a');
   sandG.addColorStop(0.45, '#f59e0b');
   sandG.addColorStop(1, '#b45309');
   aCtx.fillStyle = sandG;
-  aCtx.fillRect(0, 1460, w, h - 1460);
+  aCtx.fillRect(0, lagBottom, w, h - lagBottom);
 
-  // Lavos gyslos viršuje (albedo + lygus blizgesys)
+  // Lavos gyslos viršuje aplink Kraterį
   aCtx.strokeStyle = '#f97316';
   aCtx.lineWidth = 6;
   aCtx.beginPath();
-  aCtx.moveTo(120, 190);
-  aCtx.quadraticCurveTo(260, 290, 372, 305);
-  aCtx.quadraticCurveTo(490, 320, 620, 210);
+  aCtx.moveTo(120, 175);
+  aCtx.quadraticCurveTo(cx - 120, 260, cx, 265);
+  aCtx.quadraticCurveTo(cx + 120, 275, w - 160, 185);
   aCtx.stroke();
 
   bCtx.fillStyle = '#909090';
-  bCtx.fillRect(0, 0, w, 690);
+  bCtx.fillRect(0, 0, w, rockBottom);
   bCtx.fillStyle = '#707070';
-  bCtx.fillRect(0, 690, w, 770);
+  bCtx.fillRect(0, rockBottom, w, lagBottom - rockBottom);
   bCtx.fillStyle = '#989898';
-  bCtx.fillRect(0, 1460, w, h - 1460);
+  bCtx.fillRect(0, lagBottom, w, h - lagBottom);
 
   rCtx.fillStyle = '#888888';
-  rCtx.fillRect(0, 0, w, 690);
+  rCtx.fillRect(0, 0, w, rockBottom);
   rCtx.fillStyle = '#202020'; // Lagūna labai blizgi
-  rCtx.fillRect(0, 690, w, 770);
+  rCtx.fillRect(0, rockBottom, w, lagBottom - rockBottom);
   rCtx.fillStyle = '#b0b0b0';
-  rCtx.fillRect(0, 1460, w, h - 1460);
+  rCtx.fillRect(0, lagBottom, w, h - lagBottom);
 
   // Švarūs įdėklai (jokių URVAS / CORAL CAVE dubliavimų!)
-  drawBacklitInsert(aCtx, 'TIKI LOBIS', 372, 1625, 118, 28, '#10b981', '#022c22', '#a7f3d0');
-  drawBacklitInsert(aCtx, 'LAVA RUSH', 372, 725, 118, 28, '#f97316', '#ffffff', '#fde047');
+  drawBacklitInsert(aCtx, 'TIKI LOBIS', cx, h * 0.78, 118, 28, '#10b981', '#022c22', '#a7f3d0');
+  drawBacklitInsert(aCtx, 'LAVA RUSH', cx, rockBottom + 36, 118, 28, '#f97316', '#ffffff', '#fde047');
 }
 
 function paintSecretRoomMaps(id, aCtx, bCtx, rCtx, w, h) {

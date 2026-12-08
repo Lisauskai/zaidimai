@@ -50,10 +50,20 @@ export function arcToSegments(cx, cy, rx, ry, startAngle, endAngle, steps = 24, 
 }
 
 /**
- * Sugeneruoja standartinės 800x2200 3 aukštų pinbolo kabinos sienas, lanką, spyruoklės takelį ir vienpusius vartelius.
+ * Sugeneruoja dinaminės 2 arba 3 aukštų pinbolo kabinos sienas, lanką, spyruoklės takelį ir vienpusius vartelius.
  */
-export function createStandardCabinet(themeColor = '#38bdf8') {
-  const topArch = arcToSegments(400, 260, 376, 232, Math.PI, Math.PI * 2, 32, {
+export function createStandardCabinet(themeColor = '#38bdf8', width = TABLE_WIDTH, height = TABLE_HEIGHT) {
+  const w = Math.max(400, Number(width) || TABLE_WIDTH);
+  const h = Math.max(900, Number(height) || TABLE_HEIGHT);
+  const laneRight = w - 24;
+  const laneLeft = laneRight - 56;
+  const plungerX = laneLeft + 28;
+  const playCenterX = (24 + laneLeft) * 0.5;
+  const archRx = (w - 48) * 0.5;
+  const archRy = Math.min(232, Math.round(h * 0.13));
+  const archCy = archRy + 28;
+
+  const topArch = arcToSegments(w * 0.5, archCy, archRx, archRy, Math.PI, Math.PI * 2, 32, {
     restitution: 0.52,
     friction: 0.015,
     isArch: true,
@@ -63,22 +73,22 @@ export function createStandardCabinet(themeColor = '#38bdf8') {
   const walls = [
     ...topArch,
     // Išorinės kabinos sienos
-    { x1: 24, y1: 260, x2: 24, y2: 2140, restitution: 0.48, color: themeColor },
-    { x1: 776, y1: 260, x2: 776, y2: 2140, restitution: 0.48, color: themeColor },
+    { x1: 24, y1: archCy, x2: 24, y2: h - 60, restitution: 0.48, color: themeColor },
+    { x1: laneRight, y1: archCy, x2: laneRight, y2: h - 60, restitution: 0.48, color: themeColor },
     // Spyruoklės takelis
-    { x1: 720, y1: 290, x2: 720, y2: 2120, restitution: 0.45, color: '#818cf8' },
-    { x1: 720, y1: 2120, x2: 776, y2: 2120, restitution: 0.3, color: '#818cf8' },
+    { x1: laneLeft, y1: archCy + 30, x2: laneLeft, y2: h - 80, restitution: 0.45, color: '#818cf8' },
+    { x1: laneLeft, y1: h - 80, x2: laneRight, y2: h - 80, restitution: 0.3, color: '#818cf8' },
     // Dugno piltuvas
-    { x1: 24, y1: 2140, x2: 245, y2: 2210, restitution: 0.3, color: '#1e293b' },
-    { x1: 720, y1: 2140, x2: 500, y2: 2210, restitution: 0.3, color: '#1e293b' }
+    { x1: 24, y1: h - 60, x2: playCenterX - 127, y2: h + 10, restitution: 0.3, color: '#1e293b' },
+    { x1: laneLeft, y1: h - 60, x2: playCenterX + 128, y2: h + 10, restitution: 0.3, color: '#1e293b' }
   ];
 
   const oneWayGates = [
     {
-      x1: 720,
-      y1: 290,
-      x2: 776,
-      y2: 260,
+      x1: laneLeft,
+      y1: archCy + 30,
+      x2: laneRight,
+      y2: archCy,
       allowDir: { x: -0.47, y: -0.88 },
       restitution: 0.45,
       layer: 0
@@ -86,18 +96,29 @@ export function createStandardCabinet(themeColor = '#38bdf8') {
   ];
 
   const plunger = {
-    x: 748,
-    y: 2070,
-    laneLeft: 720,
-    laneRight: 776,
-    laneTop: 280,
-    restY: 2070,
+    x: plungerX,
+    y: h - 130,
+    laneLeft,
+    laneRight,
+    laneTop: archCy + 20,
+    restY: h - 130,
     maxPull: 115,
     minLaunchSpeed: 1150,
     maxLaunchSpeed: 2350
   };
 
-  return { walls, oneWayGates, plunger, drainY: 2185 };
+  return {
+    walls,
+    oneWayGates,
+    plunger,
+    drainY: h - 15,
+    playCenterX,
+    laneLeft,
+    laneRight,
+    archCy,
+    archRx,
+    archRy
+  };
 }
 
 /**
@@ -271,18 +292,19 @@ export class PinballPhysics {
     this.hasPlunger = rawPlunger !== null && rawPlunger !== undefined;
     const pCfg = rawPlunger || {};
     this.plunger = {
-      x: Number(pCfg.x) || 748,
-      y: Number(pCfg.y) || 2070,
-      laneLeft: Number(pCfg.laneLeft) || 720,
-      laneRight: Number(pCfg.laneRight) || 776,
+      x: Number(pCfg.x) || this.width - 52,
+      y: Number(pCfg.y) || this.height - 130,
+      laneLeft: Number(pCfg.laneLeft) || this.width - 80,
+      laneRight: Number(pCfg.laneRight) || this.width - 24,
       laneTop: Number(pCfg.laneTop) || 280,
-      restY: Number(pCfg.restY) || 2070,
+      restY: Number(pCfg.restY) || this.height - 130,
       maxPull: Number(pCfg.maxPull) || 115,
       minLaunchSpeed: Number(pCfg.minLaunchSpeed) || 1150,
       maxLaunchSpeed: Number(pCfg.maxLaunchSpeed) || 2350,
       pull: 0,
       charging: false
     };
+    this.playCenterX = this.hasPlunger ? (24 + this.plunger.laneLeft) * 0.5 : this.width * 0.5;
 
     this.ramps = (geo.ramps || []).map((r) => ({
       ...r,
@@ -909,12 +931,32 @@ export class PinballPhysics {
 
     this.centerShield = {
       active: false,
-      x1: 318,
-      y1: 2102,
-      x2: 426,
-      y2: 2102,
+      x1: this.playCenterX - 54,
+      y1: this.height - 98,
+      x2: this.playCenterX + 54,
+      y2: this.height - 98,
       flash: 0
     };
+
+    this.warpRings = (geo.warpRings || []).map((wr) => ({
+      id: wr.id || 'warp_ring',
+      x: wr.x,
+      y: wr.y,
+      radius: wr.radius || 36,
+      spinTime: wr.spinTime ?? 0.42,
+      targetX: wr.targetX ?? this.playCenterX,
+      targetY: wr.targetY ?? 265,
+      ejectSpeed: wr.ejectSpeed ?? 1580,
+      score: Number(wr.score) || 450,
+      color: wr.color || '#22d3ee',
+      label: wr.label || 'WARP RING',
+      layer: wr.layer ?? 0,
+      capturedBallId: null,
+      timer: 0,
+      spinAngle: 0,
+      cooldown: 0,
+      flash: 0
+    }));
 
     this.pulseEffects = [];
     this.balls = [];
@@ -1520,7 +1562,7 @@ export class PinballPhysics {
 
       if (allSlings || twoBumpers) {
         ball.bounceHistory = [];
-        const centerX = this.hasPlunger ? 372 : this.width * 0.5;
+        const centerX = this.playCenterX;
         const toCenter = ball.x < centerX ? 1 : -1;
         const shiftRad = (25 * Math.PI) / 180;
         const baseAng = Math.atan2(baseNy, baseNx);
@@ -1782,7 +1824,7 @@ export class PinballPhysics {
       }
 
       // Skydo Galios apsauginis energijos barjeras tarp apatinių mentelių
-      if (this.centerShield.active && this.height >= 1500 && ball.layer === 0) {
+      if (this.centerShield.active && this.hasPlunger && ball.layer === 0) {
         const cs = this.centerShield;
         this._collideSegment(ball, cs.x1, cs.y1, cs.x2, cs.y2, 0.9, 0.01, () => {
           ball.vy = Math.min(ball.vy, -660);
@@ -2628,6 +2670,41 @@ export class PinballPhysics {
         continue;
       }
 
+      // Centriniai magnetiniai greitintuvai (Warp Rings)
+      for (const wr of this.warpRings) {
+        if (wr.layer !== ball.layer || wr.capturedBallId !== null || wr.cooldown > 0) continue;
+        const dist = Math.hypot(ball.x - wr.x, ball.y - wr.y);
+        if (dist <= wr.radius * 0.95) {
+          wr.capturedBallId = ball.id;
+          wr.timer = wr.spinTime;
+          wr.spinAngle = Math.atan2(ball.y - wr.y, ball.x - wr.x);
+          wr.flash = 1;
+          ball.capturedBy = wr.id;
+          ball.vx = 0;
+          ball.vy = 0;
+          ball.anchorX = wr.x;
+          ball.anchorY = wr.y;
+          ball.stuckTime = 0;
+          ball.bandAnchorY = wr.y;
+          ball.bandStuckTime = 0;
+          ball.bounceHistory = [];
+          this._emit({
+            type: 'warp_ring_capture',
+            id: wr.id,
+            score: Math.round(wr.score * 0.35),
+            x: wr.x,
+            y: wr.y,
+            ballId: ball.id
+          });
+          break;
+        }
+      }
+
+      if (ball.capturedBy) {
+        this._sanitizeBall(ball);
+        continue;
+      }
+
       // Stalo Bosas
       if (this.boss && ball.layer === this.boss.layer) {
         const boss = this.boss;
@@ -2991,6 +3068,49 @@ export class PinballPhysics {
         }
       }
     }
+    for (const wr of this.warpRings) {
+      if (wr.flash > 0) wr.flash = Math.max(0, wr.flash - dt * 4);
+      if (wr.cooldown > 0) wr.cooldown = Math.max(0, wr.cooldown - dt);
+      if (wr.capturedBallId !== null) {
+        wr.timer -= dt;
+        wr.spinAngle += 18 * dt;
+        const ball = this.balls.find((b) => b.id === wr.capturedBallId);
+        if (ball) {
+          if (wr.timer > 0) {
+            ball.x = wr.x + Math.cos(wr.spinAngle) * (wr.radius * 0.56);
+            ball.y = wr.y + Math.sin(wr.spinAngle) * (wr.radius * 0.56);
+          } else {
+            const baseAng = Math.atan2(wr.targetY - wr.y, wr.targetX - wr.x);
+            const jitter = (Math.random() - 0.5) * ((6 * Math.PI) / 180);
+            const ang = baseAng + jitter;
+            ball.capturedBy = null;
+            ball.x = wr.x + Math.cos(ang) * (wr.radius + ball.r + 4);
+            ball.y = wr.y + Math.sin(ang) * (wr.radius + ball.r + 4);
+            ball.vx = Math.cos(ang) * wr.ejectSpeed;
+            ball.vy = Math.sin(ang) * wr.ejectSpeed;
+            ball.anchorX = ball.x;
+            ball.anchorY = ball.y;
+            ball.stuckTime = 0;
+            ball.bandAnchorY = ball.y;
+            ball.bandStuckTime = 0;
+            ball.bounceHistory = [];
+            this._emit({
+              type: 'warp_ring_fire',
+              id: wr.id,
+              score: wr.score,
+              ballId: ball.id,
+              x: wr.x,
+              y: wr.y
+            });
+            wr.capturedBallId = null;
+            wr.cooldown = 1.0;
+            wr.flash = 1;
+          }
+        } else {
+          wr.capturedBallId = null;
+        }
+      }
+    }
     for (const b of this.bumpers) {
       if (b.flash > 0) b.flash = Math.max(0, b.flash - dt * 5);
     }
@@ -3137,7 +3257,7 @@ export class PinballPhysics {
             ball.bandAnchorY = ball.y;
           }
           const moved = Math.hypot(ball.x - ball.anchorX, ball.y - ball.anchorY);
-          const centerX = this.hasPlunger ? 372 : this.width * 0.5;
+          const centerX = this.playCenterX;
           const towardCenter = ball.x < centerX ? 1 : -1;
 
           if (moved > 12) {
