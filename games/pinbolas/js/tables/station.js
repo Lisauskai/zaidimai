@@ -1,5 +1,5 @@
 // ==================== 1 STALAS: „KOSMINĖ STOTIS“ (GREIČIO, RAMPŲ IR LOCK STALAS) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207j';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207m';
 
 const cabinet = createStandardCabinet('#38bdf8');
 

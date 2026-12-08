@@ -51,11 +51,9 @@
   <path d="M402,320 Q465,430 535,560 Q580,660 605,755" fill="none" stroke="url(#vl-lava)" stroke-width="20" stroke-linecap="round"/>
   <path d="M372,330 Q352,480 372,625 Q390,700 372,760" fill="none" stroke="#fde047" stroke-width="10" stroke-linecap="round"/>
 
-  <!-- L-A-V-A Carved Gold Banner and Coral Sea Cave Portal -->
+  <!-- L-A-V-A Carved Gold Banner -->
   <rect x="236" y="48" width="272" height="32" rx="16" fill="#7c2d12" stroke="#fbbf24" stroke-width="3"/>
   <text x="372" y="69" text-anchor="middle" font-family="Fredoka, Outfit, sans-serif" font-size="16" font-weight="800" fill="#fef08a">L - A - V - A  CRATER</text>
-  <rect x="64" y="432" width="116" height="24" rx="10" fill="#064e3b" stroke="#2dd4bf" stroke-width="2"/>
-  <text x="122" y="448" text-anchor="middle" font-family="Outfit, sans-serif" font-size="12" font-weight="800" fill="#99f6e4">CORAL CAVE</text>
 
   <!-- 2ND FLOOR: Lagoon Ripples, Corals and Wooden Pirate Bridge -->
   <g stroke="#e0f2fe" stroke-opacity="0.42" stroke-width="3" fill="none" stroke-linecap="round">

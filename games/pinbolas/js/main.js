@@ -6,19 +6,19 @@ import {
 } from '../../../shared/playtime-timer.js?v=20261207g';
 import { PROFILES } from '../../../shared/edu-bank.js?v=20261207g';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261207g';
-import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207j';
-import { PinballCamera, getFloorForY } from './camera.js?v=20261207j';
-import { PinballRenderer } from './renderer.js?v=20261207k';
+import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207m';
+import { PinballCamera, getFloorForY } from './camera.js?v=20261207m';
+import { PinballRenderer } from './renderer.js?v=20261207m';
 import {
   TABLES,
   getTableById,
-  getTotalBestScore,
+  getAccumulatedPoints,
   isTableUnlocked
-} from './tables/registry.js?v=20261207j';
+} from './tables/registry.js?v=20261207m';
 import { MissionManager } from './missions.js?v=20261207j';
-import { SecretRoomManager } from './secret-rooms.js?v=20261207j';
-import { PowerManager, BALL_SKIN_LIST } from './powers.js?v=20261207e';
-import { PowerQuizUI } from './power-quiz.js?v=20261207g';
+import { SecretRoomManager } from './secret-rooms.js?v=20261207m';
+import { PowerManager, BALL_SKIN_LIST, BALL_SKINS } from './powers.js?v=20261207m';
+import { PowerQuizUI } from './power-quiz.js?v=20261207m';
 import { PinballAudio } from './audio.js?v=20261207j';
 import { PinballDMD } from './dmd.js?v=20261207k';
 
@@ -275,13 +275,17 @@ function refreshProfileCards() {
 
 function renderSkinsPanel(bucket) {
   if (!skinsGrid || !skinsTotalPoints) return;
-  const pts = Number(bucket.totalPointsEarned) || 0;
+  const pts = getAccumulatedPoints(bucket);
   skinsTotalPoints.textContent = `Sukaupta: ${pts.toLocaleString('lt-LT')} tšk.`;
   skinsGrid.innerHTML = '';
 
+  const curSkinDef = BALL_SKINS[bucket.selectedSkin || 'chrome'];
+  const effectiveSelected =
+    curSkinDef && pts >= curSkinDef.unlockPoints ? curSkinDef.id : 'chrome';
+
   for (const skin of BALL_SKIN_LIST) {
     const unlocked = pts >= skin.unlockPoints;
-    const selected = (bucket.selectedSkin || 'chrome') === skin.id;
+    const selected = effectiveSelected === skin.id;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.disabled = !unlocked;
@@ -312,13 +316,15 @@ function renderTablesMenu() {
   if (!currentProfile) return;
   saveData = loadSaveData();
   const bucket = saveData[currentProfile] || createEmptyBucket();
-  const totalBest = getTotalBestScore(bucket);
-  tablesBestOverall.textContent = `${totalBest.toLocaleString('lt-LT')} tšk.`;
+  const accumulatedPts = getAccumulatedPoints(bucket);
+  tablesBestOverall.textContent = `${accumulatedPts.toLocaleString('lt-LT')} tšk.`;
   renderSkinsPanel(bucket);
   tablesGrid.innerHTML = '';
 
   for (const tbl of TABLES) {
     const unlocked = isTableUnlocked(tbl, bucket);
+    const unlockCost = Number(tbl.unlockCost) || 0;
+    const lockPct = unlockCost > 0 ? Math.min(100, Math.round((accumulatedPts / unlockCost) * 100)) : 100;
     const best = Number(bucket.bestScores?.[tbl.id]) || 0;
     const bossName = tbl.geometry?.boss?.name || 'Stalo Bosas';
     const prog = bucket.tableProgress?.[tbl.id] || {
@@ -369,7 +375,10 @@ function renderTablesMenu() {
       ${
         unlocked
           ? ''
-          : `<div class="table-lock-note">🔒 Reikia ${Number(tbl.unlockCost).toLocaleString('lt-LT')} bendrų taškų ARBA 1 įvykdytos misijos</div>`
+          : `<div class="table-lock-progress">
+              <div class="table-lock-note">🔒 ${Math.min(accumulatedPts, unlockCost).toLocaleString('lt-LT')} / ${unlockCost.toLocaleString('lt-LT')} tšk.</div>
+              <div class="table-lock-bar"><div class="table-lock-fill" style="width:${lockPct}%"></div></div>
+            </div>`
       }
       <button type="button" ${unlocked ? '' : 'disabled'} class="select-profile-btn ${currentProfile === 'linas' ? 'btn-linas' : 'btn-lukas'}">
         ${unlocked ? '🚀 ŽAISTI STALĄ (3 UŽD.)' : '🔒 STALAS UŽRAKINTAS'}
@@ -596,8 +605,9 @@ function enterSecretRoom(sinkholeId) {
   const roomDef = secretRoomManager.enter(activeTable.secretRoom, sinkholeId);
   releaseAllInputs();
   camera.setTableBounds(roomDef.geometry.width, roomDef.geometry.height);
-  camera.snapToBottom();
-  dmd.pushBanner(`🌀 ${roomDef.name.toUpperCase()}`, '#22c55e', 2.4);
+  camera.centerOnRoom();
+  dmd.reset(score);
+  dmd.pushBanner(`🗝️ ${roomDef.name.toUpperCase()}`, '#22c55e', 1.2);
   audio.playSecretPortal();
 }
 
@@ -607,7 +617,6 @@ function exitSecretRoom(summary) {
     activeTable.geometry?.width || TABLE_WIDTH,
     activeTable.geometry?.height || TABLE_HEIGHT
   );
-  camera.snapToBottom();
   releaseAllInputs();
 
   if (missionManager && physics) {
@@ -617,10 +626,23 @@ function exitSecretRoom(summary) {
       score += mRes.bonus;
     }
   }
+  const returnSh = physics?.sinkholes?.find((s) => s.id === summary.returnSinkholeId);
   if (physics && summary.returnSinkholeId) {
     physics.releaseSinkhole(summary.returnSinkholeId);
   }
-  renderer.addPopup(380, 440, `SLAPTAS KAMBARYS +${summary.roomScore}!`, '#4ade80');
+  if (physics && physics.balls.length === 0) {
+    physics.spawnBall(returnSh?.x ?? 372, (returnSh?.y ?? 450) + 42, {
+      vx: 140,
+      vy: 300
+    });
+  }
+  camera.snapToY(returnSh?.y ?? 450);
+
+  if (summary.clearedAll) {
+    renderer.addPopup(380, 390, '★ VISI TAIKINIAI +10 000!', '#fde047');
+  }
+  renderer.addPopup(380, 440, `SLAPTAS KAMBARYS +${summary.roomScore.toLocaleString('lt-LT')}!`, '#4ade80');
+  dmd.pushBanner(`✅ SLAPTAS KAMBARYS +${summary.roomScore.toLocaleString('lt-LT')}!`, '#4ade80', 2.2);
   audio.playMission();
 }
 
@@ -1135,7 +1157,7 @@ function handlePhysicsEvents(events) {
         addScore(mOutcome.bonus, 372, 420, '#4ade80');
         renderer.addPopup(372, 370, `MISIJA ĮVYKDYTA!`, '#4ade80');
         if (mOutcome.nextMission?.type === 'secret_portal') {
-          dmd.pushBanner('🗝️ SECRET ROOM OPEN!', '#22c55e', 2.6);
+          dmd.pushBanner('🗝️ SLAPTAS PORTALAS ATVIRAS! Šauk į žalią sūkurį!', '#22c55e', 3.0);
         } else if (mOutcome.nextMission?.type === 'boss') {
           dmd.pushBanner('👾 BOSS VULNERABLE!', '#f43f5e', 2.5);
         } else {
@@ -1247,27 +1269,29 @@ function gameLoop(timestamp) {
       const events = physics.step(dt);
       handlePhysicsEvents(events);
 
-      // Gyvas metalinis spinner tarškėjimas pagal sukimosi greitį
-      for (const sp of physics.spinners) {
-        if (sp.spinVel > 2) {
-          const halfTurns = Math.floor(sp.spinAngle / Math.PI);
-          const prev = spinnerLastHalfTurns.get(sp.id) || 0;
-          if (halfTurns !== prev) {
-            spinnerLastHalfTurns.set(sp.id, halfTurns);
-            audio.playSpinnerTick(sp.spinVel);
+      if (!secretRoomManager.active) {
+        // Gyvas metalinis spinner tarškėjimas pagal sukimosi greitį
+        for (const sp of physics.spinners) {
+          if (sp.spinVel > 2) {
+            const halfTurns = Math.floor(sp.spinAngle / Math.PI);
+            const prev = spinnerLastHalfTurns.get(sp.id) || 0;
+            if (halfTurns !== prev) {
+              spinnerLastHalfTurns.set(sp.id, halfTurns);
+              audio.playSpinnerTick(sp.spinVel);
+            }
           }
         }
-      }
 
-      const highlights = missionManager?.getHighlightedTargets(physics) || [];
-      powerManager.update(dt, physics, highlights);
-      const wizTick = missionManager?.update(dt, physics);
-      if (wizTick?.wizardEnded) {
-        renderer.addPopup(372, 360, 'NAUJAS MISIJŲ CIKLAS!', '#38bdf8');
+        const highlights = missionManager?.getHighlightedTargets(physics) || [];
+        powerManager.update(dt, physics, highlights);
+        const wizTick = missionManager?.update(dt, physics);
+        if (wizTick?.wizardEnded) {
+          renderer.addPopup(372, 360, 'NAUJAS MISIJŲ CIKLAS!', '#38bdf8');
+        }
+        camera.update(physics.balls, dt);
+        renderer.updateEffects(dt);
+        updateHUD();
       }
-      camera.update(physics.balls, dt);
-      renderer.updateEffects(dt);
-      updateHUD();
     }
 
     const focusBall = camera.pickTargetBall(
@@ -1285,7 +1309,7 @@ function gameLoop(timestamp) {
       floorCode,
       dmdInfo: secretRoomManager.active
         ? {
-            kicker: 'SLAPTAS KAMBARYS',
+            kicker: '🗝️ SLAPTAS KAMBARYS',
             progressText: `${Math.ceil(secretRoomManager.timeLeft)}s`,
             title: secretRoomManager.roomDef.name
           }
@@ -1298,7 +1322,11 @@ function gameLoop(timestamp) {
   const activePhys = secretRoomManager.active ? secretRoomManager.physics : physics;
   if (activePhys) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const activeSkin = currentProfile ? saveData[currentProfile]?.selectedSkin || 'chrome' : 'chrome';
+    const bucket = currentProfile ? saveData[currentProfile] : null;
+    const rawSkin = bucket?.selectedSkin || 'chrome';
+    const skinDef = BALL_SKINS[rawSkin];
+    const activeSkin =
+      skinDef && getAccumulatedPoints(bucket) >= skinDef.unlockPoints ? skinDef.id : 'chrome';
     renderer.render(ctx, activePhys, camera, canvas.width / dpr, canvas.height / dpr, {
       missionHighlights: secretRoomManager.active ? [] : missionManager?.getHighlightedTargets(physics),
       powerState: secretRoomManager.active ? null : powerManager.getRenderState(),
@@ -1311,6 +1339,8 @@ function gameLoop(timestamp) {
             name: secretRoomManager.roomDef.name,
             timeLeft: secretRoomManager.timeLeft,
             roomScore: secretRoomManager.roomScore,
+            introTimer: secretRoomManager.introTimer,
+            ruleText: secretRoomManager.roomDef.ruleText || '',
             gravityFlipInterval: secretRoomManager.roomDef.gravityFlipInterval || 0,
             gravityDir: secretRoomManager.gravityDir
           }

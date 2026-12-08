@@ -136,6 +136,7 @@ export function createFlipperGuideWall(flipper, startX, opts = {}) {
     restitution: opts.restitution ?? 0.38,
     friction: opts.friction ?? 0.015,
     layer: opts.layer ?? (flipper.layer ?? 0),
+    isFlipperGuide: true,
     color: opts.color || flipper.color || '#38bdf8'
   };
 }
@@ -314,6 +315,7 @@ export class PinballPhysics {
       color: w.color || null,
       isArch: Boolean(w.isArch),
       isRampWall: Boolean(w.isRampWall),
+      isFlipperGuide: Boolean(w.isFlipperGuide),
       rampId: w.rampId || null
     }));
 
@@ -1148,7 +1150,18 @@ export class PinballPhysics {
     return { ax, ay };
   }
 
-  _collideSegment(ball, x1, y1, x2, y2, restitution, friction, onHit = null) {
+  _collideSegment(
+    ball,
+    x1,
+    y1,
+    x2,
+    y2,
+    restitution,
+    friction,
+    onHit = null,
+    subDt = MAX_DT / SUB_STEPS,
+    isGuideWall = false
+  ) {
     const cp = closestPointOnSegment(ball.x, ball.y, x1, y1, x2, y2);
     const dx = ball.x - cp.x;
     const dy = ball.y - cp.y;
@@ -1179,20 +1192,33 @@ export class PinballPhysics {
 
     const vn = ball.vx * nx + ball.vy * ny;
     if (vn < 0) {
+      const isRealImpact = Math.abs(vn) > 45;
       const e = vn > -32 ? 0 : restitution;
       const tx = -ny;
       const ty = nx;
       const vt = ball.vx * tx + ball.vy * ty;
       const vnNew = -e * vn;
-      const vtNew = vt * (1 - friction);
+      const vtNew = isRealImpact ? vt * (1 - friction) : vt * Math.pow(0.96, subDt);
       ball.vx = nx * vnNew + tx * vtNew;
       ball.vy = ny * vnNew + ty * vtNew;
+
+      if (isGuideWall && !isRealImpact && ny < -0.25) {
+        const dtx = ty >= 0 ? tx : -tx;
+        const dty = ty >= 0 ? ty : -ty;
+        const vDown = ball.vx * dtx + ball.vy * dty;
+        if (vDown >= -15 && vDown < 210) {
+          const boost = Math.min(210 - vDown, 360 * subDt);
+          ball.vx += dtx * boost;
+          ball.vy += dty * boost;
+        }
+      }
+
       if (onHit) onHit(-vn, nx, ny, cp.x, cp.y);
     }
     return true;
   }
 
-  _collideFlipper(ball, f) {
+  _collideFlipper(ball, f, subDt = MAX_DT / SUB_STEPS) {
     const cos = Math.cos(f.angle);
     const sin = Math.sin(f.angle);
     const tipX = f.x + cos * f.length;
@@ -1246,7 +1272,11 @@ export class PinballPhysics {
       const tx = -ny;
       const ty = nx;
       const rvt = rvx * tx + rvy * ty;
-      const tangTransfer = isSwinging ? 0.16 : 0.04;
+      const tangTransfer = isSwinging
+        ? 0.16
+        : Math.abs(rvn) > 45
+        ? 0.04
+        : 1 - Math.pow(0.96, subDt);
       ball.vx -= tx * rvt * tangTransfer;
       ball.vy -= ty * rvt * tangTransfer;
 
@@ -1530,7 +1560,20 @@ export class PinballPhysics {
         if (ball.layer === 1 && w.isRampWall && w.rampId && ball.activeRampId && w.rampId !== ball.activeRampId) {
           continue;
         }
-        if (this._collideSegment(ball, w.x1, w.y1, w.x2, w.y2, w.restitution, w.friction)) {
+        if (
+          this._collideSegment(
+            ball,
+            w.x1,
+            w.y1,
+            w.x2,
+            w.y2,
+            w.restitution,
+            w.friction,
+            null,
+            subDt,
+            w.isFlipperGuide
+          )
+        ) {
           ball._wallHitThisSub = true;
         }
       }
@@ -1556,7 +1599,7 @@ export class PinballPhysics {
       // Mentelės
       for (const f of this.flippers) {
         if (f.layer !== ball.layer) continue;
-        this._collideFlipper(ball, f);
+        this._collideFlipper(ball, f, subDt);
       }
 
       // Skydo Galios apsauginis energijos barjeras tarp apatinių mentelių

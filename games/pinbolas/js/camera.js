@@ -1,5 +1,5 @@
 // ==================== 3 AUKŠTŲ SKLANDŽIAI SEKANTI KAMERA IR MINI-ŽEMĖLAPIS ====================
-import { TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207j';
+import { TABLE_WIDTH, TABLE_HEIGHT } from './physics.js?v=20261207m';
 
 export const FLOORS = [
   { id: 3, name: '3 aukštas', shortLabel: '3A', yMin: 0, yMax: 750, color: '#34d399' },
@@ -60,6 +60,19 @@ export class PinballCamera {
     this.y = maxY;
   }
 
+  centerOnRoom() {
+    this.y = 0;
+    this.shakeX = 0;
+    this.shakeY = 0;
+    this.shakeTime = 0;
+    this.shakeIntensity = 0;
+  }
+
+  snapToY(worldY) {
+    const maxY = Math.max(0, this.tableHeight - this.visibleWorldH);
+    this.y = clamp((Number(worldY) || 0) - this.visibleWorldH * 0.45, 0, maxY);
+  }
+
   addShake(intensity = 6, duration = 0.2) {
     this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
     this.shakeDuration = Math.max(0.05, duration);
@@ -109,7 +122,11 @@ export class PinballCamera {
 
   applyTransform(ctx) {
     const offsetX = Math.max(0, (this.viewW - this.tableWidth * this.scale) * 0.5);
-    ctx.translate(offsetX, 0);
+    const offsetY =
+      this.tableHeight <= 1150
+        ? Math.max(0, (this.viewH - this.tableHeight * this.scale) * 0.5)
+        : 0;
+    ctx.translate(offsetX, offsetY);
     ctx.scale(this.scale, this.scale);
     ctx.translate(this.shakeX, -this.y + this.shakeY);
   }

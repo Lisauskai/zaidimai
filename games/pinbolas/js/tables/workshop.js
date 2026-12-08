@@ -1,5 +1,5 @@
 // ==================== 2 STALAS: „BUBIŲ IŠRADĖJO DIRBTUVĖS“ (MECHANINIS BAMPERIŲ IR KRUMPLIARAČIŲ STALAS) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207j';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207m';
 
 const cabinet = createStandardCabinet('#f59e0b');
 
@@ -29,7 +29,7 @@ export const WORKSHOP_TABLE = {
   },
   difficulty: '★★☆ Vidutinis',
   gravity: 900,
-  unlockCost: 3000,
+  unlockCost: 100000,
   secretRoom: 'gear_vault',
 
   missions: [

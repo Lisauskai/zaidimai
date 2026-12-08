@@ -1,12 +1,12 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – STALO LENTOS MENAS (OFFSCREEN CACHE) ====================
 // Nulinės DOM priklausomybės: tinka tiek OffscreenCanvas, tiek <canvas>, tiek Node.js auditui.
 
-import { FLOORS } from './camera.js?v=20261207j';
+import { FLOORS } from './camera.js?v=20261207m';
 
 const TABLE_SKIN_FILES = {
-  station: '../assets/table_station.svg?v=20261207k',
-  workshop: '../assets/table_workshop.svg?v=20261207k',
-  volcano: '../assets/table_volcano.svg?v=20261207k'
+  station: '../assets/table_station.svg?v=20261207m',
+  workshop: '../assets/table_workshop.svg?v=20261207m',
+  volcano: '../assets/table_volcano.svg?v=20261207m'
 };
 
 const _skinImages = new Map();
@@ -674,7 +674,6 @@ function paintVolcanoArtwork(ctx, w, h) {
   // 6. Aiškūs lentos užrašai
   drawCallout(ctx, 'L-A-V-A', 372, 74, { color: '#fbbf24', font: '800 12px Fredoka, Outfit, sans-serif' });
   drawCallout(ctx, 'VOLCANO CRATER', 372, 236, { color: '#fca5a5', font: '800 12px Fredoka, Outfit, sans-serif' });
-  drawCallout(ctx, 'CORAL PORTAL', 122, 444, { color: '#86efac', font: '800 11px Outfit, sans-serif' });
   drawCallout(ctx, 'TREASURE TRACK', 372, 1148, { color: '#fde68a', font: '800 12px Fredoka, Outfit, sans-serif' });
   drawCallout(ctx, 'VINE RAMP', 145, 1502, { color: '#6ee7b7', font: '800 11px Outfit, sans-serif' });
   drawCallout(ctx, 'MAGMA RAMP', 595, 1402, { color: '#fdba74', font: '800 11px Outfit, sans-serif' });

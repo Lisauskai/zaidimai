@@ -35,7 +35,7 @@ import {
 } from '../shared/edu-stats.js?v=20261207g';
 import {
   generatePowerQuizQuestion
-} from '../games/pinbolas/js/power-quiz.js?v=20261207g';
+} from '../games/pinbolas/js/power-quiz.js?v=20261207m';
 
 const ADMIN_AUTH_KEY = 'bosas_admin_auth_v1';
 const ADMIN_SESSION_KEY = 'bosas_admin_session_v1';
@@ -336,14 +336,14 @@ const GAMES_CATALOG = [
     secrets: [
       '<strong>5 Naujos mechanikos:</strong> 🛡️ Iššokantis apsauginis stulpelis (15 s tarp mentelių), 🔔 Įkalintas kamuoliukas su varpu (× daugiklis), 💰 Judanti Lobių Skrynia, 🔒 3 kamuoliukų Lock kapsulė (→ Multiball), 🌋 Šoninės Lavos katapultos (0.4 s + skersas šūvis).',
       '<strong>5 Kamuoliuko Galios:</strong> 🔥 Ugnies (×2 tšk., 2× žala Bosui), 🧲 Magnetinis (traukia į rampas), ⚡ Žaibo (bamperių grandinė), 🛡️ Skydo (energijos barjeras tarp mentelių 30 s), 🌈 Vaivorykštės Super-Multiball (40 s, 15 s Ball Save).',
-      '<strong>4 Atrakinami apvalkalai:</strong> ⚪ Chromas (0), 🟡 Auksas (2 500), 💎 Kosminis Krištolas (6 000), 🟣 Neoninis Plienas (12 000 bendrų taškų).'
+      '<strong>4 Atrakinami apvalkalai:</strong> ⚪ Chromas (0), 🟡 Auksas (60 000), 💎 Kosminis Krištolas (180 000), 🟣 Neoninis Plienas (350 000 sukauptų taškų).'
     ],
     tableTitle: '3 Skirtingų Geometrijų Staliukai, Bosai ir Slapti Kambariai',
     tableHeaders: ['Stalas', 'Unikalūs elementai ir misijos', 'Stalo Bosas', 'Slaptas kambarys'],
     tableRows: [
-      ['1. Kosminė Stotis (0 tšk.)', 'Dešinė 2 a. šoninė mentelė, įstriža Hyper-Rampa, 3× Ball Lock kapsulė, Gravitacijos sūkurys, 4 skydai, Viktorina viršuje dešinėje', 'Plazmos Reaktorius (6 smūgiai)', 'Nulinės Gravitacijos Reaktorius (25 s, 0 g, magnetiniai impulsai)'],
-      ['2. Bubių Išradėjo Dirbtuvės (3000 tšk.)', 'Iššokantis Center Post (15 s), kairė 2 a. mentelė, Įkalintas kamuoliukas (varpas), Žalvario Krumpliaratis + 5 Teslos penkiakampis, Spiralinis vamzdis, Viktorina centre kairėje', 'Geležinis Golemas (pro besisukantį skydą)', 'Slaptasis Krumpliaračių Seifas (30 s, 2 kamuoliukai, 12 taikinių)'],
-      ['3. Ugnikalnio Lobių Sala (6000 tšk.)', 'Be slingshots: 2 šoninės Lavos katapultos, Judanti Lobių Skrynia + 3 Tiki-Totemai, viršutinė 3 a. mini-aikštelė, Viktorina džiunglių oloje apačioje dešinėje', 'Ugnikalnio Krateris (6 smūgiai → 3× Išsiveržimo Multiball)', 'Povandeninis Koralų Urvas (28 s, povandeninis pasipriešinimas, ×5 perlai)']
+      ['1. Kosminė Stotis (0 tšk.)', 'Dešinė 2 a. šoninė mentelė, įstriža Hyper-Rampa, 3× Ball Lock kapsulė, Gravitacijos sūkurys, 4 skydai, Viktorina viršuje dešinėje', 'Plazmos Reaktorius (6 smūgiai)', 'Nulinės Gravitacijos Reaktorius (25 s, 0 g, magnetiniai impulsai, +10 000 už visus kristalus)'],
+      ['2. Bubių Išradėjo Dirbtuvės (100 000 tšk.)', 'Iššokantis Center Post (15 s), kairė 2 a. mentelė, Įkalintas kamuoliukas (varpas), Žalvario Krumpliaratis + 5 Teslos penkiakampis, Spiralinis vamzdis, Viktorina centre kairėje', 'Geležinis Golemas (pro besisukantį skydą)', 'Slaptasis Krumpliaračių Seifas (30 s, 2 kamuoliukai, 12 taikinių, +10 000 už visus taikinius)'],
+      ['3. Ugnikalnio Lobių Sala (250 000 tšk.)', 'Be slingshots: 2 šoninės Lavos katapultos, Judanti Lobių Skrynia + 3 Tiki-Totemai, viršutinė 3 a. mini-aikštelė, Viktorina džiunglių oloje apačioje dešinėje', 'Ugnikalnio Krateris (6 smūgiai → 3× Išsiveržimo Multiball)', 'Povandeninis Koralų Urvas (28 s, povandeninis pasipriešinimas, ×5 perlai, +10 000 už visus perlus)']
     ]
   }
 ];

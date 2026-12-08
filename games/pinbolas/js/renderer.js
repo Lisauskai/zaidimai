@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – 2.5D PBR RENDERER & ŠVIESOS ŠOU ====================
-import { FLOORS } from './camera.js?v=20261207j';
-import { getBallSkin } from './powers.js?v=20261207e';
-import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261207k';
+import { FLOORS } from './camera.js?v=20261207m';
+import { getBallSkin } from './powers.js?v=20261207m';
+import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261207m';
 
 const MAX_PARTICLES = 160;
 
@@ -1348,6 +1348,36 @@ export class PinballRenderer {
         ctx.restore();
       }
 
+      // Kai slaptas portalas atrakintas: ryškus pulsuojantis žiedas + besisukanti rodyklė aplink portalą!
+      if (isLitSecret) {
+        ctx.save();
+        ctx.translate(sh.x, sh.y);
+        const outerR = sh.radius + 14 + pulse * 6;
+        ctx.strokeStyle = '#4ade80';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, outerR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.rotate(this.time * 3.8);
+        for (let k = 0; k < 2; k++) {
+          ctx.save();
+          ctx.rotate(k * Math.PI);
+          ctx.fillStyle = '#fde047';
+          ctx.strokeStyle = '#020617';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(outerR + 12, 0);
+          ctx.lineTo(outerR + 2, -6);
+          ctx.lineTo(outerR + 2, 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
       if (sh.label) {
         ctx.fillStyle = isLitSecret ? '#86efac' : isSecret ? '#94a3b8' : isQuizReady ? '#fde047' : '#cbd5e1';
         ctx.font = '800 11px Outfit, sans-serif';
@@ -2305,6 +2335,7 @@ export class PinballRenderer {
     for (let idx = 0; idx < balls.length; idx++) {
       const b = balls[idx];
       if (b.layer !== layer || b.capturedBy) continue;
+      if (!Number.isFinite(b.x) || !Number.isFinite(b.y) || !Number.isFinite(b.r)) continue;
 
       let coreColor = layer === 1 ? '#bae6fd' : skin.core;
       let midColor = layer === 1 ? '#38bdf8' : skin.mid;
@@ -2513,6 +2544,22 @@ export class PinballRenderer {
     ctx.font = '800 20px Fredoka, Outfit, sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText(`⏱️ ${Math.ceil(info.timeLeft)}s`, viewW - 24, 42);
+
+    if (info.introTimer > 0 && info.ruleText) {
+      const introAlpha = Math.min(1, info.introTimer * 2);
+      ctx.globalAlpha = introAlpha;
+      ctx.fillStyle = 'rgba(6, 78, 59, 0.94)';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.5;
+      rRect(ctx, 18, 74, viewW - 36, 56, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '800 14px Fredoka, Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(info.ruleText, viewW * 0.5, 102);
+    }
     ctx.restore();
   }
 

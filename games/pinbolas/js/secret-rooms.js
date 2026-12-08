@@ -1,5 +1,5 @@
 // ==================== 3 UNIKALŪS SLAPTI KAMBARIAI (BONUS ARENOS) ====================
-import { PinballPhysics, createFlipperGuideWall } from './physics.js?v=20261207j';
+import { PinballPhysics, createFlipperGuideWall } from './physics.js?v=20261207m';
 
 function createZeroGReactorDef() {
   const crystals = [];
@@ -24,6 +24,7 @@ function createZeroGReactorDef() {
     id: 'zero_g_reactor',
     name: 'Nulinės Gravitacijos Reaktorius',
     subtitle: '25 sek. be gravitacijos! Valdyk magnetinius impulsus mentelėmis ir rink kristalus!',
+    ruleText: '⚡ ZERO-G REAKTORIUS – Spaudinėk menteles magnetiniams smūgiams!',
     duration: 25,
     gravity: 0,
     noDrain: true,
@@ -113,6 +114,7 @@ function createGearVaultDef() {
     id: 'gear_vault',
     name: 'Slaptasis Krumpliaračių Seifas',
     subtitle: '30 sek. su 2 kamuoliukais vienu metu! Numušk 12 auksinių skrynios taikinių!',
+    ruleText: '⚙️ KRUMPLIARAČIŲ SEIFAS – 2 kamuoliukai! Numušk visus 12 taikinių!',
     duration: 30,
     gravity: 820,
     noDrain: true,
@@ -189,6 +191,7 @@ function createCoralCaveDef() {
     id: 'coral_cave',
     name: 'Povandeninis Koralų Urvas',
     subtitle: 'Lėtesnis povandeninis pasipriešinimas ir plaukiojantys perlai už ×5 taškus!',
+    ruleText: '🐚 KORALŲ URVAS – Surink plaukiojančius ×5 perlus!',
     duration: 28,
     gravity: 340,
     fluidDrag: 0.55,
@@ -252,6 +255,23 @@ export class SecretRoomManager {
     this.gravityFlipTimer = 0;
     this.gravityDir = -1;
     this.returnSinkholeId = null;
+    this.introTimer = 0;
+    this.clearedTargetIds = new Set();
+    this.totalTargets = 0;
+    this.clearedAllBonus = 10000;
+  }
+
+  _spawnRoomBall(offsetX = 0, dir = 1) {
+    if (!this.physics || !this.roomDef) return null;
+    const roomW = this.roomDef.geometry?.width || 800;
+    const roomH = this.roomDef.geometry?.height || 1000;
+    const x = roomW * 0.5 + offsetX;
+    const y = roomH * 0.52;
+    return this.physics.spawnBall(x, y, {
+      vx: dir * 320,
+      vy: -340,
+      layer: 0
+    });
   }
 
   enter(roomId, returnSinkholeId = null) {
@@ -260,19 +280,25 @@ export class SecretRoomManager {
     this.roomId = this.roomDef.id;
     this.returnSinkholeId = returnSinkholeId;
     this.physics = new PinballPhysics(this.roomDef);
+    this.physics.balls = [];
     this.active = true;
     this.timeLeft = this.roomDef.duration;
     this.roomScore = 0;
     this.flashAlpha = 1.0;
+    this.introTimer = 1.2;
     this.gravityFlipTimer = this.roomDef.gravityFlipInterval || 0;
     this.gravityDir = -1;
+    this.clearedTargetIds.clear();
+    this.totalTargets =
+      this.physics.dropTargets.length > 0
+        ? this.physics.dropTargets.length
+        : this.physics.crystals.length;
 
     const count = this.roomDef.ballCount || 1;
     for (let i = 0; i < count; i++) {
-      this.physics.spawnBall(360 + i * 80, this.roomDef.height * 0.56, {
-        vx: (i % 2 === 0 ? 1 : -1) * 280,
-        vy: -340
-      });
+      const offsetX = count > 1 ? (i === 0 ? -45 : 45) : 0;
+      const dir = i % 2 === 0 ? 1 : -1;
+      this._spawnRoomBall(offsetX, dir);
     }
     return this.roomDef;
   }
@@ -288,6 +314,9 @@ export class SecretRoomManager {
     if (this.flashAlpha > 0) {
       this.flashAlpha = Math.max(0, this.flashAlpha - dt * 2.2);
     }
+    if (this.introTimer > 0) {
+      this.introTimer = Math.max(0, this.introTimer - dt);
+    }
 
     this.timeLeft = Math.max(0, this.timeLeft - dt);
 
@@ -300,22 +329,73 @@ export class SecretRoomManager {
       }
     }
 
+    // Saugiklis 1: kambaryje visada turi būti bent 1 aktyvus kamuoliukas
+    if (this.physics.balls.length === 0) {
+      this._spawnRoomBall(0, 1);
+    }
+
+    // Saugiklis 2: 0G kambaryje neleidžiame kamuoliukui sulėtėti žemiau 260 px/s
+    if ((this.roomDef.gravity ?? 0) === 0) {
+      const roomW = this.roomDef.geometry?.width || 800;
+      const roomH = this.roomDef.geometry?.height || 1000;
+      const uncollected = this.physics.crystals.filter((c) => !c.collected);
+      for (const ball of this.physics.balls) {
+        const spd = Math.hypot(ball.vx, ball.vy);
+        if (spd < 260) {
+          let tx = roomW * 0.5;
+          let ty = roomH * 0.5;
+          if (uncollected.length > 0) {
+            let bestDist = Infinity;
+            for (const c of uncollected) {
+              const d = Math.hypot(c.x - ball.x, c.y - ball.y);
+              if (d < bestDist) {
+                bestDist = d;
+                tx = c.x;
+                ty = c.y;
+              }
+            }
+          }
+          const dx = tx - ball.x;
+          const dy = ty - ball.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const targetSpd = 340;
+          ball.vx = (dx / len) * targetSpd;
+          ball.vy = (dy / len) * targetSpd;
+        }
+      }
+    }
+
     this.physics.setFlippers(leftPressed, rightPressed);
     const events = this.physics.step(dt);
 
+    let waveCleared = false;
     for (const ev of events) {
       if (ev.type === 'crystal') {
         this.roomScore += (ev.score || 250) * (ev.mult || 1);
+        if (ev.id) this.clearedTargetIds.add(ev.id);
       } else if (ev.type === 'crystals_wave_clear') {
         this.roomScore += ev.score || 1500;
-      } else if (ev.type === 'drop_target' || ev.type === 'drop_target_group' || ev.type === 'bumper' || ev.type === 'gear_hit') {
+        waveCleared = true;
+      } else if (ev.type === 'drop_target') {
+        this.roomScore += ev.score || 150;
+        if (ev.id) this.clearedTargetIds.add(ev.id);
+      } else if (ev.type === 'drop_target_group' || ev.type === 'bumper' || ev.type === 'gear_hit') {
         this.roomScore += ev.score || 150;
       }
     }
 
-    if (this.timeLeft <= 0) {
+    const clearedAll =
+      waveCleared ||
+      (this.totalTargets > 0 && this.clearedTargetIds.size >= this.totalTargets);
+
+    if (clearedAll) {
+      this.roomScore += this.clearedAllBonus;
+    }
+
+    if (this.timeLeft <= 0 || clearedAll) {
       const summary = {
         finished: true,
+        clearedAll,
         roomId: this.roomId,
         roomName: this.roomDef.name,
         roomScore: this.roomScore,

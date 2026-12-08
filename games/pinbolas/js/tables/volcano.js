@@ -1,5 +1,5 @@
 // ==================== 3 STALAS: „UGNIKALNIO LOBIŲ SALA“ (JUDANČIO TAIKINIO, KATAPULTŲ IR KRATERIO STALAS) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207j';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261207m';
 
 const cabinet = createStandardCabinet('#f97316');
 
@@ -27,7 +27,7 @@ export const VOLCANO_TABLE = {
   },
   difficulty: '★★★ Meistras',
   gravity: 920,
-  unlockCost: 6000,
+  unlockCost: 250000,
   secretRoom: 'coral_cave',
 
   missions: [
@@ -209,7 +209,7 @@ export const VOLCANO_TABLE = {
         score: 500,
         mode: 'secret_portal',
         color: '#22c55e',
-        label: 'URVAS'
+        label: 'KORALŲ URVAS'
       }
     ],
 
