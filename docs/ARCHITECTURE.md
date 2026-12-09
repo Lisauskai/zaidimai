@@ -25,7 +25,9 @@ bosas.eu/
 │   ├── playtime-timer.js       # 20 min. bendras dienos taimeris, Grace Period, pauzės ir tėvų pratęsimas
 │   ├── profile-config.js       # Profilių klasių (1–4 kl.) konfigūracija (`bosas_profile_grades_v1`)
 │   ├── edu-stats.js            # Lokali statistika ir paskutinių 80 klaidų žurnalas (`bosas_edu_stats_v1`)
-│   ├── edu-bank.js             # 1–4 kl. užduočių bankas (2 veiksmų matematika, 120 kl. atmintis, 0 dubliavimosi) + SVG
+│   ├── edu-bank.js             # 1–4 kl. užduočių varikliukas (120 kl. atmintis, 0 dubliavimosi, 16 SVG vizualizatorių)
+│   ├── edu-g1.js               # 1 klasės (Linas) 25 procedūrinių ir banko kategorijų moduliai
+│   ├── edu-g3.js               # 3 klasės (Lukas) 25 procedūrinių ir banko kategorijų moduliai
 │   ├── edu-gate.js             # Neapeinami uždavinių vartai (5 formatai, skirtingos kategorijos), +2/+1 baudos
 │   └── edu-gate.css            # Edukacinių vartų modalinio lango stiliai (su dalykų temomis)
 └── games/
@@ -238,15 +240,15 @@ Norint prijungti naują žaidimą aplanke `games/naujas-zaidimas/`:
 ES modulių specifikacijoje URL užklausos eilutė yra modulio identifikatoriaus dalis. Naršyklė **`playtime-timer.js?v=20261122b`** ir **`playtime-timer.js?v=20261207a`** traktuoja kaip **du visiškai atskirus modulius** su atskira būsena atmintyje!
 
 Kadangi `shared/edu-gate.js` viduje importuoja:
-- `./edu-bank.js?v=20261209c`
-- `./playtime-timer.js?v=20261209c`
-- `./profile-config.js?v=20261209c`
-- `./edu-stats.js?v=20261209c`
+- `./edu-bank.js?v=20261209d` (kuris importuoja `./edu-g1.js?v=20261209d` ir `./edu-g3.js?v=20261209d`)
+- `./playtime-timer.js?v=20261209d`
+- `./profile-config.js?v=20261209d`
+- `./edu-stats.js?v=20261209d`
 
-**Visi žaidimai, `/admin/` ir šakninis `index.html` PRIVALO importuoti `/shared/*.js` su identišku `?v=20261209c` parametru.** Priešingu atveju žaidimas sukurs antrą `globalTaskPauseTracker` egzempliorių ir `BosasEduGate` nesustabdys taimerio. Jei keičiamas pats `shared/` failas, būtina **vienu metu** atnaujinti `?v=` tiek `shared/edu-gate.js` viduje, tiek visuose 5 žaidimuose, `/admin/` ir šakniniame `index.html`.
+**Visi žaidimai, `/admin/` ir šakninis `index.html` PRIVALO importuoti `/shared/*.js` su identišku `?v=20261209d` parametru.** Priešingu atveju žaidimas sukurs antrą `globalTaskPauseTracker` egzempliorių ir `BosasEduGate` nesustabdys taimerio. Jei keičiamas pats `shared/` failas, būtina **vienu metu** atnaujinti `?v=` tiek `shared/edu-gate.js` viduje, tiek visuose 5 žaidimuose, `/admin/` ir šakniniame `index.html`.
 
 ### Kitos `?v=` versijos projektuose
-- Visi `/shared/` moduliai ir visų 5 žaidimų, šakninio `index.html` bei `/admin/` `/shared/*` importai ir entry skriptai (`math-rpg/js/main.js`, `saveSystem.js`, `lenktynes/game.js`, `garage.js`, `logika/game.js`, `gynyba/js/main.js`, `pinbolas/js/main.js`, `pinbolas/js/power-quiz.js`, `admin/admin.js`, `admin/style.css`, `DOC_CACHE_VER`) sinchronizuoti su `?v=20261209c`.
+- Visi `/shared/` moduliai (`edu-bank.js`, `edu-g1.js`, `edu-g3.js`, `edu-gate.js`, `edu-stats.js`, `playtime-timer.js`, `profile-config.js`) ir visų 5 žaidimų, šakninio `index.html` bei `/admin/` `/shared/*` importai ir entry skriptai (`math-rpg/js/main.js`, `saveSystem.js`, `lenktynes/game.js`, `garage.js`, `logika/game.js`, `gynyba/js/main.js`, `pinbolas/js/main.js`, `pinbolas/js/power-quiz.js`, `admin/admin.js`, `admin/style.css`, `DOC_CACHE_VER`) sinchronizuoti su `?v=20261209d`.
 - `games/pinbolas/` fizikos, misijų, galių, slaptųjų kambarių, kameros, atvaizdavimo ir stalų moduliai (`physics.js`, `missions.js`, `powers.js`, `camera.js`, `art.js`, `renderer.js`, `secret-rooms.js`, `tables/*.js`, `audio.js`, `dmd.js`, `style.css`) naudoja `?v=20261209b` (`SKIN_ASSET_VER` – `20261208k`), o šakninis `style.css` – `?v=20261207e`. Pagrindinių 3 stalų iliustracijos saugomos optimizuotu `.webp` formatu (`/games/pinbolas/assets/playfield_*.webp`, `< 600 KB`), o visų 6 slaptųjų kambarių fonai – `800×1050` `.webp` formatu (`/games/pinbolas/assets/secret_*.webp`, `< 400 KB`).
 - `games/gynyba/`: `balance.js`/`engine.js`/`renderer.js` naudoja `?v=20261121s`.
 - `games/logika/`: vidiniai galvosūkių moduliai naudoja `?v=20261113n`.

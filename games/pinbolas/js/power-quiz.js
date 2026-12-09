@@ -6,10 +6,10 @@ import {
   normalizeProfile,
   INPUT_TYPES,
   INPUT_TYPE_LABELS
-} from '../../../shared/edu-bank.js?v=20261209c';
-import { setTaskPaused } from '../../../shared/playtime-timer.js?v=20261209c';
-import { recordAnswer, detectCurrentGameId } from '../../../shared/edu-stats.js?v=20261209c';
-import { getGrade } from '../../../shared/profile-config.js?v=20261209c';
+} from '../../../shared/edu-bank.js?v=20261209d';
+import { setTaskPaused } from '../../../shared/playtime-timer.js?v=20261209d';
+import { recordAnswer, detectCurrentGameId } from '../../../shared/edu-stats.js?v=20261209d';
+import { getGrade } from '../../../shared/profile-config.js?v=20261209d';
 import { BALL_POWERS, TIER1_POWER_IDS } from './powers.js?v=20261209b';
 
 function normalizeAnswerText(value) {

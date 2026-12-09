@@ -2,7 +2,7 @@
 // Saugo statistiką ir paskutines klaidas localStorage rakte `bosas_edu_stats_v1` atskirai `linas` ir `lukas`.
 // Suderinamas su ES moduliais (`export`) ir pasiekiamas per `window.BosasEduStats`.
 
-import { normalizeProfileId, getGrade } from './profile-config.js?v=20261209c';
+import { normalizeProfileId, getGrade } from './profile-config.js?v=20261209d';
 
 export const STATS_STORAGE_KEY = 'bosas_edu_stats_v1';
 export const MAX_RECENT_MISTAKES = 80;

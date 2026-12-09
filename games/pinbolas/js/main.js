@@ -3,9 +3,9 @@ import {
   initPlaytimeTimer,
   getRemainingPlaytimeSeconds,
   formatMMSS
-} from '../../../shared/playtime-timer.js?v=20261209c';
-import { PROFILES } from '../../../shared/edu-bank.js?v=20261209c';
-import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261209c';
+} from '../../../shared/playtime-timer.js?v=20261209d';
+import { PROFILES } from '../../../shared/edu-bank.js?v=20261209d';
+import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261209d';
 import {
   PinballPhysics,
   TABLE_WIDTH,
@@ -24,7 +24,7 @@ import {
 import { MissionManager, MultiplierState, BOSS_VICTORY_BONUS } from './missions.js?v=20261209b';
 import { SecretRoomManager } from './secret-rooms.js?v=20261209b';
 import { PowerManager, BALL_SKIN_LIST, BALL_SKINS } from './powers.js?v=20261209b';
-import { PowerQuizUI } from './power-quiz.js?v=20261209c';
+import { PowerQuizUI } from './power-quiz.js?v=20261209d';
 import { PinballAudio } from './audio.js?v=20261209b';
 import { PinballDMD } from './dmd.js?v=20261209b';
 

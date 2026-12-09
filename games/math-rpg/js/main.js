@@ -9,14 +9,14 @@ import {
   saveSystem,
   BACKPACK_CAPACITY,
   DEFAULT_DAILY_TIME_LIMIT_SECONDS
-} from './saveSystem.js?v=20261209c';
-import { isTaskPaused } from '../../../shared/playtime-timer.js?v=20261209c';
-import { generateTask as generateEduTask } from '../../../shared/edu-bank.js?v=20261209c';
+} from './saveSystem.js?v=20261209d';
+import { isTaskPaused } from '../../../shared/playtime-timer.js?v=20261209d';
+import { generateTask as generateEduTask } from '../../../shared/edu-bank.js?v=20261209d';
 import {
   enforcePendingDebt,
   requireGate,
   isGateOpen
-} from '../../../shared/edu-gate.js?v=20261209c';
+} from '../../../shared/edu-gate.js?v=20261209d';
 import { audio } from './audio.js';
 import { mathEngine } from './mathEngine.js';
 import { Player } from './player.js';

@@ -8,14 +8,14 @@ import {
   normalizeProfile,
   generateTask,
   renderTaskVisual
-} from './edu-bank.js?v=20261209c';
-import { setTaskPaused } from './playtime-timer.js?v=20261209c';
-import { getGrade } from './profile-config.js?v=20261209c';
+} from './edu-bank.js?v=20261209d';
+import { setTaskPaused } from './playtime-timer.js?v=20261209d';
+import { getGrade } from './profile-config.js?v=20261209d';
 import {
   recordAnswer,
   getStats,
   detectCurrentGameId
-} from './edu-stats.js?v=20261209c';
+} from './edu-stats.js?v=20261209d';
 
 export const DEBT_STORAGE_KEY = 'bosas_edu_debt_v1';
 export const RELOAD_WINDOW_MS = 300000; // 5 minutės

@@ -17,7 +17,7 @@ import {
   toggleCategoryDisabled,
   getEduHistoryCount,
   clearEduHistory
-} from '../shared/edu-bank.js?v=20261209c';
+} from '../shared/edu-bank.js?v=20261209d';
 import {
   DEFAULT_DAILY_TIME_LIMIT_SECONDS,
   loadGlobalPlaytime,
@@ -25,28 +25,28 @@ import {
   getRemainingPlaytimeSeconds,
   setRemainingPlaytimeSeconds,
   formatMMSS
-} from '../shared/playtime-timer.js?v=20261209c';
+} from '../shared/playtime-timer.js?v=20261209d';
 import {
   DEBT_STORAGE_KEY,
   readDebtStore,
   writeDebtStore,
   getDebtSummary
-} from '../shared/edu-gate.js?v=20261209c';
+} from '../shared/edu-gate.js?v=20261209d';
 import {
   PROFILE_GRADES_KEY,
   getGrade,
   setGrade
-} from '../shared/profile-config.js?v=20261209c';
+} from '../shared/profile-config.js?v=20261209d';
 import {
   STATS_STORAGE_KEY,
   getStats,
   getWeakestTopics,
   clearStats
-} from '../shared/edu-stats.js?v=20261209c';
+} from '../shared/edu-stats.js?v=20261209d';
 import {
   generatePowerQuizSet,
   generatePowerQuizQuestion
-} from '../games/pinbolas/js/power-quiz.js?v=20261209c';
+} from '../games/pinbolas/js/power-quiz.js?v=20261209d';
 import { TABLES } from '../games/pinbolas/js/tables/registry.js?v=20261209b';
 import { SECRET_ROOMS } from '../games/pinbolas/js/secret-rooms.js?v=20261209b';
 import { PinballPhysics } from '../games/pinbolas/js/physics.js?v=20261209b';
@@ -56,7 +56,7 @@ import { preloadTableSkin, getSkinAssetName } from '../games/pinbolas/js/art.js?
 const ADMIN_AUTH_KEY = 'bosas_admin_auth_v1';
 const ADMIN_SESSION_KEY = 'bosas_admin_session_v1';
 const ADMIN_USERNAME = 'tomas';
-const DOC_CACHE_VER = '20261209c';
+const DOC_CACHE_VER = '20261209d';
 
 const BACKUP_EXACT_KEYS = new Set([
   'bosas_edu_debt_v1',
@@ -419,6 +419,7 @@ const state = {
   quizGrade: 1,
   quizSubject: 'all',
   quizCategory: 'all',
+  quizTableSubject: 'all',
   quizFormat: 'all',
   activeDoc: 'manual',
   docsCache: {},
@@ -962,13 +963,37 @@ function renderCoverageTable() {
   const enabledCount = summary.filter((c) => c.enabled).length;
   const title = GRADE_TITLES[state.quizGrade] || GRADE_TITLES[1];
 
-  const rowsHtml = summary
+  const subjectCounts = {};
+  summary.forEach((c) => {
+    subjectCounts[c.subject] = (subjectCounts[c.subject] || 0) + 1;
+  });
+
+  if (state.quizTableSubject !== 'all' && !subjectCounts[state.quizTableSubject]) {
+    state.quizTableSubject = 'all';
+  }
+
+  const filterPills = [
+    `<button type="button" class="table-filter-pill ${state.quizTableSubject === 'all' ? 'is-active' : ''}" data-table-sub="all">Visos (${summary.length})</button>`,
+    ...Object.entries(SUBJECT_UI)
+      .filter(([subId]) => subjectCounts[subId])
+      .map(([subId, meta]) => {
+        const active = state.quizTableSubject === subId ? 'is-active' : '';
+        return `<button type="button" class="table-filter-pill ${active}" data-table-sub="${escapeHtml(subId)}">${meta.icon} ${escapeHtml(meta.label)} (${subjectCounts[subId]})</button>`;
+      })
+  ].join('');
+
+  const visibleRows =
+    state.quizTableSubject === 'all'
+      ? summary
+      : summary.filter((c) => c.subject === state.quizTableSubject);
+
+  const rowsHtml = visibleRows
     .map((cat) => {
       const subMeta = SUBJECT_UI[cat.subject] || { icon: '📘', label: cat.subject };
       const typeBadge =
         cat.kind === 'procedural'
-          ? `<span class="cat-type-badge is-proc">⚙️ Procedūrinė (${escapeHtml(cat.approxLabel)})</span>`
-          : `<span class="cat-type-badge is-bank">📚 Bankas (${escapeHtml(cat.approxLabel)})</span>`;
+          ? `<span class="cat-type-badge is-proc">⚙️ ${escapeHtml(cat.approxLabel)}</span>`
+          : `<span class="cat-type-badge is-bank">📚 ${escapeHtml(cat.approxLabel)}</span>`;
       const rowCls = cat.enabled ? '' : 'class="cat-disabled-row"';
 
       return `
@@ -1007,8 +1032,9 @@ function renderCoverageTable() {
         <span class="badge-pill is-emerald">Nulinis dubliavimasis</span>
       </div>
     </div>
+    <div class="table-subject-filter">${filterPills}</div>
     <div class="table-scroll">
-      <table class="admin-table">
+      <table class="admin-table is-compact">
         <thead>
           <tr>
             <th>Kategorija ir temos aprašymas</th>
@@ -1022,6 +1048,13 @@ function renderCoverageTable() {
       </table>
     </div>
   `;
+
+  tableHost.querySelectorAll('[data-table-sub]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.quizTableSubject = btn.dataset.tableSub || 'all';
+      renderCoverageTable();
+    });
+  });
 
   tableHost.querySelectorAll('[data-cat-toggle]').forEach((cb) => {
     cb.addEventListener('change', () => {
