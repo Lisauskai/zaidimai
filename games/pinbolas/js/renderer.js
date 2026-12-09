@@ -1,7 +1,7 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – STERN / DEMON'S TILT 2D RENDERER ====================
-import { FLOORS } from './camera.js?v=20261208k';
-import { getBallSkin } from './powers.js?v=20261207q';
-import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261208k';
+import { FLOORS } from './camera.js?v=20261209a';
+import { getBallSkin } from './powers.js?v=20261209a';
+import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261209a';
 
 const MAX_PARTICLES = 160;
 
@@ -1550,28 +1550,29 @@ export class PinballRenderer {
       // Apatinis šviesos žiedas ant lentos
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const halo = ctx.createRadialGradient(sh.x, sh.y, 4, sh.x, sh.y, sh.radius + 20 + pulse * 8);
+      const haloR = isLitSecret ? sh.radius + 26 + pulse * 10 : sh.radius + 20 + pulse * 8;
+      const halo = ctx.createRadialGradient(sh.x, sh.y, 4, sh.x, sh.y, haloR);
       halo.addColorStop(0, baseColor);
       halo.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.globalAlpha = isLitSecret || isQuizReady ? 0.58 : 0.2;
+      ctx.globalAlpha = isLitSecret ? 0.75 + pulse * 0.2 : isQuizReady ? 0.58 : 0.2;
       ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(sh.x, sh.y, sh.radius + 20 + pulse * 8, 0, Math.PI * 2);
+      ctx.arc(sh.x, sh.y, haloR, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
       // Metalinis įgilintos angos apvadas
       const rimG = ctx.createLinearGradient(sh.x - sh.radius, sh.y - sh.radius, sh.x + sh.radius, sh.y + sh.radius);
-      rimG.addColorStop(0, '#f8fafc');
-      rimG.addColorStop(0.5, '#64748b');
-      rimG.addColorStop(1, '#1e293b');
+      rimG.addColorStop(0, isLitSecret ? '#86efac' : '#f8fafc');
+      rimG.addColorStop(0.5, isLitSecret ? '#22c55e' : '#64748b');
+      rimG.addColorStop(1, isLitSecret ? '#14532d' : '#1e293b');
       ctx.fillStyle = rimG;
       ctx.beginPath();
       ctx.arc(sh.x, sh.y, sh.radius + 4, 0, Math.PI * 2);
       ctx.fill();
 
       // Tamsus duobės vidus
-      ctx.fillStyle = '#020617';
+      ctx.fillStyle = isLitSecret ? '#052e16' : '#020617';
       ctx.beginPath();
       ctx.arc(sh.x, sh.y, sh.radius - 1, 0, Math.PI * 2);
       ctx.fill();
@@ -1605,7 +1606,7 @@ export class PinballRenderer {
         ctx.translate(sh.x, sh.y);
         const outerR = sh.radius + 14 + pulse * 6;
         ctx.strokeStyle = '#4ade80';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3.8;
         ctx.beginPath();
         ctx.arc(0, 0, outerR, 0, Math.PI * 2);
         ctx.stroke();

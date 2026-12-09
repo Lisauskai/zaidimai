@@ -1,9 +1,50 @@
 // ==================== MISIJŲ GRANDINĖS IR WIZARD MODE VARIKLIS ====================
 
+export const BASE_MULTIPLIER_MIN = 1;
+export const BASE_MULTIPLIER_MAX = 5;
+export const MAX_EFFECTIVE_MULTIPLIER = 10;
+
+export function clampBaseMultiplier(value) {
+  const n = Math.floor(Number(value) || BASE_MULTIPLIER_MIN);
+  return Math.max(BASE_MULTIPLIER_MIN, Math.min(BASE_MULTIPLIER_MAX, n));
+}
+
+export function computeEffectiveMultiplier(baseMultiplier, wizardActive = false, powerMultiplier = 1) {
+  const base = clampBaseMultiplier(baseMultiplier);
+  const bonusMult = Math.max(1, wizardActive ? 3 : 1, Math.floor(Number(powerMultiplier) || 1));
+  return Math.min(MAX_EFFECTIVE_MULTIPLIER, base * bonusMult);
+}
+
+export class MultiplierState {
+  constructor() {
+    this.base = BASE_MULTIPLIER_MIN;
+  }
+
+  increment(by = 1) {
+    this.base = clampBaseMultiplier(this.base + (Number(by) || 1));
+    return this.base;
+  }
+
+  resetOnBallLoss() {
+    this.base = BASE_MULTIPLIER_MIN;
+    return this.base;
+  }
+
+  getEffective(wizardActive = false, powerMultiplier = 1) {
+    return computeEffectiveMultiplier(this.base, wizardActive, powerMultiplier);
+  }
+}
+
 export class MissionManager {
   constructor(tableDef) {
     this.tableDef = tableDef;
-    this.missions = (tableDef?.missions || []).map((m) => ({ ...m }));
+    this.missions = (tableDef?.missions || []).map((m) => {
+      const copy = { ...m };
+      if (copy.type === 'ramps') {
+        copy.goal = Math.min(2, Math.max(1, Number(copy.goal) || 2));
+      }
+      return copy;
+    });
     this.currentIndex = 0;
     this.progress = 0;
     this.completedCount = 0;
@@ -31,6 +72,17 @@ export class MissionManager {
   isBossVulnerable() {
     const m = this.getCurrentMission();
     return Boolean(m && m.type === 'boss');
+  }
+
+  getSecretPortalHint(physics = null) {
+    const shLabel = physics?.sinkholes?.find((s) => s.mode === 'secret_portal')?.label;
+    if (shLabel) return shLabel;
+    const id = this.tableDef?.id;
+    if (id === 'volcano') return 'KORALŲ URVAS';
+    if (id === 'workshop') return 'SEIFO LIUKAS';
+    if (id === 'station') return '0G PORTALAS';
+    const shFromDef = this.tableDef?.geometry?.sinkholes?.find((s) => s.mode === 'secret_portal')?.label;
+    return shFromDef || 'SLAPTAS PORTALAS';
   }
 
   syncPhysicsFlags(physics) {
@@ -63,8 +115,11 @@ export class MissionManager {
     this.syncPhysicsFlags(physics);
 
     if (physics) {
-      const activeCount = physics.balls.filter((b) => !b.capturedBy).length;
-      const needed = Math.max(0, 3 - activeCount);
+      const activeCount = physics.getActiveBallCount
+        ? physics.getActiveBallCount()
+        : physics.balls.filter((b) => !b._lockedConsumed).length;
+      const maxBalls = physics.maxActiveBalls ?? 3;
+      const needed = Math.max(0, maxBalls - activeCount);
       if (needed > 0) {
         const origin = physics.boss
           ? {
@@ -124,7 +179,11 @@ export class MissionManager {
         return { progressChanged: true };
       }
     } else if (m.type === 'secret_portal') {
-      if (ev.type === 'secret_portal_enter' || ev.type === 'secret_room_completed') {
+      if (
+        ev.type === 'secret_portal_enter' ||
+        (ev.type === 'secret_room_completed' &&
+          (!ev.roomId || !this.tableDef?.secretRoom || ev.roomId === this.tableDef.secretRoom))
+      ) {
         this.progress = m.goal;
         return this._advanceMission(physics, m);
       }
@@ -273,9 +332,14 @@ export class MissionManager {
       };
     }
 
+    const titleText =
+      m.type === 'secret_portal'
+        ? `🗝️ ${this.getSecretPortalHint()} ATVIRAS! Šauk į žalią portalą!`
+        : `${m.title} — ${m.desc}`;
+
     return {
       kicker: `MISIJA ${m.step} / ${this.missions.length}`,
-      title: `${m.title} — ${m.desc}`,
+      title: titleText,
       progressText: `${Math.min(this.progress, m.goal)} / ${m.goal}`,
       isWizard: false,
       color: m.type === 'secret_portal' ? '#22c55e' : m.type === 'boss' ? '#f43f5e' : '#38bdf8'

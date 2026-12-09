@@ -1,5 +1,5 @@
 // ==================== 2 STALAS: „BUBIŲ IŠRADĖJO DIRBTUVĖS“ (3 AUKŠTŲ MECHANINIS BOKŠTAS • 800×1880) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261208k';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261209a';
 
 const cabinet = createStandardCabinet('#f59e0b', 800, 1880);
 
@@ -154,7 +154,7 @@ export const WORKSHOP_TABLE = {
         speed: 118,
         waveAmp: 0,
         waveFreq: 0,
-        score: 2500,
+        score: 550,
         impulse: 740,
         hitsRequired: 3,
         unlockRoomId: 'train_tunnel',

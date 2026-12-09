@@ -137,8 +137,11 @@ export class PowerManager {
     if (def.id === 'shield' && physics?.setCenterShield) {
       physics.setCenterShield(true);
     } else if (def.id === 'rainbow_multiball' && physics?.spawnMultiball) {
-      const activeCount = physics.balls.filter((b) => !b.capturedBy).length;
-      const needed = Math.max(0, 3 - activeCount);
+      const activeCount = physics.getActiveBallCount
+        ? physics.getActiveBallCount()
+        : physics.balls.filter((b) => !b._lockedConsumed).length;
+      const maxBalls = physics.maxActiveBalls ?? 3;
+      const needed = Math.max(0, maxBalls - activeCount);
       if (needed > 0) {
         physics.spawnMultiball(needed, { x: physics.playCenterX ?? 372, y: 460, layer: 0 });
       }
@@ -237,7 +240,7 @@ export class PowerManager {
     if (!ev || !this.activeId || !physics) return out;
 
     if (this.activeId === 'fire') {
-      if (ev.type === 'boss_hit' && physics.boss && physics.boss.hp > 0) {
+      if (ev.type === 'boss_hit' && physics.boss && physics.boss.vulnerable && physics.boss.hp > 0) {
         physics.boss.hp -= 1;
         out.popups.push({
           x: physics.boss.x,
@@ -246,6 +249,7 @@ export class PowerManager {
           color: '#f97316'
         });
         if (physics.boss.hp === 0) {
+          physics.boss.vulnerable = false;
           out.extraEvents.push({
             type: 'boss_defeated',
             id: physics.boss.id,

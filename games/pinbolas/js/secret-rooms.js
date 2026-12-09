@@ -1,5 +1,5 @@
 // ==================== 6 UNIKALIŲ SLAPTŲ KAMBARIŲ ARENOS ====================
-import { PinballPhysics, createFlipperGuideWall } from './physics.js?v=20261208k';
+import { PinballPhysics, createFlipperGuideWall } from './physics.js?v=20261209a';
 
 function createClosedRoomWalls(flippers, borderColor, floorColor, bottomY = 995, roomHeight = 1050) {
   const fl = flippers[0];
@@ -200,7 +200,7 @@ function createCoralCaveDef() {
       orbitAngle: idx * 0.7,
       orbitSpeed: 1.5 * dir,
       radius: 19,
-      score: 260,
+      score: 160,
       mult: 5,
       color: '#67e8f9'
     });
@@ -221,6 +221,7 @@ function createCoralCaveDef() {
     fluidDrag: 0.22,
     noDrain: true,
     ballCount: 1,
+    clearedAllBonus: 5000,
     minBallSpeed: 240,
     useMagneticPulses: false,
     theme: {
@@ -276,8 +277,8 @@ function createAsteroidShooterDef() {
         swayAmp: 12,
         swayFreq: 1.2 + rIdx * 0.2,
         phase: (rIdx * 4 + cIdx) * 0.65,
-        score: 2000,
-        crackScore: 500,
+        score: 800,
+        crackScore: 250,
         color: colors[(rIdx + cIdx) % colors.length]
       });
     });
@@ -292,12 +293,12 @@ function createAsteroidShooterDef() {
     id: 'asteroid_shooter',
     name: 'Asteroidų Šaudykla',
     subtitle: 'Arkanoid + pinbolo arena! Daužyk krentančius asteroidus ir rink deimantus!',
-    ruleText: '☄️ ASTEROIDŲ ŠAUDYKLA – Daužyk krentančius asteroidus! Visi = +20 000!',
+    ruleText: '☄️ ASTEROIDŲ ŠAUDYKLA – Daužyk krentančius asteroidus! Visi = +6 000!',
     duration: 25,
     gravity: 780,
     noDrain: true,
     ballCount: 1,
-    clearedAllBonus: 20000,
+    clearedAllBonus: 6000,
     useMagneticPulses: false,
     theme: {
       primary: '#38bdf8',
@@ -341,13 +342,13 @@ function createTrainTunnelDef() {
   return {
     id: 'train_tunnel',
     name: 'Garvežio Tunelis',
-    subtitle: '3 bėgių krovininiai traukinukai! Vagonai +2 500× combo, Auksinis garvežys +10 000!',
-    ruleText: '🚂 GARVEŽIO TUNELIS – Vagonai +2 500×, Auksinis garvežys +10 000!',
+    subtitle: '3 bėgių krovininiai traukinukai! Vagonai +600× combo, Auksinis garvežys +3 000!',
+    ruleText: '🚂 GARVEŽIO TUNELIS – Vagonai +600×, Auksinis garvežys +3 000!',
     duration: 28,
     gravity: 820,
     noDrain: true,
     ballCount: 1,
-    clearedAllBonus: 10000,
+    clearedAllBonus: 5000,
     useMagneticPulses: false,
     theme: {
       primary: '#f59e0b',
@@ -391,8 +392,8 @@ function createTrainTunnelDef() {
           carSpacing: 64,
           carRadius: 21,
           isGolden: true,
-          locoScore: 10000,
-          wagonScore: 2500,
+          locoScore: 3000,
+          wagonScore: 600,
           color: '#fde047'
         },
         {
@@ -408,7 +409,7 @@ function createTrainTunnelDef() {
           carSpacing: 60,
           carRadius: 20,
           isGolden: false,
-          wagonScore: 2500,
+          wagonScore: 600,
           color: '#34d399'
         },
         {
@@ -424,7 +425,7 @@ function createTrainTunnelDef() {
           carSpacing: 60,
           carRadius: 20,
           isGolden: false,
-          wagonScore: 2500,
+          wagonScore: 600,
           color: '#f97316'
         }
       ]
@@ -439,12 +440,12 @@ function createLavaMinecartsDef() {
   ];
 
   const magmaBubbles = [
-    { id: 'mb_1', x: 155, y: 360, minY: 165, maxY: 785, radius: 27, vy: -64, swayAmp: 22, swayFreq: 1.7, phase: 0.2, impulse: 720, score: 1200, color: '#fb923c' },
-    { id: 'mb_2', x: 295, y: 640, minY: 165, maxY: 785, radius: 27, vy: -58, swayAmp: 24, swayFreq: 1.9, phase: 1.1, impulse: 720, score: 1200, color: '#f97316' },
-    { id: 'mb_3', x: 425, y: 390, minY: 165, maxY: 785, radius: 28, vy: -70, swayAmp: 20, swayFreq: 2.0, phase: 2.3, impulse: 740, score: 1200, color: '#fbbf24' },
-    { id: 'mb_4', x: 545, y: 710, minY: 165, maxY: 785, radius: 27, vy: -60, swayAmp: 25, swayFreq: 1.6, phase: 3.1, impulse: 720, score: 1200, color: '#f97316' },
-    { id: 'mb_5', x: 645, y: 420, minY: 165, maxY: 785, radius: 27, vy: -66, swayAmp: 22, swayFreq: 1.8, phase: 4.2, impulse: 720, score: 1200, color: '#fb7185' },
-    { id: 'mb_6', x: 220, y: 760, minY: 165, maxY: 785, radius: 26, vy: -55, swayAmp: 24, swayFreq: 2.1, phase: 5.0, impulse: 720, score: 1200, color: '#fbbf24' }
+    { id: 'mb_1', x: 155, y: 360, minY: 165, maxY: 785, radius: 27, vy: -64, swayAmp: 22, swayFreq: 1.7, phase: 0.2, impulse: 720, score: 400, color: '#fb923c' },
+    { id: 'mb_2', x: 295, y: 640, minY: 165, maxY: 785, radius: 27, vy: -58, swayAmp: 24, swayFreq: 1.9, phase: 1.1, impulse: 720, score: 400, color: '#f97316' },
+    { id: 'mb_3', x: 425, y: 390, minY: 165, maxY: 785, radius: 28, vy: -70, swayAmp: 20, swayFreq: 2.0, phase: 2.3, impulse: 740, score: 400, color: '#fbbf24' },
+    { id: 'mb_4', x: 545, y: 710, minY: 165, maxY: 785, radius: 27, vy: -60, swayAmp: 25, swayFreq: 1.6, phase: 3.1, impulse: 720, score: 400, color: '#f97316' },
+    { id: 'mb_5', x: 645, y: 420, minY: 165, maxY: 785, radius: 27, vy: -66, swayAmp: 22, swayFreq: 1.8, phase: 4.2, impulse: 720, score: 400, color: '#fb7185' },
+    { id: 'mb_6', x: 220, y: 760, minY: 165, maxY: 785, radius: 26, vy: -55, swayAmp: 24, swayFreq: 2.1, phase: 5.0, impulse: 720, score: 400, color: '#fbbf24' }
   ];
 
   return {
@@ -456,7 +457,7 @@ function createLavaMinecartsDef() {
     gravity: 840,
     noDrain: true,
     ballCount: 1,
-    clearedAllBonus: 10000,
+    clearedAllBonus: 5000,
     useMagneticPulses: false,
     theme: {
       primary: '#f97316',
@@ -508,7 +509,7 @@ function createLavaMinecartsDef() {
           carSpacing: 64,
           carRadius: 21,
           isGolden: false,
-          wagonScore: 2500,
+          wagonScore: 600,
           color: '#fbbf24'
         },
         {
@@ -524,7 +525,7 @@ function createLavaMinecartsDef() {
           carSpacing: 64,
           carRadius: 21,
           isGolden: false,
-          wagonScore: 2500,
+          wagonScore: 600,
           color: '#f43f5e'
         }
       ],
@@ -558,7 +559,8 @@ export class SecretRoomManager {
     this.introTimer = 0;
     this.clearedTargetIds = new Set();
     this.totalTargets = 0;
-    this.clearedAllBonus = 10000;
+    this.clearedAllBonus = 5000;
+    this.savedMainBallCount = 1;
     this.trainCombo = 0;
     this.trainComboTimer = 0;
   }
@@ -576,11 +578,12 @@ export class SecretRoomManager {
     });
   }
 
-  enter(roomId, returnSinkholeId = null) {
+  enter(roomId, returnSinkholeId = null, savedBallCount = 1) {
     const factory = SECRET_ROOMS[roomId] || SECRET_ROOMS.zero_g_reactor;
     this.roomDef = factory();
     this.roomId = this.roomDef.id;
     this.returnSinkholeId = returnSinkholeId;
+    this.savedMainBallCount = Math.max(1, Math.min(3, Math.floor(Number(savedBallCount) || 1)));
     this.physics = new PinballPhysics(this.roomDef);
     this.physics.balls = [];
     this.active = true;
@@ -590,7 +593,7 @@ export class SecretRoomManager {
     this.introTimer = 1.2;
     this.gravityFlipTimer = this.roomDef.gravityFlipInterval || 0;
     this.gravityDir = -1;
-    this.clearedAllBonus = this.roomDef.clearedAllBonus ?? 10000;
+    this.clearedAllBonus = this.roomDef.clearedAllBonus ?? 5000;
     this.trainCombo = 0;
     this.trainComboTimer = 0;
     this.clearedTargetIds.clear();
@@ -712,23 +715,23 @@ export class SecretRoomManager {
         this.roomScore += ev.score || 150;
         if (ev.id) this.clearedTargetIds.add(ev.id);
       } else if (ev.type === 'asteroid_crack') {
-        this.roomScore += ev.score || 500;
+        this.roomScore += ev.score || 250;
       } else if (ev.type === 'asteroid_destroy') {
-        this.roomScore += ev.score || 2000;
+        this.roomScore += ev.score || 800;
         if (ev.id) this.clearedTargetIds.add(ev.id);
       } else if (ev.type === 'toy_pickup') {
-        this.roomScore += ev.score || 500;
+        this.roomScore += ev.score || 250;
       } else if (ev.type === 'tunnel_wagon_hit') {
         this.trainCombo = Math.min(4, this.trainCombo + 1);
         this.trainComboTimer = 3.5;
-        const pts = (ev.score || 2500) * this.trainCombo;
+        const pts = (ev.score || 600) * this.trainCombo;
         ev.awardedScore = pts;
         ev.combo = this.trainCombo;
         this.roomScore += pts;
       } else if (ev.type === 'tunnel_train_jackpot') {
-        this.roomScore += ev.score || 10000;
+        this.roomScore += ev.score || 3000;
       } else if (ev.type === 'magma_bubble_pop') {
-        this.roomScore += ev.score || 1200;
+        this.roomScore += ev.score || 400;
       } else if (
         ev.type === 'drop_target_group' ||
         ev.type === 'bumper' ||
@@ -756,6 +759,7 @@ export class SecretRoomManager {
         roomName: this.roomDef.name,
         roomScore: this.roomScore,
         returnSinkholeId: this.returnSinkholeId,
+        savedMainBallCount: this.savedMainBallCount,
         events
       };
       this.active = false;

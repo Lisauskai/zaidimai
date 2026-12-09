@@ -10,6 +10,8 @@ export const MAX_DT = 1 / 60;
 export const DEFAULT_BALL_RADIUS = 13;
 export const DEFAULT_MAX_SPEED = 2600;
 export const DEFAULT_GRAVITY_Y = 900;
+export const MAX_ACTIVE_BALLS = 3;
+export const MULTIBALL_COOLDOWN = 12;
 
 function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
@@ -311,6 +313,8 @@ export class PinballPhysics {
     this.noDrain = Boolean(this.table.noDrain || geo.noDrain);
     this.drainY = Number(this.table.drainY ?? geo.drainY) || this.height - 15;
     this.simTime = 0;
+    this.multiballCooldown = 0;
+    this.maxActiveBalls = Number(options.maxActiveBalls) || MAX_ACTIVE_BALLS;
 
     const rawBF = geo.bounceFloor || this.table.bounceFloor || null;
     this.bounceFloor = rawBF
@@ -380,7 +384,7 @@ export class PinballPhysics {
           x: r.entry?.x ?? 0,
           y: r.entry?.y ?? 0,
           radius: r.entry?.radius ?? 30,
-          minSpeed: r.entry?.minSpeed ?? 240,
+          minSpeed: r.entry?.minSpeed ?? 180,
           dirX: rawDx / dirLen,
           dirY: rawDy / dirLen
         },
@@ -587,7 +591,7 @@ export class PinballPhysics {
       waveAmp: mt.waveAmp ?? 0,
       waveFreq: mt.waveFreq ?? 0,
       phase: mt.phase ?? 0,
-      score: Number(mt.score) || 2500,
+      score: Number(mt.score) || 600,
       impulse: Number(mt.impulse) || 740,
       hitsRequired: Number(mt.hitsRequired) || 3,
       hits: 0,
@@ -604,7 +608,8 @@ export class PinballPhysics {
       flash: 0,
       wobble: 0,
       cannonFlash: 0,
-      hitCooldown: 0
+      hitCooldown: 0,
+      roomCooldown: 0
     }));
 
     this.toyPickups = [];
@@ -1264,7 +1269,14 @@ export class PinballPhysics {
     return item;
   }
 
+  getActiveBallCount() {
+    return this.balls.filter((b) => !b._lockedConsumed).length;
+  }
+
   spawnBall(x = null, y = null, opts = {}) {
+    if (!opts.ignoreCap && this.getActiveBallCount() >= this.maxActiveBalls) {
+      return null;
+    }
     const r = Number(opts.radius) || this.ballRadius;
     const spawnX = x !== null ? x : this.plunger.x;
     const spawnY = y !== null ? y : this.plunger.restY - r - 2;
@@ -1308,20 +1320,35 @@ export class PinballPhysics {
     return ball;
   }
 
-  spawnMultiball(count = 2, origin = null) {
+  spawnMultiball(count = 2, origin = null, opts = {}) {
+    if (!opts.force && this.multiballCooldown > 0) {
+      return [];
+    }
+    const allowed = Math.max(0, this.maxActiveBalls - this.getActiveBallCount());
+    const toSpawn = Math.min(Math.max(0, Number(count) || 0), allowed);
+    if (toSpawn <= 0) {
+      return [];
+    }
     const spawned = [];
     const baseX = origin?.x ?? 380;
     const baseY = origin?.y ?? 480;
-    for (let i = 0; i < count; i++) {
-      const spread = (i - (count - 1) / 2) * 150;
+    for (let i = 0; i < toSpawn; i++) {
+      const spread = (i - (toSpawn - 1) / 2) * 150;
       const b = this.spawnBall(baseX + (i - 0.5) * 20, baseY, {
         vx: spread + (Math.random() - 0.5) * 50,
         vy: -190 - i * 35,
         layer: origin?.layer ?? 0
       });
-      spawned.push(b);
+      if (b) spawned.push(b);
     }
-    this._emit({ type: 'multiball_started', count: spawned.length });
+    if (spawned.length > 0) {
+      this.multiballCooldown = MULTIBALL_COOLDOWN;
+      this._emit({
+        type: 'multiball_started',
+        count: spawned.length,
+        totalBalls: this.getActiveBallCount()
+      });
+    }
     return spawned;
   }
 
@@ -1552,10 +1579,10 @@ export class PinballPhysics {
     let ax = this.gravityX;
     let ay = ball.layer === 1 ? this.gravityY * 0.28 : this.gravityY;
 
-    // 4 saugiklis: švelni kilimo ir bėgio pagalba stipriai užšautam kamuoliukui ant rampos
+    // 4 saugiklis: švelni kilimo ir bėgio pagalba užšautam kamuoliukui ant rampos
     if (ball.layer === 1 && ball.activeRampId) {
       const ramp = this._rampMap.get(ball.activeRampId);
-      if (ramp && ramp.points.length >= 2 && ball.rampEntrySpeed >= 520) {
+      if (ramp && ramp.points.length >= 2 && ball.rampEntrySpeed >= 300) {
         const poly = distanceToPolyline(ball.x, ball.y, ramp.points);
         if (poly.segIdx >= 0) {
           const p0 = ramp.points[poly.segIdx];
@@ -1566,13 +1593,13 @@ export class PinballPhysics {
           const tx = dx / len;
           const ty = dy / len;
           const vTan = ball.vx * tx + ball.vy * ty;
-          if (vTan > 140) {
-            if (ty < -0.05 && vTan < 540) {
-              ax += tx * 420;
-              ay += ty * 420;
-            } else if (ty >= -0.05 && vTan < 360) {
-              ax += tx * 180;
-              ay += ty * 180;
+          if (vTan > 40) {
+            if (ty < -0.05 && vTan < 580) {
+              ax += tx * 480;
+              ay += ty * 480;
+            } else if (ty >= -0.05 && vTan < 420) {
+              ax += tx * 240;
+              ay += ty * 240;
             }
           }
         }
@@ -2100,7 +2127,7 @@ export class PinballPhysics {
       ball.vx += ax * subDt;
       ball.vy += ay * subDt;
 
-      const damping = ball.layer === 1 && ball.rampEntrySpeed >= 520 ? 0.99995 : 0.9997;
+      const damping = ball.layer === 1 && ball.rampEntrySpeed >= 300 ? 0.99995 : 0.9997;
       ball.vx *= damping;
       ball.vy *= damping;
       if (this.fluidDrag > 0) {
@@ -2356,7 +2383,7 @@ export class PinballPhysics {
           }
           mt.flash = 1;
           if (mt.hitCooldown <= 0) {
-            mt.hitCooldown = 0.2;
+            mt.hitCooldown = 0.35;
             mt.hits += 1;
             this._emit({
               type: 'moving_target',
@@ -2408,7 +2435,7 @@ export class PinballPhysics {
           }
           toy.flash = 1;
           if (toy.hitCooldown <= 0) {
-            toy.hitCooldown = 0.28;
+            toy.hitCooldown = 0.35;
             toy.wobble = 1;
             toy.hits += 1;
             if (toy.reverseOnHit) {
@@ -2424,7 +2451,7 @@ export class PinballPhysics {
                   vx: dxOff * 1.4,
                   vy: 90,
                   radius: 17,
-                  score: 600,
+                  score: 250,
                   color: '#34d399',
                   layer: toy.layer,
                   life: 12
@@ -2434,7 +2461,12 @@ export class PinballPhysics {
             let unlockedRoom = null;
             let reportedHits = toy.hits;
             if (toy.hits >= toy.hitsRequired) {
-              unlockedRoom = toy.unlockRoomId || null;
+              if (toy.roomCooldown <= 0) {
+                unlockedRoom = toy.unlockRoomId || null;
+                if (unlockedRoom) {
+                  toy.roomCooldown = 35;
+                }
+              }
               reportedHits = toy.hitsRequired;
               toy.hits = 0;
               toy.unlockedCount += 1;
@@ -2504,7 +2536,7 @@ export class PinballPhysics {
                 vx: dirSign * 95,
                 vy: 140,
                 radius: 15,
-                score: 500,
+                score: 250,
                 color: '#67e8f9',
                 layer: ast.layer,
                 life: 8
@@ -2529,7 +2561,7 @@ export class PinballPhysics {
         for (const c of tr.cars) {
           const hit = this._collideCircleBody(ball, c.x, c.y, tr.carRadius, 0.86, 650);
           if (hit && c.hitCooldown <= 0) {
-            c.hitCooldown = 0.22;
+            c.hitCooldown = 0.35;
             c.flash = 1;
             if (tr.isGolden && c.isLoco) {
               this._emit({
@@ -2974,7 +3006,8 @@ export class PinballPhysics {
       for (const sh of this.sinkholes) {
         if (sh.layer !== ball.layer || sh.capturedBallId !== null || sh.cooldown > 0) continue;
         const dist = Math.hypot(ball.x - sh.x, ball.y - sh.y);
-        if (dist <= sh.radius * 0.85) {
+        const catchR = sh.mode === 'secret_portal' && sh.unlocked ? sh.radius * 0.85 + 6 : sh.radius * 0.85;
+        if (dist <= catchR) {
           sh.capturedBallId = ball.id;
           sh.flash = 1;
           ball.capturedBy = sh.id;
@@ -3093,18 +3126,35 @@ export class PinballPhysics {
             }
           } else {
             bl.lockedCount = 0;
-            bl.releaseQueue = bl.maxLocks;
-            bl.releaseTimer = 0.05;
             bl.cooldown = 1.6;
-            this._emit({
-              type: 'ball_lock_multiball',
-              id: bl.id,
-              count: bl.maxLocks,
-              score: bl.multiballBonus,
-              x: bl.x,
-              y: bl.y,
-              ballId: ball.id
-            });
+            const remainingActive = this.balls.filter((b) => b !== ball && !b._lockedConsumed).length;
+            if (this.multiballCooldown <= 0) {
+              this.multiballCooldown = MULTIBALL_COOLDOWN;
+              bl.releaseQueue = Math.max(1, Math.min(bl.maxLocks, this.maxActiveBalls - remainingActive));
+              bl.releaseTimer = 0.05;
+              this._emit({
+                type: 'ball_lock_multiball',
+                id: bl.id,
+                count: bl.releaseQueue,
+                score: bl.multiballBonus,
+                x: bl.x,
+                y: bl.y,
+                ballId: ball.id
+              });
+            } else {
+              bl.releaseQueue = remainingActive === 0 ? 1 : 0;
+              bl.releaseTimer = 0.05;
+              this._emit({
+                type: 'ball_locked',
+                id: bl.id,
+                lockedCount: bl.maxLocks,
+                maxLocks: bl.maxLocks,
+                score: bl.scorePerLock,
+                x: bl.x,
+                y: bl.y,
+                ballId: ball.id
+              });
+            }
           }
           break;
         }
@@ -3211,7 +3261,7 @@ export class PinballPhysics {
 
         const hit = this._collideCircleBody(ball, boss.x, boss.y, boss.radius, 0.85, 700);
         if (hit && boss.hitCooldown <= 0) {
-          boss.hitCooldown = 0.25;
+          boss.hitCooldown = 0.35;
           let shieldBlocked = false;
           if (boss.type === 'golem') {
             const ang = Math.atan2(hit.ny, hit.nx);
@@ -3248,6 +3298,7 @@ export class PinballPhysics {
                 ballId: ball.id
               });
               if (boss.hp === 0) {
+                boss.vulnerable = false;
                 this._emit({
                   type: 'boss_defeated',
                   id: boss.id,
@@ -3311,12 +3362,39 @@ export class PinballPhysics {
             const distEntry = Math.hypot(ball.x - ramp.entry.x, ball.y - ramp.entry.y);
             if (distEntry <= ramp.entry.radius) {
               const vAlong = ball.vx * ramp.entry.dirX + ball.vy * ramp.entry.dirY;
-              if (ball.vy < -260 && vAlong > Math.max(240, ramp.entry.minSpeed)) {
+              if (ball.vy < -185 && vAlong > Math.max(180, Math.min(180, ramp.entry.minSpeed))) {
                 ball.layer = 1;
                 ball.activeRampId = ramp.id;
                 ball.rampGrace = 0.15;
                 ball.rampTime = 0;
-                ball.rampEntrySpeed = vAlong;
+                if (ramp.points.length >= 2) {
+                  const p0 = ramp.points[0];
+                  const p1 = ramp.points[1];
+                  const rdx = p1.x - p0.x;
+                  const rdy = p1.y - p0.y;
+                  const rLen = Math.hypot(rdx, rdy) || 1;
+                  const ux = rdx / rLen;
+                  const uy = rdy / rLen;
+                  const nx = -uy;
+                  const ny = ux;
+                  const relX = ball.x - p0.x;
+                  const relY = ball.y - p0.y;
+                  const along = clamp(relX * ux + relY * uy, 4, Math.min(36, rLen * 0.45));
+                  const maxLat = Math.max(2, ramp.halfWidth - ball.r - 3);
+                  const lat = clamp(relX * nx + relY * ny, -maxLat, maxLat);
+                  ball.x = p0.x + ux * along + nx * lat;
+                  ball.y = p0.y + uy * along + ny * lat;
+                  ball.prevX = ball.x;
+                  ball.prevY = ball.y;
+
+                  const vTrack = Math.max(vAlong, Math.hypot(ball.vx, ball.vy) * 0.72);
+                  const vLat = (ball.vx * nx + ball.vy * ny) * 0.25;
+                  ball.vx = ux * vTrack + nx * vLat;
+                  ball.vy = uy * vTrack + ny * vLat;
+                  ball.rampEntrySpeed = vTrack;
+                } else {
+                  ball.rampEntrySpeed = vAlong;
+                }
                 ball.bounceHistory = [];
                 ball.slingshotWindowHits = [];
                 ramp.flash = 1;
@@ -3404,6 +3482,7 @@ export class PinballPhysics {
     const dt = clamp(Number(rawDt) || 0, 0, MAX_DT);
     if (dt <= 0) return [];
     this.simTime += dt;
+    if (this.multiballCooldown > 0) this.multiballCooldown = Math.max(0, this.multiballCooldown - dt);
 
     if (this.hasPlunger && this.plunger.charging) {
       this.plunger.pull = clamp(this.plunger.pull + dt * 1.15, 0, 1);
@@ -3466,6 +3545,7 @@ export class PinballPhysics {
       if (toy.wobble > 0) toy.wobble = Math.max(0, toy.wobble - dt * 3.5);
       if (toy.cannonFlash > 0) toy.cannonFlash = Math.max(0, toy.cannonFlash - dt * 4.5);
       if (toy.hitCooldown > 0) toy.hitCooldown = Math.max(0, toy.hitCooldown - dt);
+      if (toy.roomCooldown > 0) toy.roomCooldown = Math.max(0, toy.roomCooldown - dt);
     }
     if (this.toyPickups.length > 0) {
       const maxX = this.hasPlunger ? this.width - 80 : this.width - 48;

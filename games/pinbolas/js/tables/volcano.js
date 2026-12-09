@@ -1,12 +1,12 @@
 // ==================== 3 STALAS: „UGNIKALNIO LOBIŲ SALA“ (ASIMETRINIS SALOS KRATERIS • 920×1780) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261208k';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261209a';
 
 const cabinet = createStandardCabinet('#f97316', 920, 1780);
 
 const flippers = [
   // 1 AUKŠTAS (2 apatinės plačiosios mentelės su asimetriškais Tiki uolų atmuštuvais!)
-  { id: 'v_f1_l', side: 'left', floor: 1, x: 294, y: 1615, length: 118, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.56, upSpeed: 26, downSpeed: 18, restitution: 0.78, color: '#fbbf24' },
-  { id: 'v_f1_r', side: 'right', floor: 1, x: 570, y: 1615, length: 118, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 26, downSpeed: 18, restitution: 0.78, color: '#fbbf24' },
+  { id: 'v_f1_l', side: 'left', floor: 1, x: 294, y: 1615, length: 118, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.56, upSpeed: 29, downSpeed: 18, restitution: 0.84, color: '#fbbf24' },
+  { id: 'v_f1_r', side: 'right', floor: 1, x: 570, y: 1615, length: 118, baseRadius: 14, tipRadius: 8, restAngle: Math.PI - 0.42, activeAngle: Math.PI + 0.56, upSpeed: 29, downSpeed: 18, restitution: 0.84, color: '#fbbf24' },
   // 2 AUKŠTAS: vienintelė galinga viršutinė kairioji „snaiperio“ mentelė šūviams į Kraterį dešinėje ir Koralų portalą!
   { id: 'v_f2_l', side: 'left', floor: 2, x: 165, y: 565, length: 118, baseRadius: 14, tipRadius: 8, restAngle: 0.42, activeAngle: -0.56, upSpeed: 28, downSpeed: 19, restitution: 0.8, color: '#f97316' }
 ];
@@ -49,8 +49,8 @@ export const VOLCANO_TABLE = {
       step: 2,
       type: 'ramps',
       title: 'Kopimas į kraterį',
-      desc: '3 kartus užkilk Džiunglių ar Magmos rampa ant Kraterio terasos!',
-      goal: 3,
+      desc: '2 kartus užkilk Džiunglių ar Magmos rampa ant Kraterio terasos!',
+      goal: 2,
       bonus: 1400
     },
     {
@@ -156,7 +156,7 @@ export const VOLCANO_TABLE = {
         rangeX: 195,
         arcY: 24,
         speed: 1.45,
-        score: 500,
+        score: 350,
         impulse: 740,
         color: '#fbbf24',
         label: 'LOBIS'
@@ -178,7 +178,7 @@ export const VOLCANO_TABLE = {
         speed: 128,
         waveAmp: 10,
         waveFreq: 2.8,
-        score: 3000,
+        score: 600,
         impulse: 780,
         hitsRequired: 3,
         reverseOnHit: true,
@@ -246,7 +246,7 @@ export const VOLCANO_TABLE = {
         color: '#10b981',
         width: 48,
         score: 420,
-        entry: { x: 185, y: 1075, radius: 34, minSpeed: 225, dirX: -0.15, dirY: -0.99 },
+        entry: { x: 185, y: 1075, radius: 34, minSpeed: 180, dirX: -0.15, dirY: -0.99 },
         exit: { x: 88, y: 465, radius: 34, dirX: 0.25, dirY: 0.97 },
         points: [
           { x: 185, y: 1080 },
@@ -262,7 +262,7 @@ export const VOLCANO_TABLE = {
         color: '#f97316',
         width: 48,
         score: 420,
-        entry: { x: 645, y: 1085, radius: 34, minSpeed: 225, dirX: 0.15, dirY: -0.99 },
+        entry: { x: 645, y: 1085, radius: 34, minSpeed: 180, dirX: 0.15, dirY: -0.99 },
         exit: { x: 148, y: 492, radius: 36, dirX: 0.16, dirY: 0.99 },
         points: [
           { x: 645, y: 1085 },
