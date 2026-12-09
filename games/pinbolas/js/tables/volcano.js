@@ -1,5 +1,5 @@
 // ==================== 3 STALAS: „UGNIKALNIO LOBIŲ SALA“ (ASIMETRINIS SALOS KRATERIS • 920×1780) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261209a';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261209b';
 
 const cabinet = createStandardCabinet('#f97316', 920, 1780);
 
@@ -181,6 +181,8 @@ export const VOLCANO_TABLE = {
         score: 600,
         impulse: 780,
         hitsRequired: 3,
+        hitSteps: [3, 5, 7],
+        roomCooldownDuration: 90,
         reverseOnHit: true,
         unlockRoomId: 'lava_minecarts',
         color: '#38bdf8'
@@ -220,6 +222,8 @@ export const VOLCANO_TABLE = {
         ejectSpeed: 760,
         score: 300,
         mode: 'quiz',
+        initialCooldown: 35,
+        quizCooldownDuration: 120,
         color: '#fbbf24',
         label: 'VIKTORINA'
       },

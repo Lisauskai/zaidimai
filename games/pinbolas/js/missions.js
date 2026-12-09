@@ -3,6 +3,7 @@
 export const BASE_MULTIPLIER_MIN = 1;
 export const BASE_MULTIPLIER_MAX = 5;
 export const MAX_EFFECTIVE_MULTIPLIER = 10;
+export const BOSS_VICTORY_BONUS = 25000;
 
 export function clampBaseMultiplier(value) {
   const n = Math.floor(Number(value) || BASE_MULTIPLIER_MIN);
@@ -48,6 +49,7 @@ export class MissionManager {
     this.currentIndex = 0;
     this.progress = 0;
     this.completedCount = 0;
+    this.loop = 1;
     this._chargeSubHits = 0;
 
     this.wizardMode = {
@@ -57,6 +59,10 @@ export class MissionManager {
       multiplier: 3,
       cyclesCompleted: 0
     };
+  }
+
+  get tableLoop() {
+    return this.loop;
   }
 
   getCurrentMission() {
@@ -108,6 +114,7 @@ export class MissionManager {
 
   _startWizardMode(physics, completedMission) {
     this.completedCount += 1;
+    this.loop += 1;
     this.wizardMode.active = true;
     this.wizardMode.timeLeft = this.wizardMode.duration;
     this.progress = 0;
@@ -128,15 +135,19 @@ export class MissionManager {
               layer: 0
             }
           : { x: physics.playCenterX ?? 372, y: 460, layer: 0 };
-        physics.spawnMultiball(needed, origin);
+        physics.spawnMultiball(needed, origin, { force: true });
       }
     }
 
     return {
       missionCompleted: true,
+      tableDefeated: true,
+      bossName: physics?.boss?.name || completedMission?.title || 'Stalo Bosas',
+      newLoop: this.loop,
       completedMission,
       nextMission: null,
-      bonus: Number(completedMission.bonus) || 2500,
+      bonus: 0,
+      victoryBonus: BOSS_VICTORY_BONUS,
       wizardStarted: true
     };
   }
@@ -313,10 +324,11 @@ export class MissionManager {
   getDMDState() {
     if (this.wizardMode.active) {
       return {
-        kicker: '🔥 WIZARD MODE • 3 KAMUOLIUKAI',
+        kicker: `🏆 R${this.loop} • 🔥 WIZARD MODE`,
         title: `×3 TAŠKAI! LIKUSIS LAIKAS: ${Math.ceil(this.wizardMode.timeLeft)}s`,
-        progressText: 'VISKAS ŠVIEČIA',
+        progressText: `×3 • ${Math.ceil(this.wizardMode.timeLeft)}s`,
         isWizard: true,
+        loop: this.loop,
         color: '#fde047'
       };
     }
@@ -324,10 +336,11 @@ export class MissionManager {
     const m = this.getCurrentMission();
     if (!m) {
       return {
-        kicker: 'MISIJOS',
+        kicker: this.loop > 1 ? `🏆 R${this.loop} • MISIJOS` : 'MISIJOS',
         title: 'Visos misijos įvykdytos!',
         progressText: '★',
         isWizard: false,
+        loop: this.loop,
         color: '#38bdf8'
       };
     }
@@ -337,11 +350,17 @@ export class MissionManager {
         ? `🗝️ ${this.getSecretPortalHint()} ATVIRAS! Šauk į žalią portalą!`
         : `${m.title} — ${m.desc}`;
 
+    const kicker =
+      this.loop > 1
+        ? `🏆 R${this.loop} • MISIJA ${m.step}/${this.missions.length}`
+        : `MISIJA ${m.step} / ${this.missions.length}`;
+
     return {
-      kicker: `MISIJA ${m.step} / ${this.missions.length}`,
+      kicker,
       title: titleText,
       progressText: `${Math.min(this.progress, m.goal)} / ${m.goal}`,
       isWizard: false,
+      loop: this.loop,
       color: m.type === 'secret_portal' ? '#22c55e' : m.type === 'boss' ? '#f43f5e' : '#38bdf8'
     };
   }

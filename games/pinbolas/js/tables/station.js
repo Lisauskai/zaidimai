@@ -1,5 +1,5 @@
 // ==================== 1 STALAS: „KOSMINĖ STOTIS“ (2 AUKŠTŲ PLATUS WIDEBODY GREITKELIS • 880×1650) ====================
-import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261209a';
+import { createStandardCabinet, createFlipperGuideWall } from '../physics.js?v=20261209b';
 
 const cabinet = createStandardCabinet('#38bdf8', 880, 1650);
 
@@ -168,6 +168,8 @@ export const STATION_TABLE = {
         score: 600,
         impulse: 760,
         hitsRequired: 3,
+        hitSteps: [3, 5, 7],
+        roomCooldownDuration: 90,
         dropStars: true,
         unlockRoomId: 'asteroid_shooter',
         color: '#34d399'
@@ -216,6 +218,8 @@ export const STATION_TABLE = {
         ejectSpeed: 760,
         score: 260,
         mode: 'quiz',
+        initialCooldown: 35,
+        quizCooldownDuration: 120,
         color: '#fbbf24',
         label: 'VIKTORINA'
       },

@@ -29,7 +29,10 @@ export class PinballDMD {
 
   resize() {
     if (!this.canvas || !this.ctx) return;
-    const rect = this.canvas.getBoundingClientRect();
+    const rect =
+      typeof this.canvas.getBoundingClientRect === 'function'
+        ? this.canvas.getBoundingClientRect()
+        : { width: this.canvas.width || 640, height: this.canvas.height || 68 };
     const w = Math.max(260, Math.floor(rect.width) || 640);
     const h = Math.max(46, Math.floor(rect.height) || 54);
     const dpr = Math.min((typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1, 2);
@@ -159,6 +162,7 @@ export class PinballDMD {
     const ballsLeft = Math.max(0, Number(state.ballsRemaining) ?? 3);
     const floorCode = state.floorCode || '1F';
     const dmdInfo = state.dmdInfo || {};
+    const tableLoop = Math.max(1, Number(state.tableLoop ?? dmdInfo.loop) || 1);
     const activePower = state.activePower || null;
 
     // 1. Pagrindinis taškų skaitiklis kairėje (aštrus LED švytėjimas)
@@ -189,13 +193,13 @@ export class PinballDMD {
     } else if (dmdInfo.kicker) {
       bottomText = `${dmdInfo.kicker} • ${dmdInfo.progressText || ''}`;
     }
-    if (bottomText.length > 46) {
-      bottomText = `${bottomText.slice(0, 44)}…`;
+    if (bottomText.length > 50) {
+      bottomText = `${bottomText.slice(0, 48)}…`;
     }
     ctx.fillText(bottomText, 14, h * 0.77);
     ctx.restore();
 
-    // 3. Dešinėje: daugiklis, aukštas ir kamuoliukų rutuliukai
+    // 3. Dešinėje: ratas (R2+), daugiklis, aukštas ir kamuoliukų rutuliukai
     ctx.save();
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
@@ -212,6 +216,16 @@ export class PinballDMD {
     ctx.fillStyle = '#38bdf8';
     ctx.font = "800 13px 'Outfit', monospace";
     ctx.fillText(floorCode, w - 62, h * 0.34);
+
+    // Rato skaitiklis (nuo 2-ojo rato visada matomas viršuje dešinėje)
+    if (tableLoop > 1) {
+      ctx.fillStyle = '#fde047';
+      ctx.shadowColor = '#f59e0b';
+      ctx.shadowBlur = 8;
+      ctx.font = "800 13px 'Fredoka', monospace";
+      ctx.fillText(`🏆 R${tableLoop}`, w - 96, h * 0.34);
+      ctx.shadowBlur = 0;
+    }
 
     // Kamuoliukų LED lemputės
     for (let i = 0; i < 3; i++) {

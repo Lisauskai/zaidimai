@@ -6,21 +6,27 @@ import {
 } from '../../../shared/playtime-timer.js?v=20261207g';
 import { PROFILES } from '../../../shared/edu-bank.js?v=20261207g';
 import { BosasEduGate } from '../../../shared/edu-gate.js?v=20261207g';
-import { PinballPhysics, TABLE_WIDTH, TABLE_HEIGHT, MAX_ACTIVE_BALLS } from './physics.js?v=20261209a';
-import { PinballCamera, getFloorForY, getTableFloors } from './camera.js?v=20261209a';
-import { PinballRenderer } from './renderer.js?v=20261209a';
+import {
+  PinballPhysics,
+  TABLE_WIDTH,
+  TABLE_HEIGHT,
+  MAX_ACTIVE_BALLS,
+  QUIZ_HOLE_COOLDOWN
+} from './physics.js?v=20261209b';
+import { PinballCamera, getFloorForY, getTableFloors } from './camera.js?v=20261209b';
+import { PinballRenderer } from './renderer.js?v=20261209b';
 import {
   TABLES,
   getTableById,
   getAccumulatedPoints,
   isTableUnlocked
-} from './tables/registry.js?v=20261209a';
-import { MissionManager, MultiplierState } from './missions.js?v=20261209a';
-import { SecretRoomManager } from './secret-rooms.js?v=20261209a';
-import { PowerManager, BALL_SKIN_LIST, BALL_SKINS } from './powers.js?v=20261209a';
-import { PowerQuizUI } from './power-quiz.js?v=20261209a';
-import { PinballAudio } from './audio.js?v=20261207n';
-import { PinballDMD } from './dmd.js?v=20261207k';
+} from './tables/registry.js?v=20261209b';
+import { MissionManager, MultiplierState, BOSS_VICTORY_BONUS } from './missions.js?v=20261209b';
+import { SecretRoomManager } from './secret-rooms.js?v=20261209b';
+import { PowerManager, BALL_SKIN_LIST, BALL_SKINS } from './powers.js?v=20261209b';
+import { PowerQuizUI } from './power-quiz.js?v=20261209b';
+import { PinballAudio } from './audio.js?v=20261209b';
+import { PinballDMD } from './dmd.js?v=20261209b';
 
 const SAVE_KEY = 'pinbolas_save_v1';
 
@@ -174,6 +180,13 @@ const canvas = document.getElementById('pinball-canvas');
 const ctx = canvas.getContext('2d');
 const plungerHintPill = document.getElementById('plunger-hint-pill');
 
+const victoryOverlay = document.getElementById('victory-overlay');
+const victoryBossDesc = document.getElementById('victory-boss-desc');
+const victoryBonusPill = document.getElementById('victory-bonus-pill');
+const victoryLoopPill = document.getElementById('victory-loop-pill');
+const btnVictoryContinue = document.getElementById('btn-victory-continue');
+const victoryCountdown = document.getElementById('victory-countdown');
+
 const touchLeftBtn = document.getElementById('touch-left');
 const touchRightBtn = document.getElementById('touch-right');
 const touchPlungerBtn = document.getElementById('touch-plunger');
@@ -216,6 +229,9 @@ let lastTimestamp = 0;
 let gamePaused = false;
 let gameFinishing = false;
 let quizModalOpen = false;
+let victoryOverlayActive = false;
+let victoryAutoTimer = 0;
+const VICTORY_AUTO_DURATION = 4.5;
 let secretRoomExitBanner = null;
 
 let score = 0;
@@ -244,7 +260,7 @@ const activeButtonTouches = new Set();
 const playtimeTimer = initPlaytimeTimer({
   containerSelector: '#top-playtime-slot',
   portalUrl: '../../index.html',
-  shouldCount: () => Boolean(currentProfile && !BosasEduGate.isGateOpen() && !quizModalOpen),
+  shouldCount: () => Boolean(currentProfile && !BosasEduGate.isGateOpen() && !quizModalOpen && !victoryOverlayActive),
   onLock: () => {
     releaseAllInputs();
     gamePaused = true;
@@ -437,6 +453,10 @@ function enterTablesMenu() {
   secretRoomExitBanner = null;
   powerManager.clear(physics);
   quizModalOpen = false;
+  victoryOverlayActive = false;
+  victoryAutoTimer = 0;
+  victoryOverlay?.classList.add('hidden');
+  renderer.resetVictoryCelebration();
   playtimeTimer.setActiveGameplay(false);
   modalSummary.classList.add('hidden');
   renderTablesMenu();
@@ -451,6 +471,10 @@ function abortToProfileScreen() {
   secretRoomExitBanner = null;
   powerManager.clear(physics);
   quizModalOpen = false;
+  victoryOverlayActive = false;
+  victoryAutoTimer = 0;
+  victoryOverlay?.classList.add('hidden');
+  renderer.resetVictoryCelebration();
   playtimeTimer.setActiveGameplay(false);
   playtimeTimer.clearActiveChild();
   currentProfile = null;
@@ -523,10 +547,14 @@ function startTableGame(table) {
   gamePaused = false;
   gameFinishing = false;
   quizModalOpen = false;
+  victoryOverlayActive = false;
+  victoryAutoTimer = 0;
+  victoryOverlay?.classList.add('hidden');
   secretRoomExitBanner = null;
   renderer.popups = [];
   renderer.particles = [];
   renderer.shockwaves = [];
+  renderer.resetVictoryCelebration();
   dmd.reset(0);
   dmd.pushBanner(`🚀 ${activeTable.name.toUpperCase()}`, activeTable.theme?.primary || '#38bdf8', 2.0);
 
@@ -554,6 +582,10 @@ function finishGameWithGate(showSummaryAfter) {
   secretRoomManager.active = false;
   powerManager.clear(physics);
   quizModalOpen = false;
+  victoryOverlayActive = false;
+  victoryAutoTimer = 0;
+  victoryOverlay?.classList.add('hidden');
+  renderer.resetVictoryCelebration();
   releaseAllInputs();
   stopLoop();
 
@@ -694,10 +726,49 @@ function openQuizHoleBonus(sinkholeId, ballX, ballY) {
       audio.playQuizFanfare(false);
     }
     if (physics) {
-      physics.setQuizCooldown(sinkholeId, 25);
+      physics.setQuizCooldown(sinkholeId, QUIZ_HOLE_COOLDOWN);
       physics.releaseSinkhole(sinkholeId);
     }
   });
+}
+
+function formatCooldownClock(seconds) {
+  const total = Math.max(0, Math.ceil(Number(seconds) || 0));
+  const mins = Math.floor(total / 60);
+  const secs = String(total % 60).padStart(2, '0');
+  return `${mins}:${secs}`;
+}
+
+function openVictoryOverlay(bossName, newLoop, victoryBonus, bossX, bossY) {
+  victoryOverlayActive = true;
+  victoryAutoTimer = VICTORY_AUTO_DURATION;
+  releaseAllInputs();
+  renderer.triggerVictoryCelebration(bossX, bossY, 5.5);
+  audio.playVictoryFanfare();
+
+  if (victoryBossDesc) {
+    victoryBossDesc.textContent = `Įveikėte visas 4 misijas ir nugalėjote ${bossName}!`;
+  }
+  if (victoryBonusPill) {
+    victoryBonusPill.textContent = `+${Math.floor(victoryBonus).toLocaleString('lt-LT')} tšk.`;
+  }
+  if (victoryLoopPill) {
+    victoryLoopPill.textContent = `🔥 PRASIDEDA ${newLoop} RATAS + WIZARD MODE (×3)!`;
+  }
+  if (victoryCountdown) {
+    victoryCountdown.textContent = `Tęsiama automatiškai po ${Math.ceil(victoryAutoTimer)}...`;
+  }
+  victoryOverlay?.classList.remove('hidden');
+  dmd.pushBanner(`🏆 STALAS ĮVEIKTAS! R${newLoop} + WIZARD ×3!`, '#fde047', 4.5);
+}
+
+function closeVictoryOverlay() {
+  if (!victoryOverlayActive) return;
+  victoryOverlayActive = false;
+  victoryAutoTimer = 0;
+  victoryOverlay?.classList.add('hidden');
+  renderer.windDownVictoryCelebration();
+  dmd.pushBanner(`👑 R${missionManager?.loop || 2} • WIZARD MODE (×3)!`, '#fde047', 2.4);
 }
 
 // ==================== SLAPTASIS KAMBARYS ====================
@@ -892,7 +963,7 @@ function releaseAllInputs() {
 
 function triggerNudge() {
   const targetPhys = secretRoomManager.active ? secretRoomManager.physics : physics;
-  if (!targetPhys || gamePaused || quizModalOpen || BosasEduGate.isGateOpen()) return;
+  if (!targetPhys || gamePaused || quizModalOpen || victoryOverlayActive || BosasEduGate.isGateOpen()) return;
   if (targetPhys.nudge(0, -1)) {
     camera.addShake(targetPhys.tilted ? 12 : 5, 0.22);
     audio.playNudge(targetPhys.tilted);
@@ -909,6 +980,7 @@ function isActiveGameplayInputAllowed() {
     currentScreen === 'game' &&
     !gamePaused &&
     !quizModalOpen &&
+    !victoryOverlayActive &&
     !BosasEduGate.isGateOpen() &&
     !playtimeTimer.isLocked() &&
     modalSummary.classList.contains('hidden')
@@ -1162,8 +1234,10 @@ function handlePhysicsEvents(events) {
         else if (ev.kind === 'ufo') audio.playUfoZap();
         else audio.playCannon();
         if (ev.unlockRoomId) {
-          dmd.pushBanner(`${icon} ${ev.name.toUpperCase()} 3/3! SLAPTAS KAMBARYS!`, '#4ade80', 2.4);
+          dmd.pushBanner(`${icon} ${ev.name.toUpperCase()} ${ev.hits}/${ev.hitsRequired}! SLAPTAS KAMBARYS!`, '#4ade80', 2.4);
           enterSecretRoom(null, ev.unlockRoomId);
+        } else if (ev.recharging) {
+          dmd.pushBanner(`${icon} ${ev.name.toUpperCase()} (⏳ ${formatCooldownClock(ev.roomCooldown)})`, strobeCol, 1.5);
         } else {
           dmd.pushBanner(`${icon} ${ev.name.toUpperCase()} ${ev.hits}/${ev.hitsRequired}!`, strobeCol, 1.8);
         }
@@ -1277,8 +1351,8 @@ function handlePhysicsEvents(events) {
         openQuizHoleBonus(ev.id, ev.x, ev.y);
         break;
       case 'quiz_hole_recharging':
-        addScore(ev.score, ev.x, ev.y, '#94a3b8');
-        renderer.addPopup(ev.x, ev.y - 16, `KRAUNASI (${Math.ceil(ev.remaining)}s)`, '#cbd5e1');
+        score += Number(ev.score) || 500;
+        renderer.addPopup(ev.x, ev.y - 16, `+${Number(ev.score) || 500} • ⏳ ${formatCooldownClock(ev.remaining)}`, '#fde68a');
         break;
       case 'shield_save':
         renderer.addPopup(ev.x, ev.y - 18, '🛡️ SKYDAS IŠGELBĖJO!', '#34d399');
@@ -1403,27 +1477,31 @@ function handlePhysicsEvents(events) {
       if (mOutcome?.missionCompleted) {
         const cx = physics.playCenterX ?? 372;
         saveMissionProgress();
-        physics.setQuizCooldown(null, 0);
-        addScore(mOutcome.bonus, cx, 420, '#4ade80');
-        renderer.addPopup(cx, 370, `MISIJA ĮVYKDYTA!`, '#4ade80');
-        if (mOutcome.nextMission?.type === 'secret_portal') {
-          const portalLabel = missionManager.getSecretPortalHint
-            ? missionManager.getSecretPortalHint(physics)
-            : 'SLAPTAS PORTALAS';
-          dmd.pushBanner(`🗝️ ${portalLabel} ATVIRAS! Šauk į žalią portalą!`, '#22c55e', 3.4);
-        } else if (mOutcome.nextMission?.type === 'boss') {
-          dmd.pushBanner('👾 BOSS VULNERABLE!', '#f43f5e', 2.5);
-        } else {
-          dmd.pushBanner(`✅ ${mOutcome.completedMission.title.toUpperCase()}!`, '#4ade80', 2.2);
+        if (!mOutcome.wizardStarted) {
+          addScore(mOutcome.bonus, cx, 420, '#4ade80');
+          renderer.addPopup(cx, 370, 'MISIJA ĮVYKDYTA!', '#4ade80');
+          if (mOutcome.nextMission?.type === 'secret_portal') {
+            const portalLabel = missionManager.getSecretPortalHint
+              ? missionManager.getSecretPortalHint(physics)
+              : 'SLAPTAS PORTALAS';
+            dmd.pushBanner(`🗝️ ${portalLabel} ATVIRAS! Šauk į žalią portalą!`, '#22c55e', 3.4);
+          } else if (mOutcome.nextMission?.type === 'boss') {
+            dmd.pushBanner('👾 BOSS VULNERABLE!', '#f43f5e', 2.5);
+          } else {
+            dmd.pushBanner(`✅ ${mOutcome.completedMission.title.toUpperCase()}!`, '#4ade80', 2.2);
+          }
+          audio.playQuizFanfare(false);
         }
-        audio.playQuizFanfare(false);
       }
       if (mOutcome?.wizardStarted) {
         const cx = physics.playCenterX ?? 372;
-        renderer.addPopup(cx, 320, '🔥 WIZARD MODE! 3 KAMUOLIUKAI!', '#fde047');
-        renderer.triggerLightShow('strobe', '#fde047', 3.0, 420);
-        dmd.pushBanner('👑 WIZARD MODE! 3× BALLS!', '#fde047', 3.0);
-        audio.playQuizFanfare(true);
+        const victoryBonus = Number(mOutcome.victoryBonus) || BOSS_VICTORY_BONUS;
+        score += victoryBonus;
+        const bossName = mOutcome.bossName || physics.boss?.name || activeTable?.name || 'Stalo Bosas';
+        const newLoop = mOutcome.newLoop || missionManager.loop || 2;
+        renderer.addPopup(cx, 320, `🏆 +${victoryBonus.toLocaleString('lt-LT')} • WIZARD MODE!`, '#fde047', 1.25);
+        openVictoryOverlay(bossName, newLoop, victoryBonus, physics.boss?.x ?? cx, physics.boss?.y ?? 280);
+        updateHUD();
       }
     }
   }
@@ -1476,7 +1554,16 @@ function gameLoop(timestamp) {
   const isModalBlocking = BosasEduGate.isGateOpen() || playtimeTimer.isLocked() || quizModalOpen;
 
   if (physics && !gamePaused && !isModalBlocking) {
-    if (secretRoomManager.active) {
+    if (victoryOverlayActive) {
+      victoryAutoTimer = Math.max(0, victoryAutoTimer - dt);
+      if (victoryCountdown) {
+        victoryCountdown.textContent = `Tęsiama automatiškai po ${Math.max(1, Math.ceil(victoryAutoTimer))}...`;
+      }
+      renderer.updateEffects(dt);
+      if (victoryAutoTimer <= 0) {
+        closeVictoryOverlay();
+      }
+    } else if (secretRoomManager.active) {
       const { leftActive, rightActive } = getActiveFlipperState();
       const res = secretRoomManager.step(dt, leftActive, rightActive);
       for (const ev of res?.events || []) {
@@ -1603,6 +1690,7 @@ function gameLoop(timestamp) {
       multiplier: getEffectiveMultiplier(),
       ballsRemaining,
       floorCode,
+      tableLoop: missionManager?.loop || 1,
       dmdInfo: secretRoomManager.active
         ? {
             kicker: '🗝️ SLAPTAS KAMBARYS',
@@ -1636,6 +1724,7 @@ function gameLoop(timestamp) {
         ballSkinId: activeSkin,
         multiplier: secretRoomManager.active ? 1 : getEffectiveMultiplier(),
         wizardActive: !secretRoomManager.active && Boolean(missionManager?.wizardMode.active),
+        victoryOverlay: victoryOverlayActive,
         flashAlpha: secretRoomManager.flashAlpha,
         secretRoomExitBanner: !secretRoomManager.active ? secretRoomExitBanner : null,
         secretRoom: secretRoomManager.active
@@ -1681,6 +1770,7 @@ btnSelectLukas.addEventListener('click', () => selectProfile('lukas'));
 btnSwitchProfile.addEventListener('click', abortToProfileScreen);
 btnEndTable.addEventListener('click', handleEndTableClick);
 btnPlayingMenu?.addEventListener('click', handleEndTableClick);
+btnVictoryContinue?.addEventListener('click', closeVictoryOverlay);
 
 btnAudioToggle.addEventListener('click', () => {
   audio.muted = !audio.muted;

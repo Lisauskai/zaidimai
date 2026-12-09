@@ -236,6 +236,35 @@ export class PinballAudio {
     });
   }
 
+  playVictoryFanfare() {
+    if (!this._canPlay('victory_fanfare', 400)) return;
+    // Elektros žaibo blyksnis + žemas boso smūgis
+    this._noise(0.18, 2800, 1.2, 0.2, 'bandpass', 0);
+    this._tone(180, 60, 0.28, 'sawtooth', 0.18, 0);
+
+    // Iškilminga pergalės fanfara (aukštėjanti akordų seka)
+    const melody = [
+      [523.25, 0.05, 0.16],
+      [659.25, 0.14, 0.16],
+      [783.99, 0.23, 0.16],
+      [1046.5, 0.34, 0.24],
+      [987.77, 0.56, 0.14],
+      [1046.5, 0.70, 0.22],
+      [1318.5, 0.92, 0.26],
+      [1567.98, 1.14, 0.48]
+    ];
+    for (const [freq, delay, dur] of melody) {
+      this._tone(freq, freq, dur, 'triangle', 0.16, delay);
+      this._tone(freq * 0.5, freq * 0.5, dur, 'sine', 0.1, delay);
+    }
+
+    // 3 fejerverkų sprogimų kibirkštys
+    [0.55, 0.95, 1.35].forEach((delay, idx) => {
+      this._noise(0.14, 1800 + idx * 350, 0.9, 0.14, 'bandpass', delay);
+      this._tone(1400 + idx * 240, 880, 0.14, 'sine', 0.08, delay + 0.02);
+    });
+  }
+
   playNudge(tilted = false) {
     if (!this._canPlay('nudge', 80)) return;
     if (tilted) {

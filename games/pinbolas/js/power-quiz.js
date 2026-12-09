@@ -7,7 +7,7 @@ import {
 import { setTaskPaused } from '../../../shared/playtime-timer.js?v=20261207g';
 import { getGrade } from '../../../shared/profile-config.js?v=20261207g';
 import { recordAnswer } from '../../../shared/edu-stats.js?v=20261207g';
-import { BALL_POWERS, TIER1_POWER_IDS } from './powers.js?v=20261209a';
+import { BALL_POWERS, TIER1_POWER_IDS } from './powers.js?v=20261209b';
 
 function randInt(min, max, rng = Math.random) {
   return Math.floor(rng() * (max - min + 1)) + min;

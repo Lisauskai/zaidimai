@@ -1,5 +1,5 @@
 // ==================== 6 UNIKALIŲ SLAPTŲ KAMBARIŲ ARENOS ====================
-import { PinballPhysics, createFlipperGuideWall } from './physics.js?v=20261209a';
+import { PinballPhysics, createFlipperGuideWall } from './physics.js?v=20261209b';
 
 function createClosedRoomWalls(flippers, borderColor, floorColor, bottomY = 995, roomHeight = 1050) {
   const fl = flippers[0];

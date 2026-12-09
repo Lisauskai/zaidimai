@@ -1,9 +1,17 @@
 // ==================== ANTIGRAVITACIJOS PINBOLAS – STERN / DEMON'S TILT 2D RENDERER ====================
-import { FLOORS } from './camera.js?v=20261209a';
-import { getBallSkin } from './powers.js?v=20261209a';
-import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261209a';
+import { FLOORS } from './camera.js?v=20261209b';
+import { getBallSkin } from './powers.js?v=20261209b';
+import { paintPlayfieldArt, getTableSkinVersion } from './art.js?v=20261209b';
 
 const MAX_PARTICLES = 160;
+const VICTORY_FIREWORK_COLORS = ['#fde047', '#38bdf8', '#f472b6', '#34d399', '#fb923c', '#c084fc', '#facc15'];
+
+function formatCompactCooldown(seconds) {
+  const total = Math.max(0, Math.ceil(Number(seconds) || 0));
+  const mins = Math.floor(total / 60);
+  const secs = String(total % 60).padStart(2, '0');
+  return `${mins}:${secs}`;
+}
 
 function hexToRgba(hex, alpha = 1) {
   if (typeof hex !== 'string' || !hex.startsWith('#')) {
@@ -100,6 +108,128 @@ export class PinballRenderer {
       color: '#fde047'
     };
     this.glassFlare = 0;
+    this.victoryShow = {
+      active: false,
+      timer: 0,
+      maxTimer: 5.5,
+      spawning: false,
+      bossX: 400,
+      bossY: 280,
+      flashAlpha: 0,
+      nextFireworkTimer: 0,
+      nextLightningTimer: 0,
+      fireworks: [],
+      lightningBolts: []
+    };
+  }
+
+  resetVictoryCelebration() {
+    this.victoryShow.active = false;
+    this.victoryShow.timer = 0;
+    this.victoryShow.spawning = false;
+    this.victoryShow.flashAlpha = 0;
+    this.victoryShow.nextFireworkTimer = 0;
+    this.victoryShow.nextLightningTimer = 0;
+    this.victoryShow.fireworks = [];
+    this.victoryShow.lightningBolts = [];
+  }
+
+  windDownVictoryCelebration() {
+    if (!this.victoryShow.active) return;
+    this.victoryShow.spawning = false;
+    this.victoryShow.timer = Math.min(this.victoryShow.timer, 0.8);
+  }
+
+  _spawnVictoryFirework(nx = null, ny = null) {
+    const cx = nx !== null ? nx : 0.14 + Math.random() * 0.72;
+    const cy = ny !== null ? ny : 0.14 + Math.random() * 0.54;
+    const colA = VICTORY_FIREWORK_COLORS[Math.floor(Math.random() * VICTORY_FIREWORK_COLORS.length)];
+    const colB = VICTORY_FIREWORK_COLORS[Math.floor(Math.random() * VICTORY_FIREWORK_COLORS.length)];
+    const sparkCount = 24;
+    const sparks = [];
+    for (let i = 0; i < sparkCount; i++) {
+      const ang = (i / sparkCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+      const spd = 0.24 + Math.random() * 0.36;
+      const life = 0.78 + Math.random() * 0.48;
+      sparks.push({
+        nx: cx,
+        ny: cy,
+        prevNx: cx,
+        prevNy: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd * 0.85,
+        r: 2.2 + Math.random() * 2.4,
+        color: i % 2 === 0 ? colA : colB,
+        life,
+        maxLife: life
+      });
+    }
+    if (this.victoryShow.fireworks.length >= 14) {
+      this.victoryShow.fireworks.shift();
+    }
+    this.victoryShow.fireworks.push({
+      nx: cx,
+      ny: cy,
+      color: colA,
+      life: 0.45,
+      maxLife: 0.45,
+      maxRadius: 56 + Math.random() * 38,
+      sparks
+    });
+  }
+
+  _spawnVictoryLightning(originNx = 0.5, originNy = 0.24) {
+    const targets = [
+      [0.06, 0.08],
+      [0.94, 0.08],
+      [0.08, 0.58],
+      [0.92, 0.58],
+      [0.24, 0.92],
+      [0.76, 0.92]
+    ];
+    for (let i = 0; i < 5; i++) {
+      const [tx, ty] = targets[(i + Math.floor(Math.random() * targets.length)) % targets.length];
+      const steps = 6;
+      const points = [{ nx: originNx, ny: originNy }];
+      for (let s = 1; s < steps; s++) {
+        const t = s / steps;
+        points.push({
+          nx: originNx + (tx - originNx) * t + (Math.random() - 0.5) * 0.14,
+          ny: originNy + (ty - originNy) * t + (Math.random() - 0.5) * 0.1
+        });
+      }
+      points.push({ nx: tx, ny: ty });
+      const life = 0.35 + Math.random() * 0.2;
+      this.victoryShow.lightningBolts.push({
+        points,
+        color: i % 2 === 0 ? '#fde047' : '#38bdf8',
+        life,
+        maxLife: life
+      });
+    }
+  }
+
+  triggerVictoryCelebration(bossX = 400, bossY = 280, duration = 5.5) {
+    const dur = Math.max(1.5, Number(duration) || 5.5);
+    this.victoryShow.active = true;
+    this.victoryShow.spawning = true;
+    this.victoryShow.timer = dur;
+    this.victoryShow.maxTimer = dur;
+    this.victoryShow.bossX = Number(bossX) || 400;
+    this.victoryShow.bossY = Number(bossY) || 280;
+    this.victoryShow.flashAlpha = 0.92;
+    this.victoryShow.nextFireworkTimer = 0.32;
+    this.victoryShow.nextLightningTimer = 0.55;
+    this.victoryShow.fireworks = [];
+    this.victoryShow.lightningBolts = [];
+
+    this._spawnVictoryLightning(0.5, 0.24);
+    this._spawnVictoryFirework(0.22, 0.24);
+    this._spawnVictoryFirework(0.78, 0.24);
+    this._spawnVictoryFirework(0.5, 0.18);
+    this._spawnVictoryFirework(0.35, 0.42);
+    this.triggerLightShow('strobe', '#fde047', dur, bossY);
+    this.triggerScreenStrobe('#fde047', dur);
   }
 
   addPopup(x, y, text, color = '#fde047', scale = 1) {
@@ -204,6 +334,58 @@ export class PinballRenderer {
       const sw = this.shockwaves[i];
       sw.life -= dt;
       if (sw.life <= 0) this.shockwaves.splice(i, 1);
+    }
+
+    if (this.victoryShow.active) {
+      const vs = this.victoryShow;
+      if (vs.flashAlpha > 0) {
+        vs.flashAlpha = Math.max(0, vs.flashAlpha - dt * 1.9);
+      }
+      if (vs.spawning && vs.timer > 0) {
+        vs.timer = Math.max(0, vs.timer - dt);
+        vs.nextFireworkTimer -= dt;
+        if (vs.nextFireworkTimer <= 0) {
+          this._spawnVictoryFirework();
+          vs.nextFireworkTimer = 0.34 + Math.random() * 0.22;
+        }
+        vs.nextLightningTimer -= dt;
+        if (vs.nextLightningTimer <= 0 && vs.timer > vs.maxTimer - 2.8) {
+          this._spawnVictoryLightning(0.5 + (Math.random() - 0.5) * 0.16, 0.22);
+          vs.nextLightningTimer = 0.62 + Math.random() * 0.34;
+        }
+        if (vs.timer <= 0) {
+          vs.spawning = false;
+        }
+      }
+
+      for (let i = vs.lightningBolts.length - 1; i >= 0; i--) {
+        vs.lightningBolts[i].life -= dt;
+        if (vs.lightningBolts[i].life <= 0) vs.lightningBolts.splice(i, 1);
+      }
+
+      for (let i = vs.fireworks.length - 1; i >= 0; i--) {
+        const fw = vs.fireworks[i];
+        if (fw.life > 0) fw.life = Math.max(0, fw.life - dt);
+        for (let j = fw.sparks.length - 1; j >= 0; j--) {
+          const sp = fw.sparks[j];
+          sp.prevNx = sp.nx;
+          sp.prevNy = sp.ny;
+          sp.nx += sp.vx * dt;
+          sp.ny += sp.vy * dt;
+          sp.vy += 0.28 * dt;
+          sp.vx *= 0.97;
+          sp.vy *= 0.97;
+          sp.life -= dt;
+          if (sp.life <= 0) fw.sparks.splice(j, 1);
+        }
+        if (fw.life <= 0 && fw.sparks.length === 0) {
+          vs.fireworks.splice(i, 1);
+        }
+      }
+
+      if (!vs.spawning && vs.fireworks.length === 0 && vs.lightningBolts.length === 0 && vs.flashAlpha <= 0) {
+        vs.active = false;
+      }
     }
   }
 
@@ -363,6 +545,14 @@ export class PinballRenderer {
     if (!cleanFrame) {
       this._drawGlassOverlay(ctx, viewW, viewH);
       this._drawScreenCornerStrobes(ctx, viewW, viewH);
+    }
+
+    if (
+      this.victoryShow.active ||
+      this.victoryShow.fireworks.length > 0 ||
+      this.victoryShow.lightningBolts.length > 0
+    ) {
+      this._drawVictoryCelebration(ctx, viewW, viewH);
     }
 
     if (extra.secretRoom) {
@@ -1577,7 +1767,7 @@ export class PinballRenderer {
       ctx.arc(sh.x, sh.y, sh.radius - 1, 0, Math.PI * 2);
       ctx.fill();
 
-      // Holografinis besisukantis sūkurys viduje
+      // Holografinis besisukantis sūkurys viduje arba krovimo lankas + laikmatis
       if (isLitSecret || isQuizReady) {
         ctx.save();
         ctx.translate(sh.x, sh.y);
@@ -1597,6 +1787,28 @@ export class PinballRenderer {
         ctx.arc(0, 0, sh.radius * 0.42, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
+        ctx.restore();
+      } else if (isQuiz) {
+        const maxCd = Math.max(1, Number(sh.quizMaxCooldown) || 120);
+        const pct = Math.max(0, Math.min(1, 1 - (sh.quizCooldown || 0) / maxCd));
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(sh.x, sh.y, sh.radius + 7, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(sh.x, sh.y, sh.radius + 7, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * pct);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '800 11px Outfit, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(formatCompactCooldown(sh.quizCooldown), sh.x, sh.y);
         ctx.restore();
       }
 
@@ -1631,7 +1843,7 @@ export class PinballRenderer {
       }
 
       if (sh.label) {
-        ctx.fillStyle = isLitSecret ? '#86efac' : isSecret ? '#94a3b8' : isQuizReady ? '#fde047' : '#cbd5e1';
+        ctx.fillStyle = isLitSecret ? '#86efac' : isSecret ? '#94a3b8' : isQuizReady ? '#fde047' : '#94a3b8';
         ctx.font = '800 11px Outfit, sans-serif';
         ctx.textAlign = 'center';
         const txt = isLitSecret
@@ -1639,7 +1851,7 @@ export class PinballRenderer {
           : isQuiz
           ? isQuizReady
             ? `⚡ ${sh.label}`
-            : `${Math.ceil(sh.quizCooldown)}s`
+            : `⏳ ${formatCompactCooldown(sh.quizCooldown)}`
           : sh.label;
         ctx.fillText(txt, sh.x, sh.y + sh.radius + 17);
       }
@@ -2588,26 +2800,33 @@ export class PinballRenderer {
         if (toy.dir < 0) ctx.scale(-1, 1);
       }
 
-      // Viršutinė etiketė ir 3 smūgių LED taškai portalo atrakinimui
-      ctx.fillStyle = '#fef08a';
+      // Viršutinė etiketė ir progresiniai smūgių LED taškai portalo atrakinimui (3 -> 5 -> 7)
+      const isToyCooldown = (toy.roomCooldown || 0) > 0;
+      ctx.fillStyle = isToyCooldown ? '#cbd5e1' : '#fef08a';
       ctx.strokeStyle = '#020617';
       ctx.lineWidth = 3.5;
       ctx.font = '800 11px Fredoka, Outfit, sans-serif';
       ctx.textAlign = 'center';
       const labelY = toy.kind === 'train' ? -30 : toy.kind === 'pirate_ship' ? -40 : -26;
-      const hitTag = `${toy.hits}/${toy.hitsRequired}`;
+      const hitTag = isToyCooldown
+        ? `⏳ ${formatCompactCooldown(toy.roomCooldown)}`
+        : `${toy.hits}/${toy.hitsRequired}`;
       ctx.strokeText(`${toy.name.toUpperCase()} (${hitTag})`, 0, labelY);
       ctx.fillText(`${toy.name.toUpperCase()} (${hitTag})`, 0, labelY);
 
-      for (let i = 0; i < toy.hitsRequired; i++) {
-        const px = (i - (toy.hitsRequired - 1) * 0.5) * 12;
-        ctx.fillStyle = i < toy.hits ? '#22c55e' : '#1e293b';
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 1.3;
-        ctx.beginPath();
-        ctx.arc(px, labelY + 12, 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+      if (!isToyCooldown) {
+        const dotSpacing = toy.hitsRequired >= 7 ? 10 : 12;
+        const dotRadius = toy.hitsRequired >= 7 ? 3.4 : 4;
+        for (let i = 0; i < toy.hitsRequired; i++) {
+          const px = (i - (toy.hitsRequired - 1) * 0.5) * dotSpacing;
+          ctx.fillStyle = i < toy.hits ? '#22c55e' : '#1e293b';
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.arc(px, labelY + 12, dotRadius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -3302,6 +3521,76 @@ export class PinballRenderer {
     topEdge.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = topEdge;
     ctx.fillRect(0, 0, viewW, 2);
+    ctx.restore();
+  }
+
+  _drawVictoryCelebration(ctx, viewW, viewH) {
+    const vs = this.victoryShow;
+    if (!vs) return;
+
+    if (vs.flashAlpha > 0) {
+      ctx.save();
+      ctx.fillStyle = `rgba(254, 240, 138, ${Math.min(0.85, vs.flashAlpha * 0.72).toFixed(3)})`;
+      ctx.fillRect(0, 0, viewW, viewH);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (const bolt of vs.lightningBolts) {
+      if (!bolt.points || bolt.points.length < 2) continue;
+      const alpha = Math.max(0, bolt.life / Math.max(0.05, bolt.maxLife));
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = bolt.color || '#fde047';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bolt.points[0].nx * viewW, bolt.points[0].ny * viewH);
+      for (let i = 1; i < bolt.points.length; i++) {
+        ctx.lineTo(bolt.points[i].nx * viewW, bolt.points[i].ny * viewH);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    }
+
+    for (const fw of vs.fireworks) {
+      const cx = fw.nx * viewW;
+      const cy = fw.ny * viewH;
+      if (fw.life > 0) {
+        const prog = 1 - fw.life / Math.max(0.05, fw.maxLife);
+        ctx.globalAlpha = Math.max(0, (1 - prog) * 0.75);
+        ctx.strokeStyle = fw.color || '#fde047';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.max(4, fw.maxRadius * prog), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (const sp of fw.sparks) {
+        const alpha = Math.max(0, sp.life / Math.max(0.05, sp.maxLife));
+        const x = sp.nx * viewW;
+        const y = sp.ny * viewH;
+        const px = sp.prevNx * viewW;
+        const py = sp.prevNy * viewH;
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = sp.color;
+        ctx.lineWidth = Math.max(1.5, sp.r * 0.9);
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(1.2, sp.r * 0.65), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     ctx.restore();
   }
 

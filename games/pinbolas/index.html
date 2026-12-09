@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261208j" />
+  <link rel="stylesheet" href="./style.css?v=20261209b" />
   <link rel="stylesheet" href="../../shared/edu-gate.css?v=20261207g" />
 </head>
 <body>
@@ -196,6 +196,21 @@
           <div id="plunger-hint-pill" class="plunger-hint-pill hidden">
             🚀 Laikyk <strong>SPACE / ↓</strong> arba tempk spyruoklę!
           </div>
+          <div id="victory-overlay" class="victory-overlay hidden" role="dialog" aria-modal="false" aria-labelledby="victory-title">
+            <div class="victory-card glass-panel">
+              <div class="victory-trophy" aria-hidden="true">🏆</div>
+              <h2 id="victory-title">🏆 VALIO! STALAS ĮVEIKTAS!</h2>
+              <p id="victory-boss-desc" class="victory-desc">Įveikėte visas 4 misijas ir nugalėjote Stalo Bosą!</p>
+              <div class="victory-rewards">
+                <span id="victory-bonus-pill" class="victory-bonus-pill">+25 000 tšk.</span>
+                <span id="victory-loop-pill" class="victory-loop-pill">🔥 PRASIDEDA 2 RATAS + WIZARD MODE (×3)!</span>
+              </div>
+              <button id="btn-victory-continue" class="victory-continue-btn" type="button">
+                ⚡ Tęsti į WIZARD MODE!
+              </button>
+              <div id="victory-countdown" class="victory-countdown">Tęsiama automatiškai po 5...</div>
+            </div>
+          </div>
         </div>
 
         <div class="touch-controls-bar">
@@ -319,6 +334,6 @@
 
   <script type="module" src="../../shared/profile-config.js?v=20261207g"></script>
   <script type="module" src="../../shared/edu-stats.js?v=20261207g"></script>
-  <script type="module" src="./js/main.js?v=20261209a"></script>
+  <script type="module" src="./js/main.js?v=20261209b"></script>
 </body>
 </html>

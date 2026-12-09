@@ -12,6 +12,17 @@ export const DEFAULT_MAX_SPEED = 2600;
 export const DEFAULT_GRAVITY_Y = 900;
 export const MAX_ACTIVE_BALLS = 3;
 export const MULTIBALL_COOLDOWN = 12;
+export const QUIZ_HOLE_COOLDOWN = 120;
+export const QUIZ_HOLE_WARMUP = 35;
+export const QUIZ_RECHARGING_SCORE = 500;
+export const MOVING_TOY_ROOM_COOLDOWN = 90;
+export const MOVING_TOY_HIT_STEPS = Object.freeze([3, 5, 7]);
+
+export function getMovingToyHitsRequired(unlockedCount = 0, steps = MOVING_TOY_HIT_STEPS) {
+  const list = Array.isArray(steps) && steps.length > 0 ? steps : MOVING_TOY_HIT_STEPS;
+  const idx = Math.max(0, Math.min(list.length - 1, Math.floor(Number(unlockedCount) || 0)));
+  return Math.max(1, Number(list[idx]) || 3);
+}
 
 function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
@@ -575,42 +586,50 @@ export class PinballPhysics {
       hits: 0
     }));
 
-    this.movingToys = (geo.movingToys || []).map((mt) => ({
-      id: mt.id || 'moving_toy',
-      kind: mt.kind || 'train',
-      name: mt.name || 'Mechanizmas',
-      x: mt.x,
-      y: mt.y,
-      minX: mt.minX ?? 140,
-      maxX: mt.maxX ?? 600,
-      width: mt.width || 110,
-      height: mt.height || 36,
-      wagons: Number(mt.wagons) || 0,
-      speed: mt.speed ?? 120,
-      dir: mt.dir === -1 ? -1 : 1,
-      waveAmp: mt.waveAmp ?? 0,
-      waveFreq: mt.waveFreq ?? 0,
-      phase: mt.phase ?? 0,
-      score: Number(mt.score) || 600,
-      impulse: Number(mt.impulse) || 740,
-      hitsRequired: Number(mt.hitsRequired) || 3,
-      hits: 0,
-      unlockedCount: 0,
-      unlockRoomId: mt.unlockRoomId || null,
-      dropStars: Boolean(mt.dropStars),
-      reverseOnHit: Boolean(mt.reverseOnHit),
-      color: mt.color || '#fbbf24',
-      layer: mt.layer ?? 0,
-      currX: mt.x,
-      currY: mt.y,
-      vx: 0,
-      vy: 0,
-      flash: 0,
-      wobble: 0,
-      cannonFlash: 0,
-      hitCooldown: 0,
-      roomCooldown: 0
-    }));
+    this.movingToys = (geo.movingToys || []).map((mt) => {
+      const hitSteps =
+        Array.isArray(mt.hitSteps) && mt.hitSteps.length > 0
+          ? mt.hitSteps.map((n) => Math.max(1, Number(n) || 3))
+          : [...MOVING_TOY_HIT_STEPS];
+      return {
+        id: mt.id || 'moving_toy',
+        kind: mt.kind || 'train',
+        name: mt.name || 'Mechanizmas',
+        x: mt.x,
+        y: mt.y,
+        minX: mt.minX ?? 140,
+        maxX: mt.maxX ?? 600,
+        width: mt.width || 110,
+        height: mt.height || 36,
+        wagons: Number(mt.wagons) || 0,
+        speed: mt.speed ?? 120,
+        dir: mt.dir === -1 ? -1 : 1,
+        waveAmp: mt.waveAmp ?? 0,
+        waveFreq: mt.waveFreq ?? 0,
+        phase: mt.phase ?? 0,
+        score: Number(mt.score) || 600,
+        impulse: Number(mt.impulse) || 740,
+        hitSteps,
+        roomCooldownDuration: Number(mt.roomCooldownDuration) || MOVING_TOY_ROOM_COOLDOWN,
+        hitsRequired: Number(mt.hitsRequired) || getMovingToyHitsRequired(0, hitSteps),
+        hits: 0,
+        unlockedCount: 0,
+        unlockRoomId: mt.unlockRoomId || null,
+        dropStars: Boolean(mt.dropStars),
+        reverseOnHit: Boolean(mt.reverseOnHit),
+        color: mt.color || '#fbbf24',
+        layer: mt.layer ?? 0,
+        currX: mt.x,
+        currY: mt.y,
+        vx: 0,
+        vy: 0,
+        flash: 0,
+        wobble: 0,
+        cannonFlash: 0,
+        hitCooldown: 0,
+        roomCooldown: 0
+      };
+    });
 
     this.toyPickups = [];
     this._nextToyPickupId = 1;
@@ -863,27 +882,38 @@ export class PinballPhysics {
       insideBalls: new Set()
     }));
 
-    this.sinkholes = (geo.sinkholes || []).map((sh) => ({
-      id: sh.id,
-      x: sh.x,
-      y: sh.y,
-      radius: sh.radius || 22,
-      holdTime: sh.holdTime ?? 0.6,
-      ejectAngle: sh.ejectAngle ?? Math.PI * 0.6,
-      ejectSpeed: sh.ejectSpeed ?? 700,
-      score: Number(sh.score) || 250,
-      mode: sh.mode || 'eject', // 'eject' | 'quiz' | 'secret_portal'
-      unlocked: Boolean(sh.unlocked),
-      color: sh.color || '#a855f7',
-      label: sh.label || '',
-      layer: sh.layer ?? 0,
-      capturedBallId: null,
-      timer: 0,
-      cooldown: 0,
-      quizCooldown: 0,
-      externalHold: false,
-      flash: 0
-    }));
+    this.sinkholes = (geo.sinkholes || []).map((sh) => {
+      const mode = sh.mode || 'eject';
+      const initialQuizCd =
+        mode === 'quiz'
+          ? Number.isFinite(sh.initialCooldown)
+            ? Math.max(0, Number(sh.initialCooldown))
+            : QUIZ_HOLE_WARMUP
+          : 0;
+      return {
+        id: sh.id,
+        x: sh.x,
+        y: sh.y,
+        radius: sh.radius || 22,
+        holdTime: sh.holdTime ?? 0.6,
+        ejectAngle: sh.ejectAngle ?? Math.PI * 0.6,
+        ejectSpeed: sh.ejectSpeed ?? 700,
+        score: Number(sh.score) || 250,
+        mode, // 'eject' | 'quiz' | 'secret_portal'
+        unlocked: Boolean(sh.unlocked),
+        color: sh.color || '#a855f7',
+        label: sh.label || '',
+        layer: sh.layer ?? 0,
+        capturedBallId: null,
+        timer: 0,
+        cooldown: 0,
+        quizCooldownDuration: Number(sh.quizCooldownDuration) || QUIZ_HOLE_COOLDOWN,
+        quizCooldown: initialQuizCd,
+        quizMaxCooldown: initialQuizCd > 0 ? initialQuizCd : Number(sh.quizCooldownDuration) || QUIZ_HOLE_COOLDOWN,
+        externalHold: false,
+        flash: 0
+      };
+    });
 
     this.gravityZones = (geo.gravityZones || []).map((gz) => ({
       id: gz.id,
@@ -1189,10 +1219,14 @@ export class PinballPhysics {
     return false;
   }
 
-  setQuizCooldown(sinkholeId = null, seconds = 25) {
+  setQuizCooldown(sinkholeId = null, seconds = QUIZ_HOLE_COOLDOWN) {
     for (const sh of this.sinkholes) {
       if (sh.mode === 'quiz' && (!sinkholeId || sh.id === sinkholeId)) {
-        sh.quizCooldown = Math.max(0, Number(seconds) || 0);
+        const dur = Math.max(0, Number(seconds) || 0);
+        sh.quizCooldown = dur;
+        if (dur > 0) {
+          sh.quizMaxCooldown = dur;
+        }
       }
     }
   }
@@ -2437,7 +2471,6 @@ export class PinballPhysics {
           if (toy.hitCooldown <= 0) {
             toy.hitCooldown = 0.35;
             toy.wobble = 1;
-            toy.hits += 1;
             if (toy.reverseOnHit) {
               toy.dir *= -1;
               toy.cannonFlash = 1;
@@ -2458,32 +2491,56 @@ export class PinballPhysics {
                 });
               }
             }
-            let unlockedRoom = null;
-            let reportedHits = toy.hits;
-            if (toy.hits >= toy.hitsRequired) {
-              if (toy.roomCooldown <= 0) {
+            if (toy.roomCooldown > 0) {
+              toy.hits = 0;
+              this._emit({
+                type: 'moving_toy_hit',
+                id: toy.id,
+                kind: toy.kind,
+                name: toy.name,
+                score: toy.score,
+                hits: 0,
+                hitsRequired: toy.hitsRequired,
+                nextHitsRequired: toy.hitsRequired,
+                recharging: true,
+                roomCooldown: toy.roomCooldown,
+                unlockRoomId: null,
+                x: toy.currX,
+                y: toy.currY,
+                ballId: ball.id
+              });
+            } else {
+              toy.hits += 1;
+              const requiredNow = toy.hitsRequired;
+              let unlockedRoom = null;
+              let reportedHits = toy.hits;
+              if (toy.hits >= requiredNow) {
                 unlockedRoom = toy.unlockRoomId || null;
                 if (unlockedRoom) {
-                  toy.roomCooldown = 35;
+                  toy.roomCooldown = toy.roomCooldownDuration || MOVING_TOY_ROOM_COOLDOWN;
+                  toy.unlockedCount += 1;
+                  toy.hitsRequired = getMovingToyHitsRequired(toy.unlockedCount, toy.hitSteps);
                 }
+                reportedHits = requiredNow;
+                toy.hits = 0;
               }
-              reportedHits = toy.hitsRequired;
-              toy.hits = 0;
-              toy.unlockedCount += 1;
+              this._emit({
+                type: 'moving_toy_hit',
+                id: toy.id,
+                kind: toy.kind,
+                name: toy.name,
+                score: toy.score,
+                hits: reportedHits,
+                hitsRequired: requiredNow,
+                nextHitsRequired: toy.hitsRequired,
+                recharging: false,
+                roomCooldown: toy.roomCooldown,
+                unlockRoomId: unlockedRoom,
+                x: toy.currX,
+                y: toy.currY,
+                ballId: ball.id
+              });
             }
-            this._emit({
-              type: 'moving_toy_hit',
-              id: toy.id,
-              kind: toy.kind,
-              name: toy.name,
-              score: toy.score,
-              hits: reportedHits,
-              hitsRequired: toy.hitsRequired,
-              unlockRoomId: unlockedRoom,
-              x: toy.currX,
-              y: toy.currY,
-              ballId: ball.id
-            });
           }
         }
       }
@@ -3026,11 +3083,11 @@ export class PinballPhysics {
           if (sh.mode === 'quiz') {
             if (sh.quizCooldown > 0) {
               sh.externalHold = false;
-              sh.timer = 0.25;
+              sh.timer = 0.2;
               this._emit({
                 type: 'quiz_hole_recharging',
                 id: sh.id,
-                score: 200,
+                score: QUIZ_RECHARGING_SCORE,
                 remaining: sh.quizCooldown,
                 x: sh.x,
                 y: sh.y,
