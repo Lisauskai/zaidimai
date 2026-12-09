@@ -16,7 +16,7 @@
     href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./style.css?v=20261208c" />
+  <link rel="stylesheet" href="./style.css?v=20261209c" />
 </head>
 <body>
   <div class="bg-orb orb-1" aria-hidden="true"></div>
@@ -234,8 +234,38 @@
       <section id="panel-quiz" class="tab-panel hidden" role="tabpanel">
         <div class="section-header">
           <div>
-            <h2>🧠 Klausimynai ir gyvas `edu-bank.js` tikrintuvas</h2>
-            <p>Testuokite 1–4 klasių uždavinius pagal dalykus ir visus 5 interaktyvius formatus su SVG piešiniais.</p>
+            <h2>🧠 Klausimų studija ir `edu-bank.js` konfigūratorius</h2>
+            <p>Valdykite kiekvieno vaiko sudėtingumą, įjunkite ar išjunkite temas, tikrinkite 120 klausimų atmintį ir išbandykite gyvus uždavinius.</p>
+          </div>
+        </div>
+
+        <div class="glass-card studio-config-card">
+          <div class="studio-config-row">
+            <div class="control-block">
+              <span class="control-label">Vaiko profilis (nustatymams ir atminčiai)</span>
+              <div class="segmented" id="quiz-profile-switch">
+                <button type="button" class="seg-btn is-active" data-profile="linas">👦 Linas</button>
+                <button type="button" class="seg-btn" data-profile="lukas">🧑 Lukas</button>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <span class="control-label">Sudėtingumo lygis</span>
+              <div class="segmented" id="quiz-difficulty-switch">
+                <button type="button" class="seg-btn is-active" data-diff="standard">📘 Standartinis</button>
+                <button type="button" class="seg-btn" data-diff="hard">🔥 Sustiprintas (2 veiksmų mat.)</button>
+              </div>
+            </div>
+
+            <div class="control-block studio-memory-box">
+              <span class="control-label">Antikartojimosi atmintis</span>
+              <div class="memory-row">
+                <span id="quiz-memory-pill" class="chip">Atmintis: 0 / 120 kl.</span>
+                <button id="btn-clear-edu-history" type="button" class="btn btn-outline btn-sm">
+                  🧹 Išvalyti naudotų klausimų atmintį
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -253,7 +283,7 @@
           <div class="control-block control-grow">
             <label for="quiz-subject-select" class="control-label">Dalykas</label>
             <select id="quiz-subject-select" class="select-input">
-              <option value="all">Visi dalykai (~70 % matematika/logika, ~30 % kiti)</option>
+              <option value="all">Visi dalykai (subalansuotas mišinys)</option>
               <option value="math">📐 Matematika</option>
               <option value="economics">💰 Ekonomika ir finansai</option>
               <option value="lithuanian">✍️ Lietuvių kalba</option>
@@ -263,20 +293,27 @@
           </div>
 
           <div class="control-block control-grow">
+            <label for="quiz-category-select" class="control-label">Kategorija (filtras)</label>
+            <select id="quiz-category-select" class="select-input">
+              <option value="all">Visos kategorijos (be dubliavimosi)</option>
+            </select>
+          </div>
+
+          <div class="control-block control-grow">
             <label for="quiz-format-select" class="control-label">Užduoties formatas</label>
             <select id="quiz-format-select" class="select-input">
-              <option value="all">Visi 5 formatai</option>
-              <option value="choice">🔘 choice (A/B/C/D kortelės)</option>
-              <option value="number">🔢 number (Skaičių įvedimas)</option>
-              <option value="compare">⚖️ compare (&lt; = &gt; palyginimas)</option>
-              <option value="truefalse">✅ truefalse (Tiesa / Melas)</option>
-              <option value="letter">🔤 letter (Trūkstama raidė)</option>
+              <option value="all">Visi formatai</option>
+              <option value="choice">🔘 Pasirinkimas (A/B/C/D kortelės)</option>
+              <option value="number">🔢 Įrašomas skaičius</option>
+              <option value="compare">⚖️ Palyginimas (&lt; = &gt;)</option>
+              <option value="truefalse">✅ Tiesa / Melas</option>
+              <option value="letter">🔤 Trūkstama raidė</option>
             </select>
           </div>
 
           <div class="control-actions">
             <button id="btn-gen-edubank" type="button" class="btn btn-primary">
-              🎲 Sugeneruoti 10 pavyzdžių
+              🎲 Sugeneruoti 10 klausimų (mišrus rinkinys)
             </button>
             <button id="btn-gen-powerquiz" type="button" class="btn btn-violet">
               ⚡ Pinbolo Galių Viktorinos pavyzdžiai (8)
@@ -450,6 +487,6 @@
     </div>
   </div>
 
-  <script type="module" src="./admin.js?v=20261209a"></script>
+  <script type="module" src="./admin.js?v=20261209c"></script>
 </body>
 </html>

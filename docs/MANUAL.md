@@ -264,14 +264,20 @@ Paleidžiama įkritus į šviečiančią **⚡ Galių Viktorinos** angą. Partij
 ## 6. 🎓 Klausimynų ir sunkumo matrica
 
 ### 6.1. Bendrasis 1–4 klasių užduočių bankas (`shared/edu-bank.js` + `shared/profile-config.js`)
-Vaiko aktyvi klasė (`1`–`4`) nustatoma modulyje `shared/profile-config.js` (numatyta: **Linas = 1 kl.**, **Lukas = 3 kl.**; bet kada perjungiama slaptame `/admin/` pultelyje). Kiekvienoje klasėje palaikoma proporcija **~70 % matematika ir logika (`math`, `logic`) ir ~30 % ekonomika, lietuvių kalba, gamta ir mokslas (`economics`, `lithuanian`, `science`)**, su nesikartojimo varikliu (ne daugiau kaip 2 to paties formato ar dalyko uždaviniai iš eilės) ir **11 aukšto kontrasto SVG vizualizacijų**.
+Vaiko aktyvi klasė (`1`–`4`) nustatoma modulyje `shared/profile-config.js` (numatyta: **Linas = 1 kl.**, **Lukas = 3 kl.**; bet kada perjungiama slaptame `/admin/` pultelyje). Naujasis **`edu-bank.js` V2** varikliukas palaiko:
+- **120 klausimų antikartojimosi atmintį (`bosas_edu_history_v1`):** kiekvienam vaikui saugomi paskutinių 120 užduotų klausimų parašai, kad vaikas negalėtų išmokti atsakymų mintinai; atmintis automatiškai sukasi ratu arba išvaloma per `/admin/`.
+- **Nulinį kategorijų dubliavimąsi:** kiekviename 3, 5, 8 ar 10 klausimų rinkinyje (`generateQuestionSet`) ta pati tema/kategorija nepasikartoja nė karto.
+- **2 veiksmų matematiką ir išplėstą banką:**
+  - **1 kl. (Linas):** be primityvių `< 10` pavyzdžių — 2 veiksmų grandinės per 10 (`8 + 6 - 5`), trūkstami dėmenys (`7 + [?] = 15`), dviejų reiškinių palyginimai, 2 veiksmų ekonomika su grąža (SVG), tekstiniai uždaviniai, dešimtys, laikrodis + praėjusios valandos, 2 svarsčių svarstyklės ir 90+ kalbos/logikos klausimų (taisyklingas skiemenavimas `sau-lė` = 2 sk.).
+  - **3 kl. (Lukas):** 2–3 veiksmų tvarka su skliaustais (`85 - 8 × 7`), trūkstamas dauginamasis/daliklis, triženkliai skaičiai, praėjęs laikas ir 24 val. laikrodžiai, perimetras ir plotas (SVG), 2 veiksmų ekonomika ir 90+ lietuvių k., gamtos bei geografijos klausimų.
+- **Tėčio nustatymai (`bosas_edu_config_v1`):** kiekvienam vaikui per `/admin/` pasirenkamas sudėtingumas (**Standartinis** arba **Sustiprintas** su didesniu 2 veiksmų matematikos svoriu) ir įjungiamos/išjungiamos atskiros temos.
 
-#### 5 interaktyvūs užduočių formatai (`shared/edu-gate.js`)
-1. **`choice`** — 2×2 kortelės su raidėmis `A`/`B`/`C`/`D`.
-2. **`number`** — švytintis įvedimo langas su integruota skaičių klaviatūra (`0–9`, `⌫`) ir fizinės klaviatūros palaikymu.
-3. **`compare`** — kairė ir dešinė reiškinių kortelės su mygtukais `<`, `=`, `>`.
-4. **`truefalse`** — dvi ryškios kortelės `✅ TIESA` / `❌ MELAS`.
-5. **`letter`** — išskirtas žodis su trūkstamos raidės langeliu ir raidžių kaladėlėmis (su griežta lietuviškų nosinių ir ilgųjų raidžių patikra).
+#### 5 interaktyvūs užduočių formatai (`shared/edu-gate.js` ir Pinbolas)
+1. **Pasirinkimas (`choice`)** — 2×2 kortelės su raidėmis `A`/`B`/`C`/`D`.
+2. **Įrašomas skaičius (`number`)** — švytintis įvedimo langas su integruota skaičių klaviatūra (`0–9`, `⌫`) ir fizinės klaviatūros palaikymu.
+3. **Palyginimas (`compare`)** — kairė ir dešinė reiškinių kortelės su mygtukais `<`, `=`, `>`.
+4. **Tiesa / Melas (`truefalse`)** — dvi ryškios kortelės `✅ TIESA` / `❌ MELAS`.
+5. **Trūkstama raidė (`letter`)** — išskirtas žodis su trūkstamos raidės langeliu ir raidžių kaladėlėmis (su griežta lietuviškų nosinių ir ilgųjų raidžių patikra).
 
 #### 1–4 klasių temų aprėptis
 
@@ -288,10 +294,10 @@ Vaiko aktyvi klasė (`1`–`4`) nustatoma modulyje `shared/profile-config.js` (n
 
 Adresu `https://bosas.eu/admin/` (nuorodos iš portalo nėra, kad nematytų vaikai) pasiekiamas slaptažodžiu apsaugotas tėčio pultelis:
 - **Prisijungimas:** vartotojas `tomas`, pirmą kartą susikuriamas slaptažodis (saugoma tik su druska maišyta SHA-256 maiša `bosas_admin_auth_v1`).
-- **7 skiltys:** `🎮 Žaidimų žinynas`, `📊 Statistika ir klaidos` (KPI, tikslumas pagal dalyką, Top 5 silpniausios temos, 80 paskutinių klaidų žurnalas iš `bosas_edu_stats_v1`), `🧠 Klausimynai` (gyvas 1–4 kl., 5 dalykų ir 5 formatų tikrintuvas), `⏱️ Įrenginio kontrolė` (taimerio keitimas, skolos nuėmimas, **vaiko klasės perjungimas 1–4 kl.** ir JSON atsarginės kopijos eksportas/importas), `📐 Pinbolo brėžiniai (PNG)` (visų 3 stalų ir 6 slaptų kambarių 1:1 tikslaus dydžio PNG brėžinių iš gyvo `PinballRenderer` su 100 px tinkleliu, objektų etiketėmis ir varnele **„Tik švarus brėžinio karkasas (AI generavimui)“** atsisiuntimas bei tikslių koordinačių JSON kopijavimas iliustracijų generavimui į `/games/pinbolas/assets/`), `📖 Dokumentacija` (`MANUAL.md` ir `ARCHITECTURE.md`), `🛠️ Atkūrimas` (`RESTORE.md`).
+- **7 skiltys:** `🎮 Žaidimų žinynas`, `📊 Statistika ir klaidos` (KPI, tikslumas pagal dalyką, Top 5 silpniausios temos, 80 paskutinių klaidų žurnalas iš `bosas_edu_stats_v1`), `🧠 Klausimų studija` (kiekvieno vaiko **Standartinio / Sustiprinto** sudėtingumo jungiklis, kategorijų įjungimas/išjungimas, 120 klausimų atminties skaitiklis/valymas, kategorijų aprėpties lentelė su **„🔍 Rodyti 5 pavyzdžius“**, 10 mišrių klausimų ir 8 Pinbolo klausimų gyva patikra), `⏱️ Įrenginio kontrolė` (taimerio keitimas, skolos nuėmimas, **vaiko klasės perjungimas 1–4 kl.** ir JSON atsarginės kopijos eksportas/importas), `📐 Pinbolo brėžiniai (PNG)` (visų 3 stalų ir 6 slaptų kambarių 1:1 tikslaus dydžio PNG brėžinių iš gyvo `PinballRenderer` su 100 px tinkleliu, objektų etiketėmis ir varnele **„Tik švarus brėžinio karkasas (AI generavimui)“** atsisiuntimas bei tikslių koordinačių JSON kopijavimas iliustracijų generavimui į `/games/pinbolas/assets/`), `📖 Dokumentacija` (`MANUAL.md` ir `ARCHITECTURE.md`), `🛠️ Atkūrimas` (`RESTORE.md`).
 
 ### 6.2. Žaidimų vidinės viktorinos
 - **Skaičių Karalystė (`games/math-rpg/js/mathEngine.js`):** „Shuffle Bag“ su 28 šablonais 1 klasei ir 28 šablonais 3 klasei (įtraukiant romėniškus skaitmenis, apvalinimą, magiškus kvadratus 3 kl.).
 - **Bulių Kautynių Lenktynės (`games/lenktynes/math.js`):** `PitStopMath` mechaniko iššūkis su 5 tipais (`missing_equation`, `mul_div`, `two_step`, `word_problem`, `compare`).
 - **Bubių Tvirtovė (`games/gynyba/js/edu_tasks.js`):** interaktyvūs uždaviniai *Išmaniajam tobulinimui*.
-- **Antigravitacijos Pinbolas (`games/pinbolas/js/power-quiz.js`):** 5–10 klausimų progresuojanti Galių Viktorina su įrašomais atsakymais ir tolerantišku lietuviškų raidžių normalizavimu (`ą→a`, `č→c` ir t. t.).
+- **Antigravitacijos Pinbolas (`games/pinbolas/js/power-quiz.js`):** 5–10 klausimų progresuojanti Galių Viktorina, **tiesiogiai sujungta su bendruoju `shared/edu-bank.js`** (120 klausimų atmintis, nulinis temų dubliavimasis, `/admin/` nustatymai, skaičių klaviatūra + interaktyvios kortelės + lietuviškos formatų etiketės).

@@ -8,14 +8,14 @@ import {
   normalizeProfile,
   generateTask,
   renderTaskVisual
-} from './edu-bank.js?v=20261207g';
-import { setTaskPaused } from './playtime-timer.js?v=20261207g';
-import { getGrade } from './profile-config.js?v=20261207g';
+} from './edu-bank.js?v=20261209c';
+import { setTaskPaused } from './playtime-timer.js?v=20261209c';
+import { getGrade } from './profile-config.js?v=20261209c';
 import {
   recordAnswer,
   getStats,
   detectCurrentGameId
-} from './edu-stats.js?v=20261207g';
+} from './edu-stats.js?v=20261209c';
 
 export const DEBT_STORAGE_KEY = 'bosas_edu_debt_v1';
 export const RELOAD_WINDOW_MS = 300000; // 5 minutės
@@ -62,6 +62,7 @@ function createEmptyDebtBucket() {
     title: '',
     currentTask: null,
     recentIds: [],
+    usedCategories: [],
     reloadPenalties: 0,
     updatedAt: 0
   };
@@ -76,6 +77,9 @@ function normalizeDebtBucket(raw) {
   const recentIds = Array.isArray(raw.recentIds)
     ? raw.recentIds.filter((id) => typeof id === 'string' && id.trim()).slice(-30)
     : [];
+  const usedCategories = Array.isArray(raw.usedCategories)
+    ? raw.usedCategories.filter((c) => typeof c === 'string' && c.trim()).slice(-15)
+    : [];
   return {
     active,
     remaining: active ? remaining : 0,
@@ -84,6 +88,7 @@ function normalizeDebtBucket(raw) {
     title: typeof raw.title === 'string' ? raw.title : '',
     currentTask: active && raw.currentTask && typeof raw.currentTask === 'object' ? raw.currentTask : null,
     recentIds,
+    usedCategories: active ? usedCategories : [],
     reloadPenalties: Math.max(0, Math.floor(Number(raw.reloadPenalties) || 0)),
     updatedAt: Number(raw.updatedAt) || 0
   };
@@ -153,9 +158,15 @@ function ensureCurrentTask(profile, bucket) {
   ) {
     return bucket.currentTask;
   }
-  const task = generateTask(profile, { recentIds: bucket.recentIds });
+  const task = generateTask(profile, {
+    recentIds: bucket.recentIds,
+    excludeCategories: bucket.usedCategories
+  });
   bucket.currentTask = task;
   bucket.recentIds = pushRecentId(bucket.recentIds, task?.id);
+  if (task?.category) {
+    bucket.usedCategories = pushRecentId(bucket.usedCategories || [], task.category);
+  }
   return task;
 }
 
@@ -202,7 +213,7 @@ export function startOrResumeDebt(profileId, count = 3, title = 'Žinių vartai'
 
   const initialCount = Math.max(1, Math.floor(Number(count) || 3));
   const recentIds = Array.isArray(bucket.recentIds) ? bucket.recentIds.slice(-30) : [];
-  const firstTask = generateTask(profile, { recentIds });
+  const firstTask = generateTask(profile, { recentIds, excludeCategories: [] });
 
   const newBucket = {
     active: true,
@@ -212,6 +223,7 @@ export function startOrResumeDebt(profileId, count = 3, title = 'Žinių vartai'
     title: String(title || 'Žinių vartai').trim(),
     currentTask: firstTask,
     recentIds: pushRecentId(recentIds, firstTask?.id),
+    usedCategories: firstTask?.category ? [firstTask.category] : [],
     reloadPenalties: 0,
     updatedAt: now
   };
@@ -377,13 +389,20 @@ export function submitDebtAnswer(profileId, answerInput, options = {}) {
   if (complete) {
     bucket.active = false;
     bucket.currentTask = null;
+    bucket.usedCategories = [];
     bucket.reloadPenalties = 0;
     bucket.totalTarget = 0;
     bucket.updatedAt = now;
   } else {
-    nextTask = generateTask(profile, { recentIds: bucket.recentIds });
+    nextTask = generateTask(profile, {
+      recentIds: bucket.recentIds,
+      excludeCategories: bucket.usedCategories
+    });
     bucket.currentTask = nextTask;
     bucket.recentIds = pushRecentId(bucket.recentIds, nextTask?.id);
+    if (nextTask?.category) {
+      bucket.usedCategories = pushRecentId(bucket.usedCategories || [], nextTask.category);
+    }
     bucket.updatedAt = now;
   }
 

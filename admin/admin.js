@@ -4,10 +4,20 @@ import {
   CATEGORIES,
   SUBJECTS,
   INPUT_TYPES,
+  INPUT_TYPE_LABELS,
   GRADES,
+  HISTORY_STORAGE_KEY,
+  CONFIG_STORAGE_KEY,
+  MAX_HISTORY_SIZE,
+  getCategorySummary,
   generateTaskBatch,
-  renderTaskVisual
-} from '../shared/edu-bank.js?v=20261207g';
+  renderTaskVisual,
+  getEduConfig,
+  setProfileDifficulty,
+  toggleCategoryDisabled,
+  getEduHistoryCount,
+  clearEduHistory
+} from '../shared/edu-bank.js?v=20261209c';
 import {
   DEFAULT_DAILY_TIME_LIMIT_SECONDS,
   loadGlobalPlaytime,
@@ -15,40 +25,43 @@ import {
   getRemainingPlaytimeSeconds,
   setRemainingPlaytimeSeconds,
   formatMMSS
-} from '../shared/playtime-timer.js?v=20261207g';
+} from '../shared/playtime-timer.js?v=20261209c';
 import {
   DEBT_STORAGE_KEY,
   readDebtStore,
   writeDebtStore,
   getDebtSummary
-} from '../shared/edu-gate.js?v=20261207g';
+} from '../shared/edu-gate.js?v=20261209c';
 import {
   PROFILE_GRADES_KEY,
   getGrade,
   setGrade
-} from '../shared/profile-config.js?v=20261207g';
+} from '../shared/profile-config.js?v=20261209c';
 import {
   STATS_STORAGE_KEY,
   getStats,
   getWeakestTopics,
   clearStats
-} from '../shared/edu-stats.js?v=20261207g';
+} from '../shared/edu-stats.js?v=20261209c';
 import {
+  generatePowerQuizSet,
   generatePowerQuizQuestion
-} from '../games/pinbolas/js/power-quiz.js?v=20261209a';
-import { TABLES } from '../games/pinbolas/js/tables/registry.js?v=20261209a';
-import { SECRET_ROOMS } from '../games/pinbolas/js/secret-rooms.js?v=20261209a';
-import { PinballPhysics } from '../games/pinbolas/js/physics.js?v=20261209a';
-import { PinballRenderer } from '../games/pinbolas/js/renderer.js?v=20261209a';
-import { preloadTableSkin, getSkinAssetName } from '../games/pinbolas/js/art.js?v=20261209a';
+} from '../games/pinbolas/js/power-quiz.js?v=20261209c';
+import { TABLES } from '../games/pinbolas/js/tables/registry.js?v=20261209b';
+import { SECRET_ROOMS } from '../games/pinbolas/js/secret-rooms.js?v=20261209b';
+import { PinballPhysics } from '../games/pinbolas/js/physics.js?v=20261209b';
+import { PinballRenderer } from '../games/pinbolas/js/renderer.js?v=20261209b';
+import { preloadTableSkin, getSkinAssetName } from '../games/pinbolas/js/art.js?v=20261209b';
 
 const ADMIN_AUTH_KEY = 'bosas_admin_auth_v1';
 const ADMIN_SESSION_KEY = 'bosas_admin_session_v1';
 const ADMIN_USERNAME = 'tomas';
-const DOC_CACHE_VER = '20261209a';
+const DOC_CACHE_VER = '20261209c';
 
 const BACKUP_EXACT_KEYS = new Set([
   'bosas_edu_debt_v1',
+  HISTORY_STORAGE_KEY,
+  CONFIG_STORAGE_KEY,
   STATS_STORAGE_KEY,
   PROFILE_GRADES_KEY,
   'skaiciu_karalyste_save_linas_v2',
@@ -402,8 +415,10 @@ const state = {
   statsProfile: 'linas',
   mistakesSubject: 'all',
   mistakesGame: 'all',
+  quizProfile: 'linas',
   quizGrade: 1,
   quizSubject: 'all',
+  quizCategory: 'all',
   quizFormat: 'all',
   activeDoc: 'manual',
   docsCache: {},
@@ -890,200 +905,201 @@ function initStatsTab() {
   });
 }
 
-// ==================== SKILTIS 3: KLAUSIMYNAI IR EDU-BANK (1–4 KL.) ====================
-const GRADE_CURRICULUM_SUMMARY = {
-  1: {
-    title: '1 klasė — įpusėję mokslo metai',
-    rows: [
-      ['📐 Matematika', 'Sudėtis ir atimtis per dešimtį iki 20 (su skaičių tiese), dešimtys ir vienetai, lyginis/nelyginis, palyginimai (< = >), laikrodis (val./pusval.), svarstyklės, figūros.'],
-      ['💰 Mini ekonomika', 'Eurų monetos ir banknotai, 2 prekių suma, grąža iš 10 € / 20 €, kas brangiau/pigiau, poreikis vs. noras.'],
-      ['✍️ Lietuvių kalba', 'Trūkstamos raidės žodžiuose (letter), skiemenų skaičius (number), antonimai, sakinio pabaigos ženklas (. ? !).'],
-      ['🌿 Gamta ir logika', 'Metų laikai, miško gyvūnai, skęsta/plūduriuoja, magnetas, pagalba 112, skaičių sekos ir „kas netinka“.']
-    ]
-  },
-  2: {
-    title: '2 klasė — sudėtis iki 100 ir daugybos pradmenys',
-    rows: [
-      ['📐 Matematika', 'Sudėtis ir atimtis iki 100 su perėjimu per dešimtį, pradinė daugyba iš 2–5, palyginimai iki 100, laikrodžio ketvirčiai (15 min.), ilgio vienetai.'],
-      ['💰 Ekonomika', 'Pirkinių suma ir grąža iš 20 € / 50 €, kišenpinigių taupymas.'],
-      ['✍️ Lietuvių kalba', '2 kl. žodžių rašyba (e/ė, ie, u/ū, -ynas) su trūkstamų raidžių kaladėlėmis.'],
-      ['🌿 Gamta ir logika', 'Vandens būsenos, augalų dalys, skaičių sekos ir dėsniai.']
-    ]
-  },
-  3: {
-    title: '3 klasė — įpusėję mokslo metai',
-    rows: [
-      ['📐 Matematika', 'Daugyba/dalyba iki 100, dalyba su liekana, veiksmai su skliaustais, triženkliai iki 1000, vienetai (km/m), perimetras/plotas (SVG), trupmenos (SVG), stulpelinė diagrama (SVG), 24 val. laikrodis.'],
-      ['💰 Ekonomika', 'Pirkinių krepšelis su nuolaida, vieneto kainos palyginimas (pakuotė vs. 1 vnt.), taupymo planas pagal savaites, grąža.'],
-      ['✍️ Lietuvių kalba', '26+ tikri 3 kl. nosinių (ą, ę, į, ų) ir ilgųjų raidžių (ė, y, ū) žodžiai su taisyklėmis, kalbos dalys (daiktavardis/veiksmažodis/būdvardis).'],
-      ['🌿 Gamta ir logika', 'Saulės sistemos planetos, laidininkai/izoliatoriai, fotosintezė, vandens apytaka, Lietuvos geografija, skaitmeninis saugumas, kompasas (SVG), sekos.']
-    ]
-  },
-  4: {
-    title: '4 klasė — pažengęs lygis',
-    rows: [
-      ['📐 Matematika', 'Veiksmai iki 10 000, daugyba iš dviženklio, trupmenos, procentų įvadas (50 % / 25 %), reiškiniai (< = >), diagramos (SVG).'],
-      ['💰 Ekonomika', 'Procentinės nuolaidos (50 % / 25 %), šeimos biudžeto pagrindai ir sąmoningas taupymas.'],
-      ['✍️ Lietuvių kalba', '4 kl. nosinės ir šaknies rašybos taisyklės (ąžuolas, sąmonė, išgręžti, būdvardis).'],
-      ['🌿 Gamta ir logika', 'Atsinaujinanti energija, šviesa vs. garsas, žmogaus organai, Europos geografija, sudėtingesnės sekos.']
-    ]
+// ==================== SKILTIS 3: KLAUSIMŲ STUDIJA IR EDU-BANK (1–4 KL.) ====================
+const GRADE_TITLES = Object.freeze({
+  1: '1 klasė — 2 veiksmų aritmetika per 10, ekonomika ir lietuvių k.',
+  2: '2 klasė — veiksmai iki 100, pradinė daugyba ir lietuvių k.',
+  3: '3 klasė — veiksmų tvarka, lygtys, geometrija (SVG) ir pasaulio pažinimas',
+  4: '4 klasė — veiksmai iki 10 000, trupmenos, procentai ir gamtos mokslai'
+});
+
+function syncQuizProfileControls() {
+  const cfg = getEduConfig(state.quizProfile);
+  const memCount = getEduHistoryCount(state.quizProfile);
+
+  document.querySelectorAll('#quiz-profile-switch .seg-btn').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.profile === state.quizProfile);
+  });
+  document.querySelectorAll('#quiz-difficulty-switch .seg-btn').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.diff === cfg.difficulty);
+  });
+  document.querySelectorAll('#quiz-grade-switch .seg-btn').forEach((btn) => {
+    btn.classList.toggle('is-active', Number(btn.dataset.grade) === state.quizGrade);
+  });
+
+  const memPill = document.getElementById('quiz-memory-pill');
+  if (memPill) {
+    memPill.textContent = `Atmintis (${PROFILES[state.quizProfile]?.label || state.quizProfile}): ${memCount} / ${MAX_HISTORY_SIZE} kl.`;
   }
-};
+}
+
+function populateCategoryDropdown() {
+  const selectEl = document.getElementById('quiz-category-select');
+  if (!selectEl) return;
+
+  const summary = getCategorySummary(state.quizGrade, state.quizProfile);
+  const prevVal = state.quizCategory;
+  selectEl.innerHTML = `<option value="all">Visos įjungtos kategorijos (be dubliavimosi rinkinyje)</option>`;
+
+  for (const cat of summary) {
+    const opt = document.createElement('option');
+    opt.value = cat.id;
+    const subMeta = SUBJECT_UI[cat.subject] || { icon: '📘', label: cat.subject };
+    opt.textContent = `${subMeta.icon} ${cat.label} (${cat.approxLabel})`;
+    selectEl.appendChild(opt);
+  }
+
+  const hasPrev = prevVal === 'all' || summary.some((c) => c.id === prevVal);
+  state.quizCategory = hasPrev ? prevVal : 'all';
+  selectEl.value = state.quizCategory;
+}
 
 function renderCoverageTable() {
-  const info = GRADE_CURRICULUM_SUMMARY[state.quizGrade] || GRADE_CURRICULUM_SUMMARY[1];
+  syncQuizProfileControls();
+  populateCategoryDropdown();
 
-  document.getElementById('quiz-coverage-table').innerHTML = `
+  const summary = getCategorySummary(state.quizGrade, state.quizProfile);
+  const enabledCount = summary.filter((c) => c.enabled).length;
+  const title = GRADE_TITLES[state.quizGrade] || GRADE_TITLES[1];
+
+  const rowsHtml = summary
+    .map((cat) => {
+      const subMeta = SUBJECT_UI[cat.subject] || { icon: '📘', label: cat.subject };
+      const typeBadge =
+        cat.kind === 'procedural'
+          ? `<span class="cat-type-badge is-proc">⚙️ Procedūrinė (${escapeHtml(cat.approxLabel)})</span>`
+          : `<span class="cat-type-badge is-bank">📚 Bankas (${escapeHtml(cat.approxLabel)})</span>`;
+      const rowCls = cat.enabled ? '' : 'class="cat-disabled-row"';
+
+      return `
+        <tr ${rowCls}>
+          <td>
+            <strong>${escapeHtml(cat.label)}</strong>
+            <div class="muted-note">${escapeHtml(cat.desc)}</div>
+          </td>
+          <td>${subMeta.icon} ${escapeHtml(subMeta.label)}</td>
+          <td>${typeBadge}</td>
+          <td>
+            <label class="cat-toggle">
+              <input type="checkbox" data-cat-toggle="${escapeHtml(cat.id)}" ${cat.enabled ? 'checked' : ''} />
+              <span>${cat.enabled ? 'Įjungta' : 'Išjungta'}</span>
+            </label>
+          </td>
+          <td>
+            <button type="button" class="btn btn-outline btn-xs" data-cat-sample="${escapeHtml(cat.id)}">
+              🔍 Rodyti 5 pavyzdžius
+            </button>
+          </td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  const tableHost = document.getElementById('quiz-coverage-table');
+  tableHost.innerHTML = `
     <div class="coverage-head">
       <div>
-        <h3>${escapeHtml(info.title)}</h3>
-        <span class="muted-note">Tikslinė proporcija: ~70 % matematika ir logika, ~30 % ekonomika, lietuvių k., gamta • 5 interaktyvūs formatai.</span>
+        <h3>${escapeHtml(title)}</h3>
+        <span class="muted-note">Kiekviename 3/5/8/10 kl. rinkinyje kategorijos nesikartoja, o paskutiniai ${MAX_HISTORY_SIZE} klausimų praleidžiami (${PROFILES[state.quizProfile]?.label || state.quizProfile}).</span>
       </div>
       <div class="meta-badges">
-        <span class="badge-pill is-cyan">5 Formatai: ${INPUT_TYPES.join(', ')}</span>
-        <span class="badge-pill is-emerald">Nesikartojantys ≤2 iš eilės</span>
+        <span class="badge-pill is-cyan">Įjungta temų: ${enabledCount} / ${summary.length}</span>
+        <span class="badge-pill is-emerald">Nulinis dubliavimasis</span>
       </div>
     </div>
     <div class="table-scroll">
       <table class="admin-table">
         <thead>
           <tr>
+            <th>Kategorija ir temos aprašymas</th>
             <th>Dalykas</th>
-            <th>1–4 kl. programos aprėptis ir šablonai</th>
+            <th>Tipas ir įvairovė</th>
+            <th>Būsena (${escapeHtml(PROFILES[state.quizProfile]?.label || state.quizProfile)})</th>
+            <th>Greita patikra</th>
           </tr>
         </thead>
-        <tbody>
-          ${info.rows
-            .map(
-              ([sub, desc]) => `
-                <tr>
-                  <td><strong>${escapeHtml(sub)}</strong></td>
-                  <td>${escapeHtml(desc)}</td>
-                </tr>
-              `
-            )
-            .join('')}
-        </tbody>
+        <tbody>${rowsHtml}</tbody>
       </table>
     </div>
   `;
+
+  tableHost.querySelectorAll('[data-cat-toggle]').forEach((cb) => {
+    cb.addEventListener('change', () => {
+      const catId = cb.dataset.catToggle;
+      toggleCategoryDisabled(state.quizProfile, catId, !cb.checked);
+      renderCoverageTable();
+    });
+  });
+
+  tableHost.querySelectorAll('[data-cat-sample]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const catId = btn.dataset.catSample;
+      state.quizCategory = catId;
+      const catSel = document.getElementById('quiz-category-select');
+      if (catSel) catSel.value = catId;
+      generateAndRenderEduBankSamples(5, catId, true);
+    });
+  });
 }
 
-function generateAndRenderEduBankSamples() {
-  const options = {};
-  if (state.quizSubject !== 'all') options.subject = state.quizSubject;
-  if (state.quizFormat !== 'all') options.inputType = state.quizFormat;
-
-  const tasks = generateTaskBatch(state.quizGrade, 10, options);
+function renderPreviewTaskCards(tasks, metaText, isPowerQuiz = false) {
   const metaEl = document.getElementById('quiz-preview-meta');
   const grid = document.getElementById('quiz-preview-grid');
 
-  metaEl.textContent = `Sugeneruota ${tasks.length} gyvų uždavinių (${state.quizGrade} klasė) iš shared/edu-bank.js`;
+  metaEl.textContent = metaText;
   metaEl.classList.remove('hidden');
   grid.innerHTML = '';
-
-  const formatLabels = {
-    choice: '🔘 choice',
-    number: '🔢 number',
-    compare: '⚖️ compare',
-    truefalse: '✅ truefalse',
-    letter: '🔤 letter'
-  };
 
   tasks.forEach((task, idx) => {
     const card = document.createElement('article');
     card.className = 'glass-card quiz-card';
 
     const subMeta = SUBJECT_UI[task.subject] || { icon: '📘', label: task.subject };
-    const optsHtml = (task.options || [])
-      .map((opt, oIdx) => {
-        const isCorrect = oIdx === task.correctIndex;
-        return `
-          <div class="option-item ${isCorrect ? 'is-correct' : ''}">
-            ${isCorrect ? '✅ ' : ''}${escapeHtml(opt)}
-          </div>
-        `;
-      })
-      .join('');
+    const rawFormat = task.format || task.inputType || 'choice';
+    const formatLabel = task.formatLabel || INPUT_TYPE_LABELS[rawFormat] || 'Pasirinkimas';
 
-    card.innerHTML = `
-      <div class="quiz-card-top">
-        <span class="badge-pill is-cyan">#${idx + 1} • ${subMeta.icon} ${escapeHtml(task.topicLabel)}</span>
-        <span class="badge-pill is-amber">${escapeHtml(formatLabels[task.inputType] || task.inputType)}</span>
-      </div>
-      <div class="quiz-prompt">${escapeHtml(task.prompt)}</div>
-      <div class="quiz-visual hidden"></div>
-      <div class="options-list">${optsHtml}</div>
-      <div class="typed-answer-box">✅ Teisingas atsakymas: ${escapeHtml(task.correctValue)}</div>
-      ${task.explanation ? `<div class="quiz-explanation">💡 ${escapeHtml(task.explanation)}</div>` : ''}
-    `;
+    const opts = Array.isArray(task.options) ? task.options : [];
+    const correctAns =
+      task.correctValue !== undefined
+        ? String(task.correctValue)
+        : task.answer !== undefined
+          ? String(task.answer)
+          : String(opts[task.correctIndex] ?? '');
 
-    if (task.visualSpec) {
-      const visualBox = card.querySelector('.quiz-visual');
-      if (renderTaskVisual(visualBox, task.visualSpec)) {
-        visualBox.classList.remove('hidden');
-      }
-    }
-    grid.appendChild(card);
-  });
-}
-
-function generateAndRenderPowerQuizSamples() {
-  const formats = ['number', 'number', 'word_time', 'word_time', 'ineq_tf', 'ineq_tf', 'choice', 'choice'];
-  const formatLabels = {
-    number: '⌨️ Įrašomas skaičius',
-    time: '🕒 Įrašomas laikas',
-    word: '✍️ Įrašomas žodis',
-    inequality: '⚖️ Palyginimas / Taip-Ne',
-    choice: '🔘 Pasirinkimas + SVG'
-  };
-  const mappedProfile = state.quizGrade <= 2 ? 'linas' : 'lukas';
-
-  const metaEl = document.getElementById('quiz-preview-meta');
-  const grid = document.getElementById('quiz-preview-grid');
-  metaEl.textContent = `Sugeneruoti 8 Pinbolo „Galių Viktorinos“ klausimai (${PROFILES[mappedProfile].label})`;
-  metaEl.classList.remove('hidden');
-  grid.innerHTML = '';
-
-  const recentIds = [];
-  formats.forEach((fmt, idx) => {
-    const q = generatePowerQuizQuestion(mappedProfile, { forcedFormat: fmt, recentIds });
-    if (q.id) recentIds.push(q.id);
-
-    const card = document.createElement('article');
-    card.className = 'glass-card quiz-card';
-
-    const answerStr = q.answerDisplay || q.answer || (q.correctNumber !== undefined ? String(q.correctNumber) : '');
-    let answerBlockHtml = '';
-    if (Array.isArray(q.options) && q.options.length > 0) {
-      answerBlockHtml = `
+    const optsHtml = opts.length
+      ? `
         <div class="options-list">
-          ${q.options
+          ${opts
             .map((opt, oIdx) => {
-              const isCorrect = oIdx === q.correctIndex;
-              return `<div class="option-item ${isCorrect ? 'is-correct' : ''}">${isCorrect ? '✅ ' : ''}${escapeHtml(opt)}</div>`;
+              const isCorrect = oIdx === task.correctIndex;
+              return `
+                <div class="option-item ${isCorrect ? 'is-correct' : ''}">
+                  ${isCorrect ? '✅ ' : ''}${escapeHtml(opt)}
+                </div>
+              `;
             })
             .join('')}
         </div>
-      `;
-    } else {
-      answerBlockHtml = `<div class="typed-answer-box">✅ Teisingas įrašomas atsakymas: ${escapeHtml(answerStr)}</div>`;
-    }
+      `
+      : '';
 
+    const badgeClass = isPowerQuiz ? 'is-violet' : 'is-cyan';
     card.innerHTML = `
       <div class="quiz-card-top">
-        <span class="badge-pill is-violet">#${idx + 1} • ${escapeHtml(q.topicLabel || 'Viktorina')}</span>
-        <span class="badge-pill is-amber">${escapeHtml(formatLabels[q.format] || q.format)}</span>
+        <span class="badge-pill ${badgeClass}">#${idx + 1} • ${subMeta.icon} ${escapeHtml(task.topicLabel)}</span>
+        <span class="badge-pill is-amber">${escapeHtml(formatLabel)}</span>
       </div>
-      <div class="quiz-prompt">${escapeHtml(q.prompt)}</div>
+      <div class="quiz-prompt">${escapeHtml(task.prompt)}</div>
       <div class="quiz-visual hidden"></div>
-      ${answerBlockHtml}
-      ${q.explanation ? `<div class="quiz-explanation">💡 ${escapeHtml(q.explanation)}</div>` : ''}
+      ${optsHtml}
+      <div class="typed-answer-box">✅ Teisingas atsakymas: ${escapeHtml(correctAns)}</div>
+      ${task.explanation ? `<div class="quiz-explanation">💡 ${escapeHtml(task.explanation)}</div>` : ''}
     `;
 
-    if (q.visualSpec) {
+    const visual = task.visualSpec || task.visual;
+    if (visual) {
       const visualBox = card.querySelector('.quiz-visual');
-      if (renderTaskVisual(visualBox, q.visualSpec)) {
+      if (renderTaskVisual(visualBox, visual)) {
         visualBox.classList.remove('hidden');
       }
     }
@@ -1091,31 +1107,109 @@ function generateAndRenderPowerQuizSamples() {
   });
 }
 
+function generateAndRenderEduBankSamples(count = 10, forcedCategory = null, ignoreConfig = false) {
+  const safeCount = typeof count === 'number' && count > 0 ? count : 10;
+  const activeCat = forcedCategory !== null ? forcedCategory : state.quizCategory;
+  const cfg = getEduConfig(state.quizProfile);
+
+  const options = {
+    recordHistory: false,
+    ignoreHistory: true,
+    difficulty: cfg.difficulty,
+    ignoreConfig: Boolean(ignoreConfig)
+  };
+  if (activeCat && activeCat !== 'all') {
+    options.category = activeCat;
+    options.ignoreConfig = true;
+  } else {
+    if (state.quizSubject !== 'all') options.subject = state.quizSubject;
+    if (state.quizFormat !== 'all') options.inputType = state.quizFormat;
+  }
+
+  const targetProfileOrGrade =
+    getGrade(state.quizProfile) === state.quizGrade ? state.quizProfile : state.quizGrade;
+  const tasks = generateTaskBatch(targetProfileOrGrade, safeCount, options);
+
+  const diffLabel = cfg.difficulty === 'hard' ? 'Sustiprintas' : 'Standartinis';
+  const catNote = activeCat && activeCat !== 'all' ? ` • Kategorija: ${activeCat}` : ' • Skirtingos kategorijos';
+  renderPreviewTaskCards(
+    tasks,
+    `Sugeneruota ${tasks.length} uždavinių (${state.quizGrade} kl., ${diffLabel} režimas${catNote}) iš shared/edu-bank.js`
+  );
+}
+
+function generateAndRenderPowerQuizSamples() {
+  const cfg = getEduConfig(state.quizProfile);
+  const questions = generatePowerQuizSet(state.quizProfile, 8, {
+    recordHistory: false,
+    ignoreHistory: true,
+    difficulty: cfg.difficulty
+  });
+  renderPreviewTaskCards(
+    questions,
+    `Sugeneruoti ${questions.length} Pinbolo „Galių Viktorinos“ klausimai (${PROFILES[state.quizProfile]?.label || state.quizProfile}, unifikuota su edu-bank.js)`,
+    true
+  );
+}
+
 function initQuizTab() {
+  document.querySelectorAll('#quiz-profile-switch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.quizProfile = btn.dataset.profile === 'lukas' ? 'lukas' : 'linas';
+      state.quizGrade = getGrade(state.quizProfile) || (state.quizProfile === 'lukas' ? 3 : 1);
+      state.quizCategory = 'all';
+      renderCoverageTable();
+      generateAndRenderEduBankSamples(10);
+    });
+  });
+
+  document.querySelectorAll('#quiz-difficulty-switch .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const diff = btn.dataset.diff === 'hard' ? 'hard' : 'standard';
+      setProfileDifficulty(state.quizProfile, diff);
+      syncQuizProfileControls();
+      generateAndRenderEduBankSamples(10);
+    });
+  });
+
+  document.getElementById('btn-clear-edu-history')?.addEventListener('click', () => {
+    clearEduHistory(state.quizProfile);
+    syncQuizProfileControls();
+    const metaEl = document.getElementById('quiz-preview-meta');
+    if (metaEl) {
+      metaEl.textContent = `🧹 Išvalyta ${PROFILES[state.quizProfile]?.label || state.quizProfile} naudotų klausimų atmintis (0 / ${MAX_HISTORY_SIZE}).`;
+      metaEl.classList.remove('hidden');
+    }
+  });
+
   document.querySelectorAll('#quiz-grade-switch .seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.quizGrade = Number(btn.dataset.grade) || 1;
-      document.querySelectorAll('#quiz-grade-switch .seg-btn').forEach((b) => {
-        b.classList.toggle('is-active', b === btn);
-      });
+      state.quizCategory = 'all';
       renderCoverageTable();
-      generateAndRenderEduBankSamples();
+      generateAndRenderEduBankSamples(10);
     });
   });
 
   document.getElementById('quiz-subject-select').addEventListener('change', (e) => {
     state.quizSubject = e.target.value;
-    generateAndRenderEduBankSamples();
+    generateAndRenderEduBankSamples(10);
+  });
+
+  document.getElementById('quiz-category-select')?.addEventListener('change', (e) => {
+    state.quizCategory = e.target.value;
+    generateAndRenderEduBankSamples(10);
   });
 
   document.getElementById('quiz-format-select').addEventListener('change', (e) => {
     state.quizFormat = e.target.value;
-    generateAndRenderEduBankSamples();
+    generateAndRenderEduBankSamples(10);
   });
 
-  document.getElementById('btn-gen-edubank').addEventListener('click', generateAndRenderEduBankSamples);
+  document.getElementById('btn-gen-edubank').addEventListener('click', () => generateAndRenderEduBankSamples(10));
   document.getElementById('btn-gen-powerquiz').addEventListener('click', generateAndRenderPowerQuizSamples);
 
+  state.quizGrade = getGrade(state.quizProfile) || 1;
   renderCoverageTable();
 }
 

@@ -24,15 +24,15 @@ import {
   setTaskPaused,
   isTaskPaused,
   TASK_PAUSED_LABEL
-} from './garage.js?v=20261207g';
+} from './garage.js?v=20261209c';
 import { PitStopMath } from './math.js?v=20261122b';
-import { generateTask as generateEduTask } from '../../shared/edu-bank.js?v=20261207g';
+import { generateTask as generateEduTask } from '../../shared/edu-bank.js?v=20261209c';
 import {
   enforcePendingDebt,
   requireGate,
   startOrResumeDebt,
   isGateOpen
-} from '../../shared/edu-gate.js?v=20261207g';
+} from '../../shared/edu-gate.js?v=20261209c';
 
 const PARENT_PASSWORD = 'bosas123';
 

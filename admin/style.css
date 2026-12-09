@@ -688,6 +688,71 @@ code {
   color: var(--text-soft);
 }
 
+/* Klausimų studijos konfigūratorius ir temų lentelė */
+.studio-config-card {
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+.studio-config-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 18px;
+}
+.studio-memory-box {
+  flex: 1 1 280px;
+}
+.memory-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.btn-sm {
+  padding: 7px 12px;
+  font-size: 0.84rem;
+}
+.btn-xs {
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.cat-disabled-row td {
+  opacity: 0.52;
+}
+.cat-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.cat-toggle input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  accent-color: #34d399;
+  cursor: pointer;
+}
+.cat-type-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.cat-type-badge.is-proc {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+.cat-type-badge.is-bank {
+  background: rgba(168, 85, 247, 0.16);
+  color: #e9d5ff;
+  border: 1px solid rgba(168, 85, 247, 0.35);
+}
+
 /* 3 SKILTIS: Šio įrenginio kontrolė */
 .device-cards-grid {
   display: grid;
